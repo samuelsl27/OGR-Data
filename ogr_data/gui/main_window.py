@@ -58,7 +58,7 @@ from . import i18n
 from . import accelerators
 from .i18n import tr
 from .forms import SidebarScroll, responsive_form
-from .number_spin import PRECISION, NumberSpinBox
+from .number_spin import NumberSpinBox
 from .plots import EnvelopeCanvas, PathCanvas
 from .parameter_tooltip import parameter_tooltip
 from .results_panel import ResultsPanel
@@ -2493,15 +2493,7 @@ class MainWindow(QMainWindow):
             # spec 028 RF-3, RF-11: in GSI mode the spin boxes show computed values;
             # the material keeps (and gets back) the ones typed by hand
             if hoek_brown.is_direct(params):
-                for k in TYPED_KEYS:
-                    # the spin box rounds to its decimals (number_spin.PRECISION): while it
-                    # shows the kept value rounded, the kept one is the value (RF-4: s of a
-                    # poor rock mass, ~1e-7, would lose digits)
-                    kept = self._typed.get(k)
-                    scale = self._kpa_scale() if k == "erm" else 1.0
-                    if kept is not None and abs(params[k] * scale - round(kept * scale, PRECISION)) <= 0.5 * 10.0**-PRECISION:
-                        params[k] = kept
-                    self._typed[k] = params[k]
+                self._typed.update({k: params[k] for k in TYPED_KEYS})  # the spin boxes keep every digit (spec 030)
             else:
                 params.update(self._typed)
         return params

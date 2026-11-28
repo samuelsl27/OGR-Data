@@ -74,3 +74,100 @@ def test_input_ranges_through_the_api() -> None:
     else:
         raise AssertionError("GSI = 0 accepted")
     assert call(ws, "material_get", project_id=pid)["parameters"]["gsi"] == 45.0
+
+
+# ------------------------------------------------------------------ T2
+
+S_POOR = math.exp(-15.0)  # Hoek et al. (2002) eq. 4 with GSI = 10, D = 1
+
+
+@contextmanager
+def _language(code: str):
+    from ogr_data.gui import i18n
+
+    old = i18n.current_language()
+    i18n.set_language(code)
+    try:
+        yield
+    finally:
+        i18n.set_language(old)
+
+
+def _type(spin, text: str) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    spin.lineEdit().selectAll()
+    QTest.keyClicks(spin.lineEdit(), text)
+    QTest.keyClick(spin.lineEdit(), Qt.Key.Key_Return)
+
+
+def test_typed_value_is_kept_exact() -> None:
+    """RF-1, RF-2: what is typed is the value, at any magnitude; the display is spec 025e's."""
+
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_data.gui.number_spin import NumberSpinBox
+
+    QApplication.instance() or QApplication([])
+    typed = repr(S_POOR)  # '3.059023205018258e-07'
+    for code, texts, shown in (
+        ("en", (typed, "0.0000003059023205018258"), "3.05902e-07"),
+        ("es", (typed.replace(".", ","), "0,0000003059023205018258"), "3,05902e-07"),
+    ):
+        with _language(code):
+            for text in texts:
+                spin = NumberSpinBox()
+                spin.setRange(-1e9, 1e12)
+                spin.show()
+                _type(spin, text)
+                assert spin.value() == S_POOR, (code, text, repr(spin.value()))
+                assert spin.text() == shown, (code, spin.text())
+                spin.setValue(123456.789012345)
+                assert spin.value() == 123456.789012345
+                spin.setValue(0.0)
+                assert spin.text() == "0"
+                spin.deleteLater()
+
+
+def test_typed_value_reaches_project_clipboard_and_results() -> None:
+    """RF-1, RF-3: the exact s is used (sigt, eq. 7), saved and copied."""
+
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_data.core import clipboard
+    from ogr_data.core import material_results as mr
+    from ogr_data.core.project import load_project
+    from ogr_data.gui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    w = MainWindow()
+    w.ask_unsaved = lambda: "discard"
+    try:
+        w._set_stress_unit("kPa")
+        w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("generalized_hoek_brown"))
+        w.set_form_values(EXAMPLE)
+        combo = w._widgets["define_by"]
+        combo.setCurrentIndex(combo.findData("mb, s, a"))
+        w.show()
+        app.processEvents()
+        _type(w._widgets["s"], repr(S_POOR))
+        app.processEvents()
+        params = w._params()
+        assert params["s"] == S_POOR
+        sigt = mr.ghb_computed("generalized_hoek_brown", params, 7.5)["sigt_mpa"]
+        assert math.isclose(sigt, -S_POOR * 50.0 / params["mb"], rel_tol=1e-12)
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "p.ogrdata")
+            assert w.save_project_to(path)
+            assert load_project(path).materials[0].parameters["s"] == S_POOR
+        text = clipboard.material_text("x", "generalized_hoek_brown", params, mr.ghb_computed("generalized_hoek_brown", params, 7.5))
+        assert json.loads(text[len(clipboard.PREFIX):])["parameters"]["s"] == S_POOR
+    finally:
+        w.close()
+        w.deleteLater()
+        app.processEvents()

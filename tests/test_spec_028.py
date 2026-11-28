@@ -524,7 +524,7 @@ def test_window_fields_by_mode() -> None:
             # in GSI mode mb, s and a show the computed values (RF-3) ...
             pk = _published(45.0, 10.0, 0.0)
             for key, value in zip(("mb", "s", "a"), pk):
-                # the spin box keeps 10 decimals (gui.number_spin.PRECISION)
+                # shown values: the spin box holds what it was given (spec 030)
                 assert math.isclose(w._widgets[key].value(), value, rel_tol=1e-9, abs_tol=1e-10), (key, w._widgets[key].value())
             assert w._widgets["erm"].value() > 0.0
 

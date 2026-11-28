@@ -5,19 +5,29 @@ A ``QDoubleSpinBox`` pads every value to its fixed decimals
 (``10.500000 kPa``) and rounds what is typed to them. This one shows the
 value with :func:`ogr_data.core.numbers.format_number` (up to 6
 significant figures, no padding; angles with 4 decimals) in the decimal
-separator of the language, and keeps 10 decimals underneath, so a value
-typed with more digits than shown is the value used and copied.
+separator of the language. Underneath it keeps every digit of the value
+typed (spec 030): Qt rounds a spin box's value to its decimals, and with
+the 10 of before an s of a very poor rock mass (~1e-7) lost its digits.
 """
 
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import QSize
+from PySide6.QtGui import QValidator
 from PySide6.QtWidgets import QDoubleSpinBox, QStyle, QStyleOptionSpinBox
 
 from ..core.numbers import format_number
-from .i18n import localize
+from .i18n import localize, parse_number
 
-PRECISION = 10
+#: a number as typed: "," or "." as decimal separator, optional exponent (spec 030)
+_NUMBER = re.compile(r"[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?")
+#: what can still become one while typing ("", "-", "1e", "1,5e-")
+_PARTIAL = re.compile(r"[+-]?(\d*([.,]\d*)?)([eE][+-]?)?")
+
+#: the most decimals Qt allows (DBL_MAX_10_EXP + DBL_DIG): no double is rounded (spec 030 RF-1)
+PRECISION = 323
 
 #: spec 029 RF-1: the longest text format_number gives (6 significant
 #: figures in scientific notation, negative); the field is sized for it,
@@ -34,6 +44,37 @@ class NumberSpinBox(QDoubleSpinBox):
         """Ignored: the display is by significant figures and the value keeps full precision."""
 
         super().setDecimals(PRECISION)
+
+    def _bare(self, text: str) -> str:
+        text = text.strip()
+        for affix in (self.prefix().strip(), self.suffix().strip()):
+            if affix and affix in text:
+                text = text.replace(affix, "")
+        return text.strip()
+
+    def validate(self, text: str, pos: int):  # noqa: N802 (Qt)
+        """Accept what the display writes (exponents included) and any decimal separator (spec 030).
+
+        Qt's own check stops at the exponent of a value shown as "3.05902e-07".
+        """
+
+        bare = self._bare(text)
+        if _NUMBER.fullmatch(bare):
+            value = parse_number(bare)
+            state = QValidator.State.Acceptable if self.minimum() <= value <= self.maximum() else QValidator.State.Intermediate
+        elif _PARTIAL.fullmatch(bare):
+            state = QValidator.State.Intermediate
+        else:
+            state = QValidator.State.Invalid
+        return state, text, pos
+
+    def valueFromText(self, text: str) -> float:  # noqa: N802 (Qt)
+        """The number typed, every digit of it (spec 030 RF-1)."""
+
+        try:
+            return parse_number(self._bare(text))
+        except ValueError:
+            return self.value()
 
     def textFromValue(self, value: float) -> str:  # noqa: N802 (Qt)
         kind = "angle" if self.suffix().strip() in ("°", "deg") else "general"
