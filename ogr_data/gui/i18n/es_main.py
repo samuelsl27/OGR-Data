@@ -262,4 +262,7 @@ ES = {
     ),
     # spec 028: Generalized Hoek-Brown defined by mb, s and a
     "Define by not changed: {0}": "«Definir por» no ha cambiado: {0}",
+    "not given": "sin dar",
+    "No Erm: with Define by mb, s, a type the rock mass modulus Erm in the parameters.":
+        "Sin Erm: con «Definir por» mb, s, a escriba el módulo del macizo rocoso Erm en los parámetros.",
 }

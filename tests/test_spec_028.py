@@ -567,3 +567,47 @@ def test_window_mode_change_first_time_and_back() -> None:
         assert w._params()["define_by"] == "GSI"
         assert np.allclose(w._curves["principal"][1], before, rtol=1e-9)
         assert w._params()["a"] == 0.6  # the typed value is still kept
+
+
+def test_window_erm_by_hand() -> None:
+    """RF-6: 'not given' in the field, 'not computed' with its reason in the results, Erm button off."""
+
+    from ogr_data.core import report
+    from ogr_data.gui.i18n import tr
+
+    for language in ("en", "es"):
+        with _ghb_window(language) as (app, w):
+            assert w._use_erm.isEnabled()
+            _set_mode(w, "mb, s, a")
+            erm = w._widgets["erm"]
+            assert erm.value() == 0.0 and erm.text() == tr("not given")
+            assert dict(w._results.rows())["Erm"] == tr(report.ERM_NOT_COMPUTED)
+            assert not w._use_erm.isEnabled() and w._use_erm.toolTip()
+            w.set_form_values({"erm": 4000000.0})  # kPa
+            app.processEvents()
+            assert w._use_erm.isEnabled()
+            w.use_erm_as_young()
+            assert math.isclose(w._young.value(), 4000000.0)  # display unit kPa
+
+
+def test_window_typed_values_move_the_numbers_only_in_their_mode() -> None:
+    """Rule 7: mb, s, a and Erm move the results with 'mb, s, a', and not with GSI."""
+
+    with _ghb_window() as (app, w):
+        def results():
+            app.processEvents()
+            return dict(w._results.rows())
+
+        _set_mode(w, "mb, s, a")
+        w.set_form_values({"erm": 4000000.0})
+        base = results()
+        for key, value in (("mb", 2.0), ("s", 0.01), ("a", 0.55), ("erm", 5000000.0)):
+            w.set_form_values({key: value})
+            now = results()
+            assert now != base, key
+            base = now
+        _set_mode(w, "GSI")
+        base = results()
+        w._typed.update({"mb": 3.0, "s": 0.02, "a": 0.6, "erm": 6000000.0})  # as if typed earlier
+        w.refresh()
+        assert results() == base

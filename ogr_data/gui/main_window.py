@@ -2179,6 +2179,9 @@ class MainWindow(QMainWindow):
                     widget.setValue(float(field.default) * self._kpa_scale())
                 else:
                     widget.setValue(float(field.default))
+                if field.key == "erm":  # spec 028 RF-6: 0 = not given
+                    widget.setMinimum(0.0)
+                    widget.setSpecialValueText(tr("not given"))
                 if field.unit == "deg":
                     widget.setSuffix("°")  # spec 025e
                 elif field.unit == "kPa":
@@ -2265,6 +2268,15 @@ class MainWindow(QMainWindow):
                 tip = f"{tip[:-5]}<br><i>{reason}</i></qt>" if tip.endswith("</qt>") else reason
             self._widgets[field.key].setToolTip(tip)
             self._field_labels[field.key].setToolTip(tip)
+
+    def _update_erm_button(self, has_erm: bool) -> None:
+        """The stiffness "Erm" button works only when there is an Erm (spec 028 RF-6)."""
+
+        self._use_erm.setEnabled(has_erm)
+        self._use_erm.setToolTip(
+            tr("Young's modulus = rock mass modulus Erm (Generalized Hoek-Brown)") if has_erm
+            else tr("No Erm: with Define by mb, s, a type the rock mass modulus Erm in the parameters.")
+        )
 
     def _show_computed_constants(self, params: dict, result) -> None:
         """In GSI mode the mb, s, a and Erm fields show the computed values (spec 028 RF-3).
@@ -2588,6 +2600,8 @@ class MainWindow(QMainWindow):
             return
         params = self._params()
         self._update_mode_fields(params)  # spec 028
+        if key != "generalized_hoek_brown":
+            self._update_erm_button(True)  # other criteria: the button says why it does nothing
         self._apply_application()
         sig3max = self._sig3max_mpa()
         crit = CRITERIA[key]
@@ -2637,6 +2651,7 @@ class MainWindow(QMainWindow):
             if key == "generalized_hoek_brown":
                 result = mr.ghb_result(params, sig3max)  # spec 028: single source
                 self._show_computed_constants(params, result)
+                self._update_erm_button(result.erm is not None)
                 unit = self._stress_unit
                 rows = [
                     ("mb", format_number(result.mb)),
@@ -2647,7 +2662,8 @@ class MainWindow(QMainWindow):
                     ("sigcm", units.stress_text(result.sigcm, unit)),
                     ("c", units.stress_text(result.mc.cohesion, unit)),
                     ("phi", f"{format_number(result.mc.friction_deg, 'angle')}°"),
-                    ("Erm", units.stress_text(result.erm, unit) if result.erm is not None else "-"),  # spec 028 (T11)
+                    ("Erm", units.stress_text(result.erm, unit) if result.erm is not None
+                     else tr(report.ERM_NOT_COMPUTED)),  # i18n: registry (spec 028 RF-6)
                 ]
                 self._results.set_results(self._results_heading(), [(k, i18n.localize(v)) for k, v in rows])
             else:

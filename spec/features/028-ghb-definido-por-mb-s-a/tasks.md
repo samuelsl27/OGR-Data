@@ -67,7 +67,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
   deshacer cada cambio — RF-4, RF-11
   - Hecho cuando: test offscreen en verde con la envolvente comparada
     punto a punto y Ctrl+Z devolviendo el estado anterior.
-- [ ] **T11** Erm a mano: «sin dar» en el campo, «sin calcular» con su
+- [x] **T11** Erm a mano: «sin dar» en el campo, «sin calcular» con su
   motivo en los resultados, botón «Erm» de la rigidez deshabilitado sin
   Erm — RF-6
   - Hecho cuando: test offscreen en verde, más el de la regla 7 (mb, s, a
