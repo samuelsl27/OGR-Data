@@ -283,3 +283,61 @@ def test_direct_erm_given_or_absent() -> None:
     # in GSI mode the typed Erm is ignored: the Erm method decides
     by_gsi = _ghb(erm=5000000.0)
     assert mr.ghb_result(by_gsi, 7.5).erm == mr.ghb_result(_ghb(), 7.5).erm != 5000.0
+
+
+# ------------------------------------------------------------------ T6
+
+
+def test_equivalent_gsi_returns_the_original_values() -> None:
+    """RF-6b: inverting eqs. 3-5 of Hoek et al. (2002) gives GSI, mi and D back."""
+
+    for gsi, mi, d in ((45.0, 10.0, 0.0), (60.0, 15.0, 0.7), (25.0, 7.0, 1.0)):
+        got = hoek_brown.equivalent_gsi(*_published(gsi, mi, d))
+        assert all(math.isclose(x, y, rel_tol=1e-9, abs_tol=1e-9) for x, y in zip(got, (gsi, mi, d))), (gsi, mi, d, got)
+
+
+def test_equivalent_gsi_refuses_with_reason() -> None:
+    """RF-6c: a = 0.5, s = 0, s = 1 with GSI < 100, D out of 0-1 and GSI < 1."""
+
+    a_gsi_half = _published(0.5, 10.0, 0.0)[2]  # a for GSI = 0.5 (< 1)
+    cases = {
+        "a_half": (1.0, 0.5, 0.5),
+        "s_zero": (1.0, 0.0, 0.55),
+        "s_one": (1.0, 1.0, 0.55),
+        "d_range": (1.0, 0.9, 0.55),  # GSI ~ 21 with s = 0.9 needs D far above 1
+        "gsi_low": (1.0, 0.01, a_gsi_half),
+    }
+    for name, triple in cases.items():
+        try:
+            hoek_brown.equivalent_gsi(*triple)
+        except ValueError as exc:
+            assert str(exc) == hoek_brown.EQUIVALENT_REASONS[name], (name, exc)
+        else:
+            raise AssertionError(f"{name}: deduced {triple}")
+
+
+def test_equivalent_gsi_of_a_material_with_residuals() -> None:
+    """RF-6b: peak and, unless equal to peak, residual; the envelope does not change."""
+
+    from ogr_data.core import material_results as mr
+
+    pk, rs = _published(45.0, 10.0, 0.0), _published(30.0, 8.0, 0.5)
+    params = _direct(*pk, set_residual_to_peak=False, mb_residual=rs[0], s_residual=rs[1], a_residual=rs[2])
+    values = hoek_brown.ghb_equivalent_gsi(params)
+    expected = {"gsi": 45.0, "mi": 10.0, "d": 0.0, "gsi_residual": 30.0, "mi_residual": 8.0, "d_residual": 0.5}
+    assert set(values) == set(expected)
+    assert all(math.isclose(values[k], v, rel_tol=1e-9, abs_tol=1e-9) for k, v in expected.items()), values
+    applied = {**params, **values, "define_by": "GSI"}
+    for residual in (False, True):
+        a, b = hoek_brown.ghb_constants(params, residual), hoek_brown.ghb_constants(applied, residual)
+        assert all(math.isclose(x, y, rel_tol=1e-9) for x, y in zip((a.mb, a.s, a.a), (b.mb, b.s, b.a)))
+    assert set(hoek_brown.ghb_equivalent_gsi(_direct(*pk))) == {"gsi", "mi", "d"}  # residual = peak
+    # a residual that cannot be deduced stops the whole deduction
+    bad = dict(params, s_residual=0.0)
+    try:
+        hoek_brown.ghb_equivalent_gsi(bad)
+    except ValueError as exc:
+        assert hoek_brown.EQUIVALENT_REASONS["s_zero"] in str(exc)
+    else:
+        raise AssertionError("residual s = 0 deduced")
+    assert mr.ghb_result(applied, 7.5).erm is not None  # with GSI and D the Erm methods work again

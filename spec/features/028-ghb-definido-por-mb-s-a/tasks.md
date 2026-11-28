@@ -35,7 +35,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
   - Hecho cuando: en verde los tests de soluciones cerradas (ecs. 6, 7 y
     17, a ≠ 0,5, 1e-9), de Jaeger/FHWA 1989 (σ3 ≥ 0,35 MPa, 10 %), de
     coincidencia con el camino por GSI (§ 7, 1e-9) y de residuales directos.
-- [ ] **T6** GSI equivalente: despeje de las ecs. 3–5 con sus motivos de
+- [x] **T6** GSI equivalente: despeje de las ecs. 3–5 con sus motivos de
   rechazo, también para los residuales — RF-6b, RF-6c
   - Hecho cuando: § 7 (GSI 45, mi 10, D 0) y un caso con D = 0,7 vuelven a
     sus valores (1e-9); a = 0,5 con s < 1, s = 0, D fuera de 0–1 y GSI < 1

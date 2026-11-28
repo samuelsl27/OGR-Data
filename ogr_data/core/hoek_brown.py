@@ -145,6 +145,67 @@ def constants_problems(mb: float, s: float, a: float) -> dict[str, str]:
     return {key: LIMIT_REASONS[key] for key, good in ok.items() if not good}
 
 
+#: spec 028 RF-6c: why GSI, mi and D cannot be deduced (fixed texts, translated by the window)
+EQUIVALENT_REASONS = {
+    "a_half": "With a = 0.5 the GSI is 100 and D cannot be deduced from s.",
+    "s_zero": "With s = 0 no GSI gives these values.",
+    "s_one": "With s = 1 and a above 0.5 no D between 0 and 1 gives these values.",
+    "gsi_low": "The equivalent GSI would be below 1.",
+    "d_range": "The equivalent D would be outside 0 to 1.",
+}
+
+
+def equivalent_gsi(mb: float, s: float, a: float) -> tuple[float, float, float]:
+    """GSI, mi and D that give exactly mb, s and a (spec 028 RF-6b).
+
+    Eqs. 3-5 of Hoek, Carranza-Torres & Corkum (2002) solved backwards:
+    GSI from a (eq. 5), D from s and GSI (eq. 4), mi from mb, GSI and D (eq. 3):
+
+        GSI = -15 ln(6 (a - 1/2) + e^(-20/3))
+        D   = (9 - (GSI - 100) / ln s) / 3
+        mi  = mb / exp((GSI - 100) / (28 - 14 D))
+
+    ValueError with a reason of ``EQUIVALENT_REASONS`` when there is no such
+    GSI (>= 1) and D (0 to 1). Near a = 0.5 the GSI is very sensitive to a,
+    but the values still give back the same mb, s and a.
+    """
+
+    problems = constants_problems(mb, s, a)
+    if problems:
+        raise ValueError(" ".join(problems.values()))
+    if a <= 0.5:
+        raise ValueError(EQUIVALENT_REASONS["a_half"])
+    if s <= 0.0:
+        raise ValueError(EQUIVALENT_REASONS["s_zero"])
+    gsi = -15.0 * math.log(6.0 * (a - 0.5) + math.exp(-20.0 / 3.0))
+    if s >= 1.0:
+        raise ValueError(EQUIVALENT_REASONS["s_one"])
+    if gsi < 1.0:
+        raise ValueError(EQUIVALENT_REASONS["gsi_low"])
+    d = (9.0 - (gsi - 100.0) / math.log(s)) / 3.0
+    if not -1e-9 <= d <= 1.0 + 1e-9:
+        raise ValueError(EQUIVALENT_REASONS["d_range"])
+    d = min(max(d, 0.0), 1.0)  # round-off at the ends
+    mi = mb / math.exp((gsi - 100.0) / (28.0 - 14.0 * d))
+    return gsi, mi, d
+
+
+def ghb_equivalent_gsi(params: Mapping) -> dict[str, float]:
+    """GSI, mi and D (and the residual ones, unless equal to peak) of a GHB material by mb, s, a.
+
+    The values to write before switching "Define by" to "GSI" (spec 028
+    RF-6b); the envelope does not change. ValueError if any set cannot be
+    deduced: then nothing is written (RF-6c).
+    """
+
+    gsi, mi, d = equivalent_gsi(float(params["mb"]), float(params["s"]), float(params["a"]))
+    out = {"gsi": gsi, "mi": mi, "d": d}
+    if not bool(params.get("set_residual_to_peak", True)):
+        gsi_r, mi_r, d_r = equivalent_gsi(float(params["mb_residual"]), float(params["s_residual"]), float(params["a_residual"]))
+        out.update({"gsi_residual": gsi_r, "mi_residual": mi_r, "d_residual": d_r})
+    return out
+
+
 def ghb_constants(params: Mapping, residual: bool = False) -> HbConstants:
     """mb, s and a of a GHB material from its registry parameters (spec 028).
 
