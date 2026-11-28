@@ -103,5 +103,21 @@ Siguientes (24-11-2026):
 20. **030 — Precisión de lo escrito y validación de GSI, mi, D y σci**
     (hecha, 2026-11-28): las dos anomalías de la validación de la spec 028.
 
+Siguientes (28-11-2026, a partir de la comparación con ORMAS y el
+programa de referencia; en este orden):
+
+21. **031 — Rango de tensiones por aplicación** (spec aprobada el 2026-11-28):
+    General (σci/4), Túnel y Talud a la vista; desactivados con motivo
+    fuera de Hoek-Brown (hoy vuelven a Personalizado sin avisar); σ3max
+    calculado con etiqueta; peso específico en kN/m³.
+22. **032 — Resultados agrupados por tipo** (spec aprobada el 2026-11-28):
+    Clasificación Hoek-Brown, Criterio Hoek-Brown, Ajuste Mohr-Coulomb y
+    Parámetros del macizo, en el panel y en el informe; crear el material
+    Mohr-Coulomb equivalente.
+23. **033 — Panel lateral compacto** (spec aprobada el 2026-11-28): secciones plegables,
+    campos del panel lateral sin flechas, entradas reagrupadas.
+24. **034 — Cartas GSI completas vectorizadas** (spec aprobada el 2026-11-28): textos,
+    cabeceras y croquis propios de las tres cartas, con su fuente citada.
+
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
-imperiales, σ3max "General" = σci/4 como opción más del selector.
+imperiales.
