@@ -57,7 +57,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 
 ## Ventana
 
-- [ ] **T9** Formulario por modo: habilitar y deshabilitar con el motivo en
+- [x] **T9** Formulario por modo: habilitar y deshabilitar con el motivo en
   el tooltip; en «GSI», mb, s y a muestran los calculados sin pisar los
   manuales — RF-2, RF-3
   - Hecho cuando: test offscreen en EN y ES: en cada modo, los campos

@@ -45,6 +45,7 @@ from ..core import material_factory as factory
 from ..core import material_results as mr
 from ..core import criteria_envelopes as ce
 from ..core import history as hist
+from ..core import hoek_brown
 from ..core import project as projects
 from ..core import report
 from ..core import samplers
@@ -52,7 +53,7 @@ from ..core import simulation as sm
 from ..core import states as st
 from ..core import units
 from ..core.graph_options import PlotOptions
-from ..core.models import CRITERIA, Criterion, defaults
+from ..core.models import CRITERIA, Criterion, defaults, inactive_fields
 from . import i18n
 from . import accelerators
 from .i18n import tr
@@ -70,6 +71,10 @@ def _t(text: str) -> str:
     """Marks an English text that is translated later, where it is shown (spec 024)."""
 
     return text
+
+
+#: spec 028: GHB values typed by hand with "mb, s, a" (shown computed in GSI mode)
+TYPED_KEYS = ("mb", "s", "a", "erm", "mb_residual", "s_residual", "a_residual")
 
 
 def _pick_tooltip(key: str) -> str:
@@ -190,6 +195,12 @@ class MainWindow(QMainWindow):
         self._form_box = QGroupBox(tr("Parameters"))
         self._form_layout = responsive_form(QFormLayout(self._form_box))
         self._widgets: dict[str, object] = {}
+        # spec 028: form rows by key (to switch them by "Define by") and the
+        # mb, s, a, Erm typed by hand, kept while GSI mode shows computed ones
+        self._editors: dict[str, QWidget] = {}
+        self._field_labels: dict[str, QLabel] = {}
+        self._base_tips: dict[str, str] = {}
+        self._typed: dict[str, float] = {}
 
         # spec 013: Stiffness (tab of the reference program; rows per material model)
         from .stiffness_panel import StiffnessPanel
@@ -1925,6 +1936,7 @@ class MainWindow(QMainWindow):
         if idx >= 0:
             self._criterion_combo.setCurrentIndex(idx)
         self._rebuild_form()
+        self._typed.update({k: float(v) for k, v in parameters.items() if k in TYPED_KEYS})  # spec 028
         field_units = {f.key: f.unit for f in CRITERIA[criterion].fields}
         for key, value in parameters.items():
             widget = self._widgets.get(key)
@@ -2133,6 +2145,8 @@ class MainWindow(QMainWindow):
         while self._form_layout.rowCount():
             self._form_layout.removeRow(0)
         self._widgets = {}
+        self._editors, self._field_labels, self._base_tips = {}, {}, {}
+        self._typed = {k: v for k, v in defaults(self._criterion_combo.currentData()).items() if k in TYPED_KEYS}
         self._pick_buttons: dict[str, QPushButton] = {}
         for field in self._criterion().fields:
             if field.kind == "bool":
@@ -2194,10 +2208,52 @@ class MainWindow(QMainWindow):
             label.setToolTip(tip)
             widget.setToolTip(tip)
             self._form_layout.addRow(label, editor)
+            self._editors[field.key], self._field_labels[field.key], self._base_tips[field.key] = editor, label, tip
+        self._update_mode_fields(self._params())
         self._apply_range_tooltips()
         self._apply_tab_order()
         if hasattr(self, "_sidebar_scroll"):
             self._sidebar_scroll.updateGeometry()  # spec 029: new rows, new minimum width
+
+    def _update_mode_fields(self, params: dict) -> None:
+        """Enable the fields the material's mode uses; the others say why (spec 028 RF-2, RF-3).
+
+        The rule is the core's (``models.inactive_fields``); fields nothing
+        reads yet stay disabled as before (spec 026).
+        """
+
+        key = self._criterion_combo.currentData()
+        inactive = inactive_fields(key, params)
+        for field in self._criterion().fields:
+            editor = self._editors.get(field.key)
+            if editor is None:
+                continue
+            editor.setEnabled(field.used and field.key not in inactive)
+            tip = self._base_tips[field.key]
+            if field.key in inactive:
+                reason = tr(inactive[field.key])  # i18n: registry (core.hoek_brown.INACTIVE_REASONS)
+                tip = f"{tip[:-5]}<br><i>{reason}</i></qt>" if tip.endswith("</qt>") else reason
+            self._widgets[field.key].setToolTip(tip)
+            self._field_labels[field.key].setToolTip(tip)
+
+    def _show_computed_constants(self, params: dict, result) -> None:
+        """In GSI mode the mb, s, a and Erm fields show the computed values (spec 028 RF-3).
+
+        Display only: ``_params`` keeps returning the typed ones (RF-11).
+        """
+
+        if hoek_brown.is_direct(params):
+            return
+        residual = hoek_brown.ghb_constants(params, residual=True)
+        shown = {"mb": result.mb, "s": result.s, "a": result.a,
+                 "mb_residual": residual.mb, "s_residual": residual.s, "a_residual": residual.a,
+                 "erm": (result.erm or 0.0) * 1000.0 * self._kpa_scale()}
+        for key, value in shown.items():
+            widget = self._widgets.get(key)
+            if widget is not None:
+                widget.blockSignals(True)
+                widget.setValue(value)
+                widget.blockSignals(False)
 
     def _apply_range_tooltips(self) -> None:
         """Help of the stress-range fields for the current criterion (spec 025f RF-1)."""
@@ -2305,6 +2361,13 @@ class MainWindow(QMainWindow):
                 params[field.key] = widget.value() / self._kpa_scale()
             else:
                 params[field.key] = widget.value()
+        if params.get("define_by") is not None and self._typed:
+            # spec 028 RF-3, RF-11: in GSI mode the spin boxes show computed values;
+            # the material keeps (and gets back) the ones typed by hand
+            if hoek_brown.is_direct(params):
+                self._typed.update({k: params[k] for k in TYPED_KEYS if k in params})
+            else:
+                params.update(self._typed)
         return params
 
     # ---------------------------------------------------------- spec 009: sig3max by application
@@ -2480,6 +2543,7 @@ class MainWindow(QMainWindow):
         if key is None or not self._widgets:
             return
         params = self._params()
+        self._update_mode_fields(params)  # spec 028
         self._apply_application()
         sig3max = self._sig3max_mpa()
         crit = CRITERIA[key]
@@ -2528,6 +2592,7 @@ class MainWindow(QMainWindow):
 
             if key == "generalized_hoek_brown":
                 result = mr.ghb_result(params, sig3max)  # spec 028: single source
+                self._show_computed_constants(params, result)
                 unit = self._stress_unit
                 rows = [
                     ("mb", format_number(result.mb)),

@@ -461,3 +461,83 @@ def test_api_equivalent_gsi() -> None:
     else:
         raise AssertionError("s = 0 deduced")
     assert call(ws, "material_get", project_id=pid)["parameters"]["define_by"] == "mb, s, a"
+
+
+# ------------------------------------------------------------------ window (T9-T13)
+
+TYPED = ("mb", "s", "a", "erm", "mb_residual", "s_residual", "a_residual")
+
+
+@contextmanager
+def _ghb_window(language: str = "en"):
+    """A main window showing the section 7 example; language and unit restored after."""
+
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_data.gui import i18n
+    from ogr_data.gui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    old_language = i18n.current_language()
+    i18n.set_language(language)
+    w = MainWindow()
+    w.ask_unsaved = lambda: "discard"
+    try:
+        w._set_stress_unit("kPa")
+        w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("generalized_hoek_brown"))
+        w.set_form_values(EXAMPLE)
+        w.resize(1366, 768)
+        w.show()
+        app.processEvents()
+        yield app, w
+    finally:
+        w.close()
+        w.deleteLater()
+        app.processEvents()
+        i18n.set_language(old_language)
+
+
+def _set_mode(w, mode: str) -> None:
+    combo = w._widgets["define_by"]
+    combo.setCurrentIndex(combo.findData(mode))
+    from PySide6.QtWidgets import QApplication
+
+    QApplication.instance().processEvents()
+
+
+def test_window_fields_by_mode() -> None:
+    """RF-2, RF-3: enabled fields and their values follow the core, in English and Spanish."""
+
+    from ogr_data.core.models import CRITERIA, inactive_fields
+
+    for language in ("en", "es"):
+        with _ghb_window(language) as (app, w):
+            for mode in ("GSI", "mb, s, a", "GSI"):
+                _set_mode(w, mode)
+                params = w._params()
+                inactive = inactive_fields("generalized_hoek_brown", params)
+                for field in CRITERIA["generalized_hoek_brown"].fields:
+                    enabled = w._widgets[field.key].isEnabled()
+                    assert enabled == (field.used and field.key not in inactive), (language, mode, field.key)
+                    if field.key in inactive:
+                        assert w._widgets[field.key].toolTip().count("Define by") + w._widgets[field.key].toolTip().count("Definir por"), field.key
+            # in GSI mode mb, s and a show the computed values (RF-3) ...
+            pk = _published(45.0, 10.0, 0.0)
+            for key, value in zip(("mb", "s", "a"), pk):
+                # the spin box keeps 10 decimals (gui.number_spin.PRECISION)
+                assert math.isclose(w._widgets[key].value(), value, rel_tol=1e-9, abs_tol=1e-10), (key, w._widgets[key].value())
+            assert w._widgets["erm"].value() > 0.0
+
+
+def test_window_keeps_typed_values_while_in_gsi() -> None:
+    """RF-3, RF-11: what the spin boxes show in GSI mode never overwrites the typed values."""
+
+    with _ghb_window() as (app, w):
+        _set_mode(w, "mb, s, a")
+        w.set_form_values({"mb": 2.0, "s": 0.01, "a": 0.55})
+        app.processEvents()
+        _set_mode(w, "GSI")
+        params = w._params()
+        assert (params["mb"], params["s"], params["a"]) == (2.0, 0.01, 0.55)
+        assert not math.isclose(w._widgets["mb"].value(), 2.0)  # shows the computed one
+        assert w._current_material().parameters["mb"] == 2.0  # and the material keeps the typed one
