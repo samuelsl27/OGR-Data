@@ -34,3 +34,11 @@ posterior tendría que improvisar el contenedor.
   claves nuevas del GHB definido por mb, s y a (ver la nota de la spec
   007); el formato v2 no cambia de versión y los ficheros anteriores abren
   igual.
+- **2026-11-28 (spec 031)**: `application.mode` de cada material admite
+  además `"general"` (σ3max = σci/4), junto a `"custom"`, `"tunnel"` y
+  `"slope"`; `unit_weight` sigue en MN/m³ (la interfaz lo muestra en
+  kN/m³). El formato v2 no cambia de versión: los ficheros anteriores
+  abren igual, con su modo, peso específico, profundidad y σ3max. Una
+  versión anterior del programa lee `"general"` como modo desconocido, es
+  decir como `"custom"`, con el `sig3max_mpa` guardado (que ya es σci/4),
+  así que la envolvente no cambia.
