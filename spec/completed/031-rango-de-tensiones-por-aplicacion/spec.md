@@ -1,6 +1,6 @@
 # Spec 031 — Rango de tensiones por aplicación: General, Túnel y Talud a la vista
 
-> Estado: aprobada (2026-11-28)
+> Estado: hecha (2026-11-28). Aprobada el mismo día.
 
 ## Contexto y objetivo
 
@@ -171,24 +171,24 @@ términos en ventana, informe y API), U16 (la barra de estado dice el
 cambio automático de RF-12). Patrones prohibidos que evita: preselección
 que cambia resultados sin verse, información escondida.
 
-- [ ] U1 El resultado principal se ve sin desplazar a 1366×768.
-- [ ] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material.
-- [ ] U3 No añade un menú de una sola entrada.
-- [ ] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro.
-- [ ] U5 Lo destructivo se deshace; solo se confirma lo irreversible.
-- [ ] U6 Cada vista vacía dice cómo llenarla.
-- [ ] U7 Validación en línea, tras actuar, con cómo arreglarlo.
-- [ ] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla.
-- [ ] U9 Valores por defecto con fuente; cada ajuste mueve el número (test).
-- [ ] U10 Lo avanzado plegado, lo frecuente expuesto.
-- [ ] U11 Tooltips con definición, unidad y fuente.
-- [ ] U12 Acción frecuente en sitio fijo y visible.
-- [ ] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo.
-- [ ] U14 Términos iguales en EN/ES, menús, informe y API.
-- [ ] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda.
-- [ ] U16 Mensaje final de qué se hizo.
-- [ ] U17 Respuesta < 400 ms o indicador de trabajo.
-- [ ] Ningún patrón prohibido.
+- [x] U1 El resultado principal se ve sin desplazar a 1366×768. (capturas a 1366×768: el panel «Resultados» y las gráficas a la vista)
+- [x] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material. (γ, H y σ3max dentro de «Rango de tensiones», junto al selector)
+- [x] U3 No añade un menú de una sola entrada. (no aplica: ningún menú nuevo)
+- [x] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro. (no aplica: ningún diálogo nuevo)
+- [x] U5 Lo destructivo se deshace; solo se confirma lo irreversible. (`test_window_criterion_change_to_custom`: Ctrl+Z devuelve Túnel con γ y H)
+- [x] U6 Cada vista vacía dice cómo llenarla. (no aplica: ninguna vista nueva)
+- [x] U7 Validación en línea, tras actuar, con cómo arreglarlo. (`test_window_unit_weight_depth_notes`: la nota bajo el campo al escribir 0)
+- [x] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla. (σ3max con símbolo, γ en kN/m³, decimales de la spec 025e)
+- [x] U9 Valores por defecto con fuente; cada ajuste mueve el número (test). (26 kN/m³ y 50 m de ORMAS; `test_every_mode_moves_the_number`)
+- [x] U10 Lo avanzado plegado, lo frecuente expuesto. (γ y H solo con Túnel o Talud)
+- [x] U11 Tooltips con definición, unidad y fuente. (`test_window_in_spanish`: ayuda de γ con unidad y fuente; la de H sigue al modo)
+- [x] U12 Acción frecuente en sitio fijo y visible. (no aplica)
+- [x] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo. (cada campo con *buddy*; el motivo de las opciones desactivadas en el tooltip y la descripción accesible del selector; tema oscuro en las capturas)
+- [x] U14 Términos iguales en EN/ES, menús, informe y API. («General» igual en ventana, informe, API y MCP)
+- [x] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda. (sin avisos repetidos: el de RF-12 solo cuando el usuario cambia el criterio)
+- [x] U16 Mensaje final de qué se hizo. (mensaje de RF-12 en la barra de estado)
+- [x] U17 Respuesta < 400 ms o indicador de trabajo. (`test_window_computed_sig3max`: < 400 ms al cambiar σci en General)
+- [x] Ningún patrón prohibido. (General preseleccionado en una roca nueva cambia c y φ, pero a la vista: la línea «Calculado: σci/4» bajo σ3max)
 
 ## Casos límite
 

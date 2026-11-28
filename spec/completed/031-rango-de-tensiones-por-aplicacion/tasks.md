@@ -77,7 +77,7 @@ nuevos en `tests/test_spec_031.py`.
   - Hecho cuando: `test_i18n.py` en verde y `test_window_in_spanish`
     (rótulos «General», «Túnel», «Talud», «Peso específico», línea
     «Calculado: …» y aviso de RF-12 en español) en verde.
-- [ ] **T11** Validación final — todos los RF
+- [x] **T11** Validación final — todos los RF
   - Hecho cuando:
     - tabla RF → test → resultado con los tres casos de ORMAS;
     - regla 7: cada modo mueve σ3max, c y φ (test);
@@ -104,3 +104,54 @@ Cobertura: los 20 RF aparecen en alguna tarea.
 - RF-18: T1, T4
 - RF-19: T5
 - RF-20: T6
+
+## Validación (2026-11-29)
+
+Suite entera: **333 tests, 0 fallos** (19 de ellos en
+`tests/test_spec_031.py`). La suite tardó unos 11 minutos en el PC de
+desarrollo; `AGENTS.md` anota entre 2 y 3 (2026-11-24, 274 tests).
+
+| RF | Test | Referencia | Resultado |
+|---|---|---|---|
+| RF-1 | `test_modes_and_availability`, `test_window_selector_availability` | — | ok |
+| RF-2 | `test_modes_and_availability`, `test_window_selector_availability`, `test_window_in_spanish` | — | ok |
+| RF-3 | `test_modes_and_availability`, `test_window_selector_availability` | — | ok |
+| RF-4 | `test_general_matches_ormas`, `test_window_computed_sig3max` | ORMAS V2.0, σ3max 7,5 MPa: c 1,4941 MPa, φ 30,52° (±0,5 %) | ok |
+| RF-5 | `test_window_computed_sig3max` (σci 40 MPa → 10 MPa, < 400 ms) | — | ok |
+| RF-6 | `test_window_computed_sig3max` | — | ok |
+| RF-7 | `test_tunnel_slope_with_kn_m3`, `test_window_computed_sig3max`, `test_application.py` (spec 009, sin tocar) | ORMAS V2.0: túnel 0,6642 MPa, c 0,3669, φ 49,98°; talud 1,0610 MPa, c 0,4608, φ 46,50° | ok |
+| RF-8 | `test_window_computed_sig3max`, `test_window_unit_weight_round_trip_is_exact` | — | ok |
+| RF-9 | `test_window_computed_sig3max`, `test_window_in_spanish` | — | ok |
+| RF-10 | `test_window_computed_sig3max`, `test_application_window_offscreen` | — | ok |
+| RF-11 | `test_window_computed_sig3max` | — | ok |
+| RF-12 | `test_criterion_change_rule`, `test_api_general_mode`, `test_window_criterion_change_to_custom` | — | ok |
+| RF-13 | `test_criterion_change_rule`, `test_window_criterion_change_to_custom` | — | ok |
+| RF-14 | `test_new_hoek_brown_material_starts_general`, `test_other_new_materials_stay_custom`, `test_api_general_mode` | — | ok |
+| RF-15 | `test_new_hoek_brown_material_starts_general`, `test_window_computed_sig3max` | ORMAS V2.0 (0,026 MN/m³, 50 m) | ok |
+| RF-16 | `test_unit_weight_and_depth_problems`, `test_invalid_inputs_keep_no_sig3max`, `test_window_unit_weight_depth_notes` | — | ok |
+| RF-17 | `test_api_general_mode`, `test_invalid_inputs_keep_no_sig3max` (`apply_application` en el núcleo) | — | ok |
+| RF-18 | `test_general_round_trip_and_old_files`; nota en la spec 011 (T1) | — | ok |
+| RF-19 | `test_api_general_mode`, `test_mcp_offers_general` | — | ok |
+| RF-20 | `test_report_application_rows` (EN/ES y documento entero sin MN/m3) | — | ok |
+
+Regla 7: `test_every_mode_moves_the_number` (cada modo, γ y H mueven
+σ3max, c y φ).
+
+Capturas a 1366×768 en EN/ES y claro/oscuro (Mohr-Coulomb, Hoek-Brown
+generalizado en General y en Túnel, vuelta a Mohr-Coulomb con el aviso):
+revisadas.
+
+Hallazgo en la validación (corregido en T11, con test): con
+`NoButtons`, la hoja de estilo de los campos numéricos de los temas (spec
+029) encoge el texto del campo a 1 px y el valor desaparece. Pasaba con
+σ3max calculado (T8). Ahora σ3max queda en solo lectura con las flechas
+inertes, y `test_window_computed_sig3max` comprueba que el texto se ve.
+**Afecta a la spec 033** (campos del panel sin flechas): su plan tendrá
+que dar a la hoja de estilo una regla para los campos sin botones.
+
+Los tests que cambiaron sin ser de validación:
+
+- `test_application.py::test_application_window_offscreen`: γ en kN/m³
+  y etiqueta visible.
+- `test_i18n.py`: «General» en `SAME_WORDS`; los motivos de
+  `core.application` en las etiquetas del registro.

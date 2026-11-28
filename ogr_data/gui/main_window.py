@@ -12,7 +12,6 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QAbstractSpinBox,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -2599,10 +2598,9 @@ class MainWindow(QMainWindow):
                 )
         # spec 031 RF-9, RF-10: computed = read only, labelled, with its origin; Custom = typed
         custom = mode == application.CUSTOM
+        # read only, not NoButtons: under the themes' spin box sheet (spec 029) a spin box without
+        # buttons shrinks its text field to 1 px and the value disappears; read only, the arrows are inert
         self._sig3max.setReadOnly(not custom)
-        self._sig3max.setButtonSymbols(
-            QAbstractSpinBox.ButtonSymbols.UpDownArrows if custom else QAbstractSpinBox.ButtonSymbols.NoButtons
-        )
         sources = {
             application.GENERAL: tr("Calculated: sigci/4 (Hoek et al. 2002, range of sigcm)"),
             application.TUNNEL: tr("Calculated: Hoek et al. (2002), eq. 18 (tunnels)"),

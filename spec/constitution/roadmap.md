@@ -106,7 +106,7 @@ Siguientes (24-11-2026):
 Siguientes (28-11-2026, a partir de la comparación con ORMAS y el
 programa de referencia; en este orden):
 
-21. **031 — Rango de tensiones por aplicación** (spec aprobada el 2026-11-28):
+21. **031 — Rango de tensiones por aplicación** (hecha, 2026-11-29):
     General (σci/4), Túnel y Talud a la vista; desactivados con motivo
     fuera de Hoek-Brown (hoy vuelven a Personalizado sin avisar); σ3max
     calculado con etiqueta; peso específico en kN/m³.

@@ -392,6 +392,8 @@ def test_window_computed_sig3max() -> None:
         _choose(w, combo, "general")
         app.processEvents()
         assert abs(spin.value() - 7.5) < 1e-9 and spin.isReadOnly()
+        # the value is visible: the text field keeps its width (it shrank to 1 px without buttons)
+        assert spin.lineEdit().width() > spin.width() // 2 and spin.lineEdit().text().startswith("7.5")
         assert not w._sig3max_label.isHidden() and not w._sig3max_source.isHidden()
         assert "sigci/4" in w._sig3max_source.text().replace("σci", "sigci").replace(" ", "")
         assert w._app_fields.isHidden()  # General needs no unit weight or depth
@@ -552,3 +554,27 @@ def test_window_in_spanish() -> None:
         _choose(w, w._criterion_combo, "mohr_coulomb")
         app.processEvents()
         assert w.statusBar().currentMessage().startswith("Aplicación cambiada a Personalizada:")
+
+
+# ---------------------------------------------------------- T11: rule 7
+
+
+def test_every_mode_moves_the_number() -> None:
+    """AGENTS.md rule 7: each mode changes sigma3max, c and phi with respect to Custom 1 MPa."""
+
+    from ogr_data.core import material_results as mr
+
+    params = _ormas_params()
+    base = mr.ghb_result(params, 1.0).mc
+    seen = set()
+    for mode in ("general", "tunnel", "slope"):
+        sig3max = mr.application_sig3max("generalized_hoek_brown", params, mode, 0.026, 50.0, 1.0)
+        mc = mr.ghb_result(params, sig3max).mc
+        assert sig3max != 1.0 and mc.cohesion != base.cohesion and mc.friction_deg != base.friction_deg, mode
+        seen.add(round(sig3max, 6))
+    assert len(seen) == 3  # and the three differ from each other
+    # unit weight and depth move tunnel and slope
+    for mode in ("tunnel", "slope"):
+        ref = mr.application_sig3max("generalized_hoek_brown", params, mode, 0.026, 50.0, 1.0)
+        assert mr.application_sig3max("generalized_hoek_brown", params, mode, 0.030, 50.0, 1.0) != ref
+        assert mr.application_sig3max("generalized_hoek_brown", params, mode, 0.026, 80.0, 1.0) != ref
