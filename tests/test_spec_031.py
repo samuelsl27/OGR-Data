@@ -440,3 +440,67 @@ def test_window_unit_weight_round_trip_is_exact() -> None:
         app.processEvents()
         assert w._current_material().application.unit_weight == 0.03439
         assert abs(w._unit_weight.value() - 34.39) < 1e-9
+
+
+# ------------------------------------- T9: criterion change and input errors
+
+
+def test_window_criterion_change_to_custom() -> None:
+    with _window("MPa") as (w, app):
+        _choose(w, w._criterion_combo, "generalized_hoek_brown")
+        w.set_form_values({"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0})
+        _choose(w, w._application_combo, "tunnel")
+        w._unit_weight.setValue(27.0)
+        w._app_depth.setValue(120.0)
+        app.processEvents()
+        w._close_history_group()
+        tunnel = w._sig3max.value()
+        w.statusBar().clearMessage()
+        # RF-12: Mohr-Coulomb -> Custom, sigma3max kept, said in the status bar
+        _choose(w, w._criterion_combo, "mohr_coulomb")
+        app.processEvents()
+        assert w._application_combo.currentData() == "custom" and w._sig3max.value() == tunnel
+        message = w.statusBar().currentMessage()
+        assert "Custom" in message and "Ctrl+Z" in message and "σcm" in message
+        assert w._current_material().application.mode == "custom"
+        # one undo step: back to Generalized Hoek-Brown in Tunnel with its unit weight and depth
+        w.statusBar().clearMessage()
+        w.undo()
+        app.processEvents()
+        m = w._current_material()
+        assert m.criterion == "generalized_hoek_brown" and m.application.mode == "tunnel"
+        assert w._application_combo.currentData() == "tunnel"
+        assert abs(m.application.unit_weight - 0.027) < 1e-12 and m.application.depth == 120.0
+        assert abs(w._sig3max.value() - tunnel) < 1e-9
+        assert w.statusBar().currentMessage() == ""  # undo says nothing about the application
+        w.redo()
+        app.processEvents()
+        assert w._application_combo.currentData() == "custom" and w.statusBar().currentMessage() == ""
+        # RF-13: back to Hoek-Brown, still Custom, no message
+        _choose(w, w._criterion_combo, "hoek_brown")
+        app.processEvents()
+        assert w._application_combo.currentData() == "custom" and w.statusBar().currentMessage() == ""
+
+
+def test_window_unit_weight_depth_notes() -> None:
+    with _window("MPa") as (w, app):
+        _choose(w, w._criterion_combo, "generalized_hoek_brown")
+        w.set_form_values({"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0})
+        _choose(w, w._application_combo, "slope")
+        app.processEvents()
+        good = w._sig3max.value()
+        assert w._unit_weight_note.isHidden() and w._depth_note.isHidden()
+        # RF-16: 0 kN/m3 -> the reason under the field, sigma3max unchanged
+        w._unit_weight.setValue(0.0)
+        app.processEvents()
+        assert w._unit_weight.value() == 0.0
+        assert not w._unit_weight_note.isHidden() and "kN/m3" in w._unit_weight_note.text()
+        assert w._sig3max.value() == good
+        w._unit_weight.setValue(26.0)
+        w._app_depth.setValue(0.0)
+        app.processEvents()
+        assert w._unit_weight_note.isHidden() and not w._depth_note.isHidden() and " m" in w._depth_note.text()
+        assert w._sig3max.value() == good
+        w._app_depth.setValue(50.0)
+        app.processEvents()
+        assert w._depth_note.isHidden() and abs(w._sig3max.value() - good) < 1e-12

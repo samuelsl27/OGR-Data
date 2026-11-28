@@ -65,7 +65,7 @@ nuevos en `tests/test_spec_031.py`.
     γ = 26 kN/m³; vuelta a Personalizado editable con el mismo valor;
     cambiar σci en General redibuja en < 400 ms) y
     `test_application_window_offscreen` actualizado en verde.
-- [ ] **T9** Ventana, cambio de criterio y errores: aviso en la barra de
+- [x] **T9** Ventana, cambio de criterio y errores: aviso en la barra de
   estado solo por acción del usuario, un único paso de deshacer con el
   cambio de criterio; nota bajo γ o H ≤ 0 sin tocar σ3max — RF-12, RF-13,
   RF-16

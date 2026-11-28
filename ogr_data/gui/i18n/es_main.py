@@ -66,6 +66,11 @@ ES = {
     "Stress unit": "Unidad de tensión",
     "Project title": "Título del proyecto",
     "Application (sigma3max range)": "Aplicación (rango de sigma3max)",
+    # spec 031 RF-12, RF-16
+    "Application set to Custom: {0} has no sigcm; sig3max stays at {1} (Ctrl+Z undoes it).":
+        "Aplicación cambiada a Personalizada: {0} no tiene sigcm; sig3max se queda en {1} (Ctrl+Z lo deshace).",
+    "Must be greater than 0 kN/m3.": "Debe ser mayor que 0 kN/m3.",
+    "Must be greater than 0 m.": "Debe ser mayor que 0 m.",
     # spec 031 RF-9: where a computed sigma3max comes from
     "Calculated: sigci/4 (Hoek et al. 2002, range of sigcm)": "Calculado: sigci/4 (Hoek et al. 2002, rango de sigcm)",
     "Calculated: Hoek et al. (2002), eq. 18 (tunnels)": "Calculado: Hoek et al. (2002), ec. 18 (túneles)",

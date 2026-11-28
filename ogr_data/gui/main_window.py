@@ -180,14 +180,14 @@ class MainWindow(QMainWindow):
         self._application_combo.currentIndexChanged.connect(self._update_application)
         # spec 031 RF-8, RF-15: shown in kN/m3 (26 = ORMAS' 0.026 MN/m3); the project keeps MN/m3
         self._unit_weight = NumberSpinBox()
-        self._unit_weight.setRange(0.0001, 1000.0)
+        self._unit_weight.setRange(0.0, 1000.0)  # spec 031 RF-16: 0 is typed and explained, not swallowed
         self._unit_weight.setValue(projects.DEFAULT_UNIT_WEIGHT * KN_PER_MN)
         self._unit_weight.setSingleStep(1.0)
         self._unit_weight.setSuffix(" kN/m3")
         self._unit_weight.valueChanged.connect(self.refresh)
         self._unit_weight.editingFinished.connect(self._close_history_group)
         self._app_depth = NumberSpinBox()
-        self._app_depth.setRange(0.1, 10000.0)
+        self._app_depth.setRange(0.0, 10000.0)
         self._app_depth.setValue(50.0)
         self._app_depth.setSuffix(" m")
         self._app_depth.valueChanged.connect(self.refresh)
@@ -197,8 +197,16 @@ class MainWindow(QMainWindow):
         app_form.setContentsMargins(0, 0, 0, 0)
         self._depth_label = QLabel(tr("Tunnel depth"))
         app_form.addRow(tr("Unit weight"), self._unit_weight)
+        # spec 031 RF-16: why a unit weight or depth is refused, under its field (as spec 030)
+        self._unit_weight_note, self._depth_note = QLabel(), QLabel()
+        for note in (self._unit_weight_note, self._depth_note):
+            note.setWordWrap(True)
+            note.setStyleSheet("font-style: italic;")
+            note.setVisible(False)
+        app_form.addRow(self._unit_weight_note)
         self._depth_label.setBuddy(self._app_depth)  # spec 025f RF-3
         app_form.addRow(self._depth_label, self._app_depth)
+        app_form.addRow(self._depth_note)
         self._app_fields.setVisible(False)
 
         self._form_box = QGroupBox(tr("Parameters"))
@@ -2573,11 +2581,20 @@ class MainWindow(QMainWindow):
         mode = self._application_combo.currentData()
         new_mode, changed = application.mode_after_criterion_change(mode, key)
         if changed:
-            # spec 031 RF-12 (the core's rule): Custom, keeping the last sigma3max
+            # spec 031 RF-12 (the core's rule): Custom, keeping the last sigma3max; said only when the
+            # user changed the criterion (not when a material, a file or an undo step is shown)
             self._application_combo.blockSignals(True)
             self._application_combo.setCurrentIndex(self._application_combo.findData(new_mode))
             self._application_combo.blockSignals(False)
             mode = new_mode
+            if not self._loading and not self._history_hold:
+                self.statusBar().showMessage(
+                    symbols(tr("Application set to Custom: {0} has no sigcm; sig3max stays at {1} (Ctrl+Z undoes it).")).format(
+                        tr(CRITERIA[key].label),  # i18n: registry
+                        i18n.localize(units.stress_text(self._sig3max_mpa(), self._stress_unit)),
+                    ),
+                    10000,
+                )
         # spec 031 RF-9, RF-10: computed = read only, labelled, with its origin; Custom = typed
         custom = mode == application.CUSTOM
         self._sig3max.setReadOnly(not custom)
@@ -2597,6 +2614,12 @@ class MainWindow(QMainWindow):
         self.refresh()
 
     def _apply_application(self) -> None:
+        # spec 031 RF-16: unit weight / depth not positive -> the reason under the field, sigma3max kept
+        uses_inputs = self._application_combo.currentData() in (application.TUNNEL, application.SLOPE)
+        problems = application.input_problems(self._unit_weight.value(), self._app_depth.value()) if uses_inputs else {}
+        for key, note in (("unit_weight", self._unit_weight_note), ("depth", self._depth_note)):
+            note.setText(tr(problems[key]) if key in problems else "")  # i18n: registry (core.application reasons)
+            note.setVisible(key in problems)
         value = self._application_sig3max()
         if value is None:
             return
