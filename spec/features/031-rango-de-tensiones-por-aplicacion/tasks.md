@@ -72,7 +72,7 @@ nuevos en `tests/test_spec_031.py`.
   - Hecho cuando: `test_window_criterion_change_to_custom` (aviso con el
     valor; Ctrl+Z devuelve Túnel con γ y H; sin aviso al cargar, deshacer
     o rehacer) y `test_window_unit_weight_depth_notes` en verde.
-- [ ] **T10** Textos en español y tooltips de γ, H y σ3max (definición,
+- [x] **T10** Textos en español y tooltips de γ, H y σ3max (definición,
   unidad, fuente) — RF-2, RF-9, RF-12, RF-16 (idioma)
   - Hecho cuando: `test_i18n.py` en verde y `test_window_in_spanish`
     (rótulos «General», «Túnel», «Talud», «Peso específico», línea

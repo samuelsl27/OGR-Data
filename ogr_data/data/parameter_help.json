@@ -537,15 +537,15 @@
     "hoek_brown",
     "generalized_hoek_brown"
    ],
-   "definition_en": "How σ3max is set: Custom (typed by the user), Tunnel (σ3max/σ'cm = 0.47(σ'cm/γH)^-0.94, gives equivalent ground reaction curves) or Slope (σ3max/σ'cm = 0.72(σ'cm/γH)^-0.91, gives equivalent factor of safety and failure surface).",
-   "definition_es": "Modo de fijar σ3max: Custom (lo escribe el usuario), Tunnel (σ3max/σ'cm = 0,47(σ'cm/γH)^-0,94, da curvas características equivalentes) o Slope (σ3max/σ'cm = 0,72(σ'cm/γH)^-0,91, da coeficiente de seguridad y superficie de rotura equivalentes).",
+   "definition_en": "How σ3max is set: Custom (typed by the user), General (σci/4, the range σt < σ3 < σci/4 over which the global strength σ'cm is defined, eq. 17), Tunnel (σ3max/σ'cm = 0.47(σ'cm/γH)^-0.94, gives equivalent ground reaction curves) or Slope (σ3max/σ'cm = 0.72(σ'cm/γH)^-0.91, gives equivalent factor of safety and failure surface).",
+   "definition_es": "Modo de fijar σ3max: Personalizada (lo escribe el usuario), General (σci/4, el intervalo σt < σ3 < σci/4 en que se define la resistencia global σ'cm, ec. 17), Túnel (σ3max/σ'cm = 0,47(σ'cm/γH)^-0,94, da curvas características equivalentes) o Talud (σ3max/σ'cm = 0,72(σ'cm/γH)^-0,91, da coeficiente de seguridad y superficie de rotura equivalentes).",
    "range_en": null,
    "range_es": null,
    "sources": [
     "hoek_2002",
     "hoek_pre_2023"
    ],
-   "locator": "Hoek et al. 2002, section 6, eqs. 18 (tunnels) and 19 (slopes), Fig. 2; Hoek 2023, Rock mass properties, eqs. 17-18, PDF pp. 106-107"
+   "locator": "Hoek et al. 2002, section 5, eq. 17 (General) and section 6, eqs. 18 (tunnels) and 19 (slopes), Fig. 2; Hoek 2023, Rock mass properties, eqs. 17-18, PDF pp. 106-107"
   },
   {
    "key": "unit_weight",
@@ -555,8 +555,8 @@
    ],
    "definition_en": "Unit weight γ of the rock mass, used with the depth or height H to form the overburden stress γH in the σ3max equations.",
    "definition_es": "Peso específico γ del macizo rocoso, que con la profundidad o altura H da la tensión de recubrimiento γH en las ecuaciones de σ3max.",
-   "range_en": "Typically about 0.027 MN/m³ (2.7 t/m³)",
-   "range_es": "Típicamente unos 0,027 MN/m³ (2,7 t/m³)",
+   "range_en": "Typically about 27 kN/m³ (2.7 t/m³)",
+   "range_es": "Típicamente unos 27 kN/m³ (2,7 t/m³)",
    "sources": [
     "hoek_2002",
     "hoek_pre_2023"

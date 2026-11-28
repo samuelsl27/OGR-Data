@@ -2412,7 +2412,9 @@ class MainWindow(QMainWindow):
             (self._sig3max, "sig3max", tr("sig3max (envelope range)"), unit),
             (self._application_combo, "application", tr("Application (sigma3max range)"), ""),
             (self._unit_weight, "unit_weight", tr("Unit weight"), "kN/m3"),
-            (self._app_depth, "tunnel_depth", tr("Tunnel depth"), "m"),
+            # spec 031: the depth field's help follows the mode (tunnel depth or slope height)
+            (self._app_depth, *(("slope_height", tr("Slope height")) if self._application_combo.currentData() == application.SLOPE
+                                else ("tunnel_depth", tr("Tunnel depth"))), "m"),
         ):
             widget.setToolTip(parameter_tooltip(criterion, key, label, field_unit))
         # spec 031: the selector adds why some modes are disabled to this help
@@ -2610,6 +2612,7 @@ class MainWindow(QMainWindow):
         self._sig3max_source.setVisible(not custom)
         self._app_fields.setVisible(mode in (application.TUNNEL, application.SLOPE))
         self._depth_label.setText(tr("Tunnel depth") if mode == application.TUNNEL else tr("Slope height"))
+        self._apply_range_tooltips()  # spec 031: the depth help follows the mode
         self._apply_application()
         self.refresh()
 

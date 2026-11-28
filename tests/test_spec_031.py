@@ -504,3 +504,51 @@ def test_window_unit_weight_depth_notes() -> None:
         w._app_depth.setValue(50.0)
         app.processEvents()
         assert w._depth_note.isHidden() and abs(w._sig3max.value() - good) < 1e-12
+
+
+# ------------------------------------------------- T10: Spanish and tooltips
+
+
+@contextmanager
+def _language(code: str):
+    from ogr_data.gui import i18n
+
+    old = i18n.current_language()
+    i18n.set_language(code)
+    try:
+        yield
+    finally:
+        i18n.set_language(old)
+
+
+def test_window_in_spanish() -> None:
+    with _language("es"), _window("MPa") as (w, app):
+        combo = w._application_combo
+        assert [combo.itemText(i) for i in range(combo.count())] == ["Personalizada", "General", "Túnel", "Talud"]
+        assert "necesitan un criterio de Hoek-Brown" in combo.accessibleDescription()  # RF-2 in Spanish
+        _choose(w, w._criterion_combo, "generalized_hoek_brown")
+        _choose(w, combo, "general")
+        app.processEvents()
+        assert w._sig3max_source.text().startswith("Calculado: σci/4")
+        _choose(w, combo, "tunnel")
+        app.processEvents()
+        assert w._sig3max_source.text() == "Calculado: Hoek et al. (2002), ec. 18 (túneles)"
+        assert w._depth_label.text() == "Profundidad del túnel"
+        labels = {label.text() for label in w._app_fields.findChildren(type(w._depth_label))}
+        assert "Peso específico" in labels
+        # the help of the fields: definition, unit kN/m3 and source (U11)
+        tip = w._unit_weight.toolTip()
+        assert "kN/m³" in tip and "Hoek" in tip and "27 kN/m³" in tip
+        assert "túnel" in w._app_depth.toolTip()
+        _choose(w, combo, "slope")
+        app.processEvents()
+        assert "talud" in w._app_depth.toolTip().lower() and w._depth_label.text() == "Altura del talud"
+        assert "General (σci/4" in combo.toolTip()
+        # RF-16 and RF-12 in Spanish
+        w._unit_weight.setValue(0.0)
+        app.processEvents()
+        assert w._unit_weight_note.text() == "Debe ser mayor que 0 kN/m3."
+        w._unit_weight.setValue(26.0)
+        _choose(w, w._criterion_combo, "mohr_coulomb")
+        app.processEvents()
+        assert w.statusBar().currentMessage().startswith("Aplicación cambiada a Personalizada:")
