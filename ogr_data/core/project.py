@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping, Union
 
+from . import application
 from .models import CRITERIA, defaults
 from .simulation import TestSimulation, stiffness_from
 from .states import FailureState, StressPath, failure_states_from_dicts
@@ -46,7 +47,7 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "soil": ("Soil", "mohr_coulomb"),
 }
 
-APPLICATION_MODES = ("custom", "tunnel", "slope")
+APPLICATION_MODES = application.MODES  # spec 031: custom, general, tunnel, slope
 # GUI defaults of spec 009 (the ORMAS validation case: 0.026 MN/m3, 50 m).
 DEFAULT_UNIT_WEIGHT = 0.026
 DEFAULT_DEPTH = 50.0

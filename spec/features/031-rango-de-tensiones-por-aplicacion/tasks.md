@@ -9,7 +9,7 @@ nuevos en `tests/test_spec_031.py`.
   - Hecho cuando: la spec 011 dice que `application.mode` admite
     «general», cómo leen los ficheros antiguos y qué hace una versión
     anterior con un fichero nuevo; `test_spec_027` en verde.
-- [ ] **T2** Núcleo, reglas: modos y su orden, familia Hoek-Brown definida
+- [x] **T2** Núcleo, reglas: modos y su orden, familia Hoek-Brown definida
   una vez, motivo de no disponible, regla del cambio de criterio,
   problemas de γ/H no positivos; `HB_FAMILY` y `APPLICATION_MODES`
   reutilizados — RF-1, RF-2, RF-3, RF-12, RF-13, RF-16

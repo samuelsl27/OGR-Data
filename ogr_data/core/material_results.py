@@ -25,7 +25,7 @@ from .units import power_curve_a_to_kpa
 
 Params = Mapping[str, Union[float, bool, str, list]]
 
-HB_FAMILY = ("generalized_hoek_brown", "hoek_brown")
+HB_FAMILY = application.HOEK_BROWN_FAMILY  # spec 031: defined once, in core.application
 DEFAULT_EI_KPA = 12000000.0
 
 
