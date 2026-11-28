@@ -1,6 +1,7 @@
 # Spec 026 — Anomalías de los parámetros de material
 
 > Estado: **hecha** (2026-11-24) salvo RF-9, aplazada a su propia spec; validación en `plan-tasks.md`.
+> RF-9 quedó hecha con la spec 028 (2026-11-28).
 
 ## Contexto y objetivo
 
@@ -13,7 +14,7 @@ y la U9 de la guía de UX. Esta spec los corrige o, mientras falte una
 fuente citable para implementarlos, hace que la interfaz lo diga.
 
 Evidencias: la ayuda con fuentes (`ogr_data/data/parameter_help.json`),
-`spec/features/025f-ayuda-accesibilidad-progreso/fuentes-pendientes.md`,
+`spec/completed/025f-ayuda-accesibilidad-progreso/fuentes-pendientes.md`,
 y las capturas y exportaciones privadas del programa de referencia en
 `../Referencias/`.
 

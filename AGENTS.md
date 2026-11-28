@@ -74,7 +74,8 @@ destruidos por el recolector, `ogr_gui/gc_guard.py`).
 | `ogr_data/gui/` | Ventana PySide6, diálogos, temas e `i18n/` (diccionarios `es_*.py`) |
 | `tests/` | `test_<area>.py`, funciones `test_*` sin argumentos |
 | `spec/constitution/` | Misión, roadmap, stack, **principios** y **guía de UX** |
-| `spec/features/NNN-nombre/` | `spec.md`, `plan.md`, `tasks.md` de cada feature; `000-plantilla/` |
+| `spec/features/NNN-nombre/` | Specs en curso o con algo pendiente: `spec.md`, `plan.md`, `tasks.md`; `000-plantilla/` |
+| `spec/completed/NNN-nombre/` | Specs terminadas y validadas, sin nada pendiente (se mueven aquí al cerrar la validación) |
 | `.claude/skills/` | Las fases del flujo SDD como *skills* de Claude Code (otros agentes las leen como texto) |
 
 Capas en un solo sentido: `core → api → {gui, mcp_server}`. Una regla que
@@ -101,7 +102,7 @@ esperando la aprobación explícita de la propietaria**.
 | 3 | Plan | `plan.md` | `/sdd-plan` | Sin código; cada decisión con su alternativa descartada y sus RF |
 | 4 | Tareas | `tasks.md` | `/sdd-tasks` | ≤ 30 min, en orden, con RF y «Hecho cuando» |
 | 5 | Implementación | Código + tests | `/sdd-implement Tn` | **Una tarea**, tests primero, suite en verde, marcar `[x]` y **parar** |
-| 6 | Validación | Informe RF → test → resultado | `/sdd-validate` | Veredicto con evidencia; la lista UX marcada |
+| 6 | Validación | Informe RF → test → resultado | `/sdd-validate` | Veredicto con evidencia; la lista UX marcada; si queda completa y sin pendientes, la carpeta pasa a `spec/completed/` |
 | 7 | Cambio | Diff de `spec.md` | `/sdd-spec` | **Primero la spec**, se enseña el diff, luego el código |
 
 Además, `/ux-review` revisa una pantalla o diálogo contra la
@@ -110,6 +111,14 @@ no arreglos.
 
 Al empezar una feature, actualiza `spec/constitution/roadmap.md`; al
 terminarla, márcala hecha allí.
+
+`spec/features/` es la lista de trabajo: solo specs en curso o con algo
+pendiente (una tarea sin marcar, una fuente que falta). Cuando la
+validación da **completa** y no queda nada pendiente, la carpeta se mueve
+con `git mv` a `spec/completed/` (2026-11-28, decisión de la propietaria).
+La numeración es una sola para las dos carpetas: el código cita las specs
+por número («spec 017»), nunca por carpeta. Una ampliación de una spec
+terminada es una spec nueva.
 
 ---
 

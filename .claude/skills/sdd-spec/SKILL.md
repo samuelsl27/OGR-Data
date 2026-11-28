@@ -11,13 +11,15 @@ La spec es el contrato: si algo no está en ella, no se implementa.
 ## Proceso
 
 1. **Lee el contexto**: `AGENTS.md`, `spec/constitution/` (principios,
-   misión, roadmap, guía de UX) y las specs relacionadas en `spec/features/`.
+   misión, roadmap, guía de UX) y las specs relacionadas en `spec/features/` (en curso) y
+   `spec/completed/` (terminadas).
 2. **Entrevista**: preguntas **de una en una**, como mucho 6, esperando
    cada respuesta. Céntrate en casos límite, comportamiento ante errores,
    referencia numérica y fuera de alcance. Sin soluciones técnicas: si
    preguntan «¿cómo lo harías?», vuelve al qué. Sáltate lo que tenga un
    valor por defecto obvio.
-3. **Número**: el siguiente libre de tres cifras en `spec/features/`;
+3. **Número**: el siguiente libre de tres cifras mirando `spec/features/`
+   y `spec/completed/` (una sola numeración); la spec nueva va a `spec/features/`;
    copia `spec/features/000-plantilla/` a `NNN-nombre-en-kebab-case/`.
 4. **Escribe** `spec.md` con la plantilla, sin saltarte secciones.
    Requisitos numerados RF-1, RF-2… en EARS, verificables. Si toca la

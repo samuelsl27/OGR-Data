@@ -6,7 +6,7 @@ argument-hint: "<NNN de la spec>"
 
 # Clarificación
 
-Lee `AGENTS.md`, `spec/constitution/` y `spec/features/<NNN>-*/spec.md`.
+Lee `AGENTS.md`, `spec/constitution/` y `spec/features/<NNN>-*/spec.md` (las terminadas, en `spec/completed/`).
 No reescribas la spec. Devuelve cuatro bloques numerados:
 
 1. **Ambigüedades**: requisitos con más de una lectura, adjetivos sin

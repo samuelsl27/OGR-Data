@@ -21,3 +21,9 @@ argument-hint: "<NNN de la spec>"
 5. Veredicto: **completa** / **incompleta** (con la lista de lo que falta).
    Si es completa, propón actualizar el estado de la spec y
    `spec/constitution/roadmap.md`, y espera el OK.
+6. Con el OK, si no queda nada pendiente (ninguna tarea sin marcar, ninguna
+   fuente por encontrar), mueve la carpeta con
+   `git mv spec/features/NNN-x spec/completed/` y corrige los enlaces
+   relativos que apunten a ella (el roadmap, otras specs). Si queda algo
+   pendiente, se queda en `spec/features/` y el pendiente se dice en su
+   `tasks.md`.

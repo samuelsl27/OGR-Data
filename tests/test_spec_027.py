@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = re.compile(r"rocscience|rocdata|roc\s?data|rsdata|rocprop|rocplane|rocsupport|\brs2\b|\brs3\b|\bslide\s?[23]\b", re.I)  # rule 9: pattern
 EXEMPT_FILES = {"AGENTS.md"}
-EXEMPT_DIRS = ("spec/features/027-",)
+EXEMPT_DIRS = ("spec/completed/027-",)  # moved when done (2026-11-28)
 EXEMPT_MARK = "rule 9:"
 TEXT_SUFFIXES = {".py", ".md", ".json", ".toml", ".txt", ".csv", ".cfg", ".ini", ".yml", ".yaml", ".html", ".bat", ""}
 
