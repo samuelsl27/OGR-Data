@@ -2266,9 +2266,13 @@ class MainWindow(QMainWindow):
         if self._loading or new == old:
             return
         params = self._params(mode=old)
+        # spec 030 RF-6: GSI, mi or D out of range leave nothing to start from; say why, translated
+        problems = hoek_brown.ghb_problems(params) if not hoek_brown.is_direct(params) else {}
         try:
+            if problems:
+                raise ValueError(" ".join(symbols(tr(r)) for r in dict.fromkeys(problems.values())))  # i18n: registry
             updates = hoek_brown.ghb_mode_change(params, new)
-        except ValueError as exc:  # GSI, mi or D out of range: nothing to start from
+        except ValueError as exc:
             self._mode = old
             combo.blockSignals(True)
             combo.setCurrentIndex(combo.findData(old))

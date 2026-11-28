@@ -219,3 +219,36 @@ def test_window_explains_inputs_out_of_range() -> None:
                 w.close()
                 w.deleteLater()
                 app.processEvents()
+
+
+# ------------------------------------------------------------------ T4
+
+
+def test_define_by_refused_in_the_interface_language() -> None:
+    """RF-6: with D = 2 the mode does not change and the status bar says why, in Spanish."""
+
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_data.gui.i18n import tr
+    from ogr_data.gui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    with _language("es"):
+        w = MainWindow()
+        w.ask_unsaved = lambda: "discard"
+        try:
+            w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("generalized_hoek_brown"))
+            w.set_form_values({**EXAMPLE, "d": 2.0})
+            w.show()
+            app.processEvents()
+            combo = w._widgets["define_by"]
+            combo.setCurrentIndex(combo.findData("mb, s, a"))
+            app.processEvents()
+            assert combo.currentData() == "GSI" and w._params()["define_by"] == "GSI"
+            message = w.statusBar().currentMessage()
+            assert tr(hoek_brown.INPUT_REASONS["d"]) in message and "must" not in message, message
+            assert message.startswith(tr("Define by not changed: {0}").split("{0}")[0])
+        finally:
+            w.close()
+            w.deleteLater()
+            app.processEvents()
