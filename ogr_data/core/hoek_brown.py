@@ -124,18 +124,49 @@ def ghb_mode_change(params: Mapping, mode: str) -> dict:
     return out
 
 
-def ghb_problems(params: Mapping) -> dict[str, str]:
-    """Typed constants out of range, by field key, with the reason (spec 028 RF-8).
+#: spec 030 RF-4, RF-7: why sigci, GSI, mi or D is refused (fixed texts; the ranges of HbInput)
+INPUT_REASONS = {
+    "sigci": "sigci must be greater than 0.",
+    "gsi": "GSI must be between 1 and 100.",
+    "mi": "mi must be greater than 0.",
+    "d": "D must be between 0 and 1.",
+}
 
-    Empty in "GSI" mode. Residual ones only while they are not set to peak.
+
+def input_problems(sigci: float, gsi: float, mi: float, d: float) -> dict[str, str]:
+    """sigci, GSI, mi and D out of the ranges of :class:`HbInput`, each with its reason (spec 030)."""
+
+    ok = {
+        "sigci": math.isfinite(sigci) and sigci > 0.0,
+        "gsi": math.isfinite(gsi) and 1.0 <= gsi <= 100.0,
+        "mi": math.isfinite(mi) and mi > 0.0,
+        "d": math.isfinite(d) and 0.0 <= d <= 1.0,
+    }
+    return {key: INPUT_REASONS[key] for key, good in ok.items() if not good}
+
+
+def ghb_problems(params: Mapping) -> dict[str, str]:
+    """Inputs of a GHB material out of range, by field key, with the reason (specs 028 RF-8, 030 RF-4).
+
+    sigci always; GSI, mi and D with "GSI", mb, s and a with "mb, s, a";
+    the residual ones only while they are not set to peak.
     """
 
-    if not is_direct(params):
-        return {}
-    out = constants_problems(float(params["mb"]), float(params["s"]), float(params["a"]))
-    if not bool(params.get("set_residual_to_peak", True)):
-        res = constants_problems(float(params["mb_residual"]), float(params["s_residual"]), float(params["a_residual"]))
-        out.update({f"{key}_residual": reason for key, reason in res.items()})
+    residual = not bool(params.get("set_residual_to_peak", True))
+    out: dict[str, str] = {}
+    sigci = float(params["sigci"])
+    if is_direct(params):
+        out.update(constants_problems(float(params["mb"]), float(params["s"]), float(params["a"])))
+        if residual:
+            res = constants_problems(float(params["mb_residual"]), float(params["s_residual"]), float(params["a_residual"]))
+            out.update({f"{key}_residual": reason for key, reason in res.items()})
+        if not (math.isfinite(sigci) and sigci > 0.0):
+            out["sigci"] = INPUT_REASONS["sigci"]
+        return out
+    out.update(input_problems(sigci, float(params["gsi"]), float(params["mi"]), float(params["d"])))
+    if residual:
+        res = input_problems(sigci, float(params["gsi_residual"]), float(params["mi_residual"]), float(params["d_residual"]))
+        out.update({f"{key}_residual": reason for key, reason in res.items() if key != "sigci"})
     return out
 
 

@@ -163,4 +163,9 @@ ES = {
     "The equivalent GSI would be below 1.": "El GSI equivalente sería menor que 1.",
     "The equivalent D would be outside 0 to 1.": "El D equivalente quedaría fuera de 0 a 1.",
     "not computed (Define by mb, s, a without Erm)": "sin calcular (Definir por mb, s, a sin Erm)",
+    # spec 030: ranges of sigci, GSI, mi and D (core.hoek_brown.INPUT_REASONS)
+    "sigci must be greater than 0.": "σci debe ser mayor que 0.",
+    "GSI must be between 1 and 100.": "GSI debe estar entre 1 y 100.",
+    "mi must be greater than 0.": "mi debe ser mayor que 0.",
+    "D must be between 0 and 1.": "D debe estar entre 0 y 1.",
 }

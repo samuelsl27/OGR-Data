@@ -160,7 +160,7 @@ def registry_labels() -> set[str]:
             elif f.kind == "table":
                 labels.update(f.options)
     for table in (st.FAILURE_TEST_TYPES, st.PATH_TEST_TYPES, sm.TEST_TYPES, cal.STRENGTH_TYPES, cal.ALGORITHMS, SYMBOLS,
-                  dict(rpt.SECTIONS), hb.LIMIT_REASONS, hb.INACTIVE_REASONS, hb.EQUIVALENT_REASONS):
+                  dict(rpt.SECTIONS), hb.LIMIT_REASONS, hb.INACTIVE_REASONS, hb.EQUIVALENT_REASONS, hb.INPUT_REASONS):
         labels.update(table.values())
     for seq in (cal.ERROR_TYPES, cal.DATA_TYPES, sm.SEEPAGE, sm.LOADING, st.SEEPAGE_CONDITIONS, st.LOADING_DIRECTIONS,
                 st.STRAIN_TYPES, sm.STIFFNESS_TYPES, sm.CAM_CLAY_ELASTIC, sm.CONE_DILATION_TYPES):

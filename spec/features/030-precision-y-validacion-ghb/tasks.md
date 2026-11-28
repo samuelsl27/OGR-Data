@@ -3,7 +3,7 @@
 En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 `[x]` al terminarla con la suite en verde.
 
-- [ ] **T1** Rangos de σci, GSI, mi y D con motivos fijos en `ghb_problems`
+- [x] **T1** Rangos de σci, GSI, mi y D con motivos fijos en `ghb_problems`
   (pico y residual, según el modo) — RF-4, RF-7
   - Hecho cuando: `test_input_ranges_*` en verde (dentro, bordes, fuera; residuales solo sin «igual a pico»; σci en los dos modos) y la API rechaza GSI = 0 con su motivo.
 - [ ] **T2** Campo numérico exacto: decimales al máximo de Qt, presentación de la 025e intacta; se retira el apaño de la 028 — RF-1, RF-2, RF-3
