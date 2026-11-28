@@ -400,14 +400,14 @@
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "definition_en": "How the rock mass constants mb, s and a are obtained. With 'GSI' (the only option here) they are computed from GSI, mi and D.",
-   "definition_es": "Modo de obtener las constantes del macizo mb, s y a. Con 'GSI' (única opción aquí) se calculan a partir de GSI, mi y D.",
+   "definition_en": "How the rock mass constants mb, s and a are obtained: with 'GSI' they are computed from GSI, mi and D; with 'mb, s, a' they are typed directly (for instance from a fit to rock mass tests), and Erm is typed by hand.",
+   "definition_es": "Modo de obtener las constantes del macizo mb, s y a: con «GSI» se calculan a partir de GSI, mi y D; con «mb, s, a» se escriben directamente (por ejemplo, de un ajuste a ensayos del macizo), y Erm se escribe a mano.",
    "range_en": null,
    "range_es": null,
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, eqs. 3, 4 and 5"
+   "locator": "Hoek et al. 2002, eq. 2 (criterion in mb, s, a) and eqs. 3, 4 and 5 (from GSI, mi and D)"
   },
   {
    "key": "sigci",
@@ -1753,57 +1753,108 @@
     "canmet_1995"
    ],
    "locator": "Vermeer & de Borst 1984 §6/7, pp. 43-44 (why the Coulomb apex is cut off); CANMET 1995 Table 1, column sigma_t (PDF pp. 102-109), min 0.43 MPa (coal) to 25.96 MPa (andesite), range computed from the table."
-  }
- ],
- "pending": [
+  },
   {
    "key": "mb",
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+   "definition_en": "Hoek-Brown constant mb of the rock mass, typed directly when Define by is 'mb, s, a' (with 'GSI' it is computed from GSI, mi and D and shown here). It sets the curvature and the frictional part of the envelope.",
+   "definition_es": "Constante mb de Hoek-Brown del macizo rocoso, escrita directamente cuando «Definir por» es «mb, s, a» (con «GSI» se calcula a partir de GSI, mi y D y se muestra aquí). Fija la curvatura y la parte friccional de la envolvente.",
+   "range_en": "mb > 0; from GSI it is at most mi (mb = mi for GSI = 100, D = 0)",
+   "range_es": "mb > 0; a partir de GSI es como mucho mi (mb = mi con GSI = 100, D = 0)",
+   "sources": [
+    "hoek_2002"
+   ],
+   "locator": "Hoek et al. 2002, eq. 2 (criterion) and eq. 3 (mb from GSI, mi and D)"
   },
   {
    "key": "s",
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+   "definition_en": "Hoek-Brown constant s of the rock mass, typed directly when Define by is 'mb, s, a' (computed from GSI and D with 'GSI'). It expresses how fractured the mass is and sets its uniaxial strength (sigc = sigci·s^a) and tensile strength (sigt = −s·sigci/mb).",
+   "definition_es": "Constante s de Hoek-Brown del macizo rocoso, escrita directamente cuando «Definir por» es «mb, s, a» (con «GSI» se calcula a partir de GSI y D). Expresa el grado de fracturación y fija la resistencia a compresión simple (σc = σci·s^a) y a tracción (σt = −s·σci/mb) del macizo.",
+   "range_en": "0 ≤ s ≤ 1 (s = 1 for intact rock; s = 0 gives no tensile strength)",
+   "range_es": "0 ≤ s ≤ 1 (s = 1 en roca intacta; s = 0 no da resistencia a tracción)",
+   "sources": [
+    "hoek_2002"
+   ],
+   "locator": "Hoek et al. 2002, eq. 4 (s from GSI and D), eqs. 6 and 7 (sigc and sigt)"
   },
   {
    "key": "a",
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+   "definition_en": "Exponent a of the generalized Hoek-Brown criterion, typed directly when Define by is 'mb, s, a' (computed from GSI with 'GSI'). It is 0.5 for good-quality rock masses and grows for poor ones.",
+   "definition_es": "Exponente a del criterio de Hoek-Brown generalizado, escrito directamente cuando «Definir por» es «mb, s, a» (con «GSI» se calcula a partir del GSI). Vale 0,5 en macizos de buena calidad y crece en los de mala calidad.",
+   "range_en": "0.5 (GSI = 100) to 1/2 + (1 − e^(−20/3))/6 ≈ 0.6665 (GSI = 0)",
+   "range_es": "0,5 (GSI = 100) a 1/2 + (1 − e^(−20/3))/6 ≈ 0,6665 (GSI = 0)",
+   "sources": [
+    "hoek_2002"
+   ],
+   "locator": "Hoek et al. 2002, eq. 5 (a from GSI) and eq. 2"
   },
   {
    "key": "erm",
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+   "definition_en": "Rock mass deformation modulus Erm typed by hand, used when Define by is 'mb, s, a' (the Erm methods need GSI and D). 0 means not given: Erm is then not computed. With 'GSI' the Erm method computes it and it is shown here.",
+   "definition_es": "Módulo de deformación del macizo rocoso Erm escrito a mano, usado cuando «Definir por» es «mb, s, a» (los métodos de Erm necesitan GSI y D). 0 significa sin dar: entonces Erm no se calcula. Con «GSI» lo calcula el método de Erm y se muestra aquí.",
+   "range_en": "Between 0.02·Ei (very poor rock mass) and Ei (intact rock) in the generalized Hoek-Diederichs equation",
+   "range_es": "Entre 0,02·Ei (macizo muy malo) y Ei (roca intacta) en la ecuación generalizada de Hoek-Diederichs",
+   "sources": [
+    "hoek_diederichs_2006"
+   ],
+   "locator": "Hoek & Diederichs 2006, generalized equation Erm = Ei (0.02 + (1 − D/2)/(1 + e^((60 + 15D − GSI)/11))), whose factor goes from 0.02 to 1"
   },
   {
    "key": "mb_residual",
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+   "definition_en": "Residual (post-peak) Hoek-Brown constant mb of the broken rock mass, typed directly when Define by is 'mb, s, a' and residual is not set to peak.",
+   "definition_es": "Constante mb de Hoek-Brown residual (postpico) del macizo roto, escrita directamente cuando «Definir por» es «mb, s, a» y el residual no se iguala al pico.",
+   "range_en": "mb > 0, below the peak mb",
+   "range_es": "mb > 0, inferior a la mb de pico",
+   "sources": [
+    "hoek_2002",
+    "cai_2007"
+   ],
+   "locator": "Hoek et al. 2002, eqs. 2 and 3; Cai et al. 2007, eq. 15 (p. 255: residual mr from the residual GSIr)"
   },
   {
    "key": "s_residual",
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+   "definition_en": "Residual (post-peak) Hoek-Brown constant s of the broken rock mass, typed directly when Define by is 'mb, s, a' and residual is not set to peak. For a residual GSI below about 40 it is so small that it can be taken as zero.",
+   "definition_es": "Constante s de Hoek-Brown residual (postpico) del macizo roto, escrita directamente cuando «Definir por» es «mb, s, a» y el residual no se iguala al pico. Para un GSI residual inferior a 40 aproximadamente es tan pequeña que puede tomarse nula.",
+   "range_en": "0 ≤ s ≤ 1; about 0 to 0.001 for residual GSI 15 to 37",
+   "range_es": "0 ≤ s ≤ 1; de 0 a 0,001 aproximadamente para GSI residual de 15 a 37",
+   "sources": [
+    "hoek_2002",
+    "cai_2007"
+   ],
+   "locator": "Hoek et al. 2002, eq. 4; Cai et al. 2007, eq. 16 (p. 255) and Table 1 (p. 256)"
   },
   {
    "key": "a_residual",
    "criteria": [
     "generalized_hoek_brown"
    ],
-   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+   "definition_en": "Residual (post-peak) exponent a of the broken rock mass, typed directly when Define by is 'mb, s, a' and residual is not set to peak.",
+   "definition_es": "Exponente a residual (postpico) del macizo roto, escrito directamente cuando «Definir por» es «mb, s, a» y el residual no se iguala al pico.",
+   "range_en": "0.5 to 0.6665, as the peak a",
+   "range_es": "0,5 a 0,6665, como la a de pico",
+   "sources": [
+    "hoek_2002",
+    "cai_2007"
+   ],
+   "locator": "Hoek et al. 2002, eq. 5; Cai et al. 2007, eq. 17 (p. 255: residual ar from the residual GSIr)"
   }
- ]
+ ],
+ "pending": []
 }

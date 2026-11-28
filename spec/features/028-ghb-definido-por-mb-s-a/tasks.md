@@ -84,7 +84,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 
 ## Textos y ayuda
 
-- [ ] **T14** Ayuda de cada campo nuevo (definición, unidad, fuente: Hoek
+- [x] **T14** Ayuda de cada campo nuevo (definición, unidad, fuente: Hoek
   et al. 2002) y textos en español de T9–T13 — RF-1, RF-2, RF-6
   - Hecho cuando: `test_i18n` y los tests de ayuda de la spec 025f en
     verde con los campos nuevos.
