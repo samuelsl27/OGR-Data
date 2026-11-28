@@ -101,7 +101,7 @@ Siguientes (24-11-2026):
     numéricos aplastados, flechas que tapan el número y panel de ancho
     fijo; revisión de UX del 2026-11-28.
 20. **030 — Precisión de lo escrito y validación de GSI, mi, D y σci**
-    (aprobada, en curso): las dos anomalías de la validación de la spec 028.
+    (hecha, 2026-11-28): las dos anomalías de la validación de la spec 028.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales, σ3max "General" = σci/4 como opción más del selector.

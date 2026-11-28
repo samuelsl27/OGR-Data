@@ -1,6 +1,6 @@
 # Spec 030 — Precisión de lo escrito y validación de GSI, mi, D y σci
 
-> Estado: **aprobada** (2026-11-28)
+> Estado: **hecha** (2026-11-28; validación en `tasks.md`)
 
 ## Contexto y objetivo
 
@@ -76,6 +76,27 @@ Dos anomalías encontradas al validar la spec 028 (anotadas en su
 - **U8**: la notación de pantalla de la spec 025e no cambia.
 - **U1**: el panel de resultados nunca muestra resultados que no
   corresponden a lo que hay en el formulario.
+
+Lista de comprobación (marcada al validar, 2026-11-28):
+
+- [x] U1 El panel nunca enseña resultados que no son los del formulario.
+- [x] U2 Sin cambios de agrupación.
+- [x] U3 Sin menús nuevos.
+- [x] U4 Sin diálogos nuevos.
+- [x] U5 Nada destructivo nuevo.
+- [x] U6 El panel sin resultados dice qué corregir.
+- [x] U7 Motivo bajo el campo, tras editarlo, traducido.
+- [x] U8 Notación de pantalla de la 025e intacta; σci con su símbolo.
+- [x] U9 Sin valores por defecto nuevos.
+- [x] U10 Sin opciones nuevas.
+- [x] U11 Ayuda de los campos sin cambios.
+- [x] U12 Sin acciones nuevas.
+- [x] U13 Notas en los dos temas (capturas).
+- [x] U14 Motivos iguales en la ventana (ES/EN) y en la API (EN).
+- [x] U15 Sin avisos repetidos ni red.
+- [x] U16 Sin flujos nuevos que cerrar.
+- [x] U17 Redibujar al cambiar GSI: mediana 162 ms, máximo 188 ms.
+- [x] Ningún patrón prohibido.
 
 ## Casos límite
 
