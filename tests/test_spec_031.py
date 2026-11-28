@@ -269,3 +269,34 @@ def test_mcp_offers_general() -> None:
     guide = (root / "guide.py").read_text(encoding="utf-8")
     assert 'Literal["custom", "general", "tunnel", "slope"]' in server
     assert "'general'" in guide and "sigci / 4" in guide
+
+
+# -------------------------------------------------------------- T6: report
+
+
+def test_report_application_rows() -> None:
+    from ogr_data.core import project, report
+    from ogr_data.gui.i18n import translator
+
+    rock = project.Material.from_template("rock", "Granite")
+    rows = dict(report.range_rows(rock, "MPa"))
+    assert rows["Application"] == "General"  # RF-20
+    assert "Unit weight" not in rows and rows["sig3max (envelope range)"].startswith("25")
+    tunnel = rock.copy()
+    tunnel.application = project.Application("tunnel", 0.026, 50.0)
+    rows = dict(report.range_rows(tunnel, "MPa"))
+    assert rows["Application"] == "Tunnel" and rows["Unit weight"] == "26 kN/m3" and rows["Tunnel depth"] == "50 m"
+    slope = rock.copy()
+    slope.application = project.Application("slope", 0.0255, 30.0)
+    rows = dict(report.range_rows(slope, "kPa"))
+    assert rows["Unit weight"] == "25.5 kN/m3" and rows["Slope height"] == "30 m"
+    # Spanish (spec 024)
+    es = dict(report.range_rows(rock, "MPa", translator("es")))
+    assert es["Aplicación"] == "General"
+    es = dict(report.range_rows(tunnel, "MPa", translator("es")))
+    assert es["Aplicación"] == "Túnel" and es["Peso específico"] == "26 kN/m3" and es["Profundidad del túnel"] == "50 m"
+    # the whole document says the same unit, also in its project settings table
+    proj = project.Project.new()
+    proj.materials[0] = tunnel
+    document = report.build_html(proj, report.ReportViews())
+    assert "26 kN/m3" in document and "MN/m3" not in document

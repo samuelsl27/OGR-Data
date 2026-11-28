@@ -44,7 +44,7 @@ nuevos en `tests/test_spec_031.py`.
     `Conflict`; `material_add` de roca y `database_use` devuelven σ3max =
     σci/4; el catálogo lista los cuatro modos) en verde y `test_api.py`
     en verde.
-- [ ] **T6** Informe: etiqueta «General», γ en kN/m³, profundidad o
+- [x] **T6** Informe: etiqueta «General», γ en kN/m³, profundidad o
   altura junto a σ3max — RF-20
   - Hecho cuando: `test_report_application_rows` (General; Túnel con
     «26 kN/m3» y «50 m») en verde en inglés y en español.

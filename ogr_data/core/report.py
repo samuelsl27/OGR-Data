@@ -235,7 +235,8 @@ def stiffness_rows(material: Material, unit: str, translate: Translate | None = 
 
 
 def _application_label(mode: str, translate: Translate | None) -> str:
-    labels = {"custom": _t("Custom", translate), "tunnel": _t("Tunnel", translate), "slope": _t("Slope", translate)}
+    labels = {"custom": _t("Custom", translate), "general": _t("General", translate), "tunnel": _t("Tunnel", translate),
+              "slope": _t("Slope", translate)}
     return labels.get(mode, mode)
 
 
@@ -244,8 +245,8 @@ def range_rows(material: Material, unit: str, translate: Translate | None = None
 
     app = material.application
     rows: Rows = [(_t("Application", translate), _application_label(app.mode, translate))]
-    if app.mode != "custom":
-        rows.append((_t("Unit weight", translate), f"{_number(app.unit_weight)} MN/m3"))
+    if app.mode in ("tunnel", "slope"):  # spec 031 RF-20: unit weight shown in kN/m3 (stored in MN/m3)
+        rows.append((_t("Unit weight", translate), f"{_number(app.unit_weight * 1000.0)} kN/m3"))
         depth = _t("Tunnel depth", translate) if app.mode == "tunnel" else _t("Slope height", translate)
         rows.append((depth, f"{_number(app.depth)} m"))
     rows.append((_t("sig3max (envelope range)", translate), _mpa_text(material.sig3max_mpa, unit)))
@@ -477,7 +478,7 @@ class _Builder:
                 (self._t("Units"), self._t("Metric, stress as {0}").format(self.unit)),
                 (self._t("Stress"), self.unit),
                 (self._t("Length"), "m"),
-                (self._t("Unit weight"), "MN/m3"),
+                (self._t("Unit weight"), "kN/m3"),
                 (self._t("Angles"), "deg"),
             ]
         )

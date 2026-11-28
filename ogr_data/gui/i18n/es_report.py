@@ -41,6 +41,7 @@ ES = {
     "{0} rows: ": "{0} filas: ",
     "Application": "Aplicación",
     "Custom": "Personalizada",
+    "General": "General",  # spec 031: the same word (SAME_WORDS in test_i18n)
     "Tunnel": "Túnel",
     "Slope": "Talud",
     "Tunnel depth": "Profundidad del túnel",

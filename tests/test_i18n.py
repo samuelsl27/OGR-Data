@@ -44,6 +44,7 @@ SAME_WORDS = {
     # the same in Spanish (registry labels): directions, Cam-Clay symbols, solver names, authors
     "Axial", "Lateral", "Vertical", "Kappa", "Lambda", "OCR", "Phi", "Simplex", "Levenberg", "Marquardt",
     "Carranza", "Torres", "Corkum",
+    "General",  # spec 031: the application mode, the same word in Spanish
 }
 WORD = re.compile(r"[A-Za-z][A-Za-z']{2,}")
 
