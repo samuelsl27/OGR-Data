@@ -29,7 +29,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
   RF-3, RF-10
   - Hecho cuando: `test_fields_by_mode` en verde, y un `.ogrdata` guardado
     antes de esta spec abre en «GSI» con los mismos resultados.
-- [ ] **T5** Modo «mb, s, a» en la fuente única y en `compute()` (con Erm
+- [x] **T5** Modo «mb, s, a» en la fuente única y en `compute()` (con Erm
   dado o ausente); `ghb_computed` sin `erm_mpa` si no hay Erm — RF-5,
   RF-6, RF-7
   - Hecho cuando: en verde los tests de soluciones cerradas (ecs. 6, 7 y

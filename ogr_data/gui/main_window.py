@@ -1582,6 +1582,8 @@ class MainWindow(QMainWindow):
         if not computed:
             QMessageBox.information(self, tr("Stiffness"), tr("Erm is computed for Generalized Hoek-Brown materials only."))
             return
+        if "erm_mpa" not in computed:  # spec 028: "mb, s, a" without Erm (T11 disables the button)
+            return
         self._young.setValue(units.to_display(computed["erm_mpa"], self._stress_unit))
 
     @staticmethod
@@ -2536,7 +2538,7 @@ class MainWindow(QMainWindow):
                     ("sigcm", units.stress_text(result.sigcm, unit)),
                     ("c", units.stress_text(result.mc.cohesion, unit)),
                     ("phi", f"{format_number(result.mc.friction_deg, 'angle')}°"),
-                    ("Erm", units.stress_text(result.erm, unit)),
+                    ("Erm", units.stress_text(result.erm, unit) if result.erm is not None else "-"),  # spec 028 (T11)
                 ]
                 self._results.set_results(self._results_heading(), [(k, i18n.localize(v)) for k, v in rows])
             else:

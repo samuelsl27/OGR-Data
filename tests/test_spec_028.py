@@ -191,3 +191,95 @@ def test_project_from_before_this_spec_opens_in_gsi_mode() -> None:
         loaded = load_project(path).materials[0]
     assert loaded.parameters["define_by"] == "GSI"
     assert mr.ghb_computed("generalized_hoek_brown", loaded.parameters, 7.5) == expected
+
+
+# ------------------------------------------------------------------ T5
+
+
+def _direct(mb: float, s: float, a: float, sigci_kpa: float = 50000.0, **changes) -> dict:
+    return _ghb(define_by="mb, s, a", sigci=sigci_kpa, mb=mb, s=s, a=a, **changes)
+
+
+def test_direct_closed_forms() -> None:
+    """RF-5: sigc (eq. 6), sigt (eq. 7) and sigcm (eq. 17) of Hoek et al. (2002), with a != 0.5."""
+
+    from ogr_data.core import material_results as mr
+
+    sigci, mb, s, a = 50.0, 1.2, 0.004, 0.56
+    r = mr.ghb_result(_direct(mb, s, a), 7.5)
+    assert (r.mb, r.s, r.a) == (mb, s, a)
+    assert math.isclose(r.sigc, sigci * s**a, rel_tol=1e-9)
+    assert math.isclose(r.sigt, -s * sigci / mb, rel_tol=1e-9)
+    sigcm = sigci * (mb + 4 * s - a * (mb - 8 * s)) * (mb / 4 + s) ** (a - 1) / (2 * (1 + a) * (2 + a))
+    assert math.isclose(r.sigcm, sigcm, rel_tol=1e-9)
+
+
+def test_direct_jaeger_triaxial_tests() -> None:
+    """RF-5, external case: Jaeger's triaxial tests on closely jointed andesite
+    (Bougainville), FHWA (1989) Rock Slopes, FHWA-TS-89-045, p. 5.27:
+    sigci = 265.5 MPa, m = 0.277, s = 0.0002 (a = 0.5), regression r = 0.99.
+
+    Within 10 % of each measured sigma1 for sigma3 >= 0.35 MPa (the published
+    fit itself is off by up to 9.7 %). The test at sigma3 = 0 (sigma1 = 1.24 MPa)
+    is left out: the published regression gives 3.75 MPa there.
+    """
+
+    from ogr_data.core import criteria_envelopes as ce
+
+    measured = [(0.35, 6.07), (0.69, 8.96), (1.24, 12.07), (1.38, 12.82), (3.45, 19.31), (3.45, 20.00)]
+    sig3, sig1 = ce.principal_curve("generalized_hoek_brown", _direct(0.277, 0.0002, 0.5, 265500.0), 4.0, points=2001)
+    for s3, s1 in measured:
+        predicted = float(np.interp(s3, sig3, sig1))
+        assert abs(predicted - s1) / s1 <= 0.10, (s3, s1, predicted)
+
+
+def test_direct_matches_the_gsi_path() -> None:
+    """RF-5, RF-9: mb, s, a of Hoek et al. (2002) section 7 typed by hand give the same results."""
+
+    from ogr_data.core import criteria_envelopes as ce
+    from ogr_data.core import material_results as mr
+
+    by_gsi = _ghb()
+    k = hoek_brown.ghb_constants(by_gsi)
+    direct = _direct(k.mb, k.s, k.a)
+    for sig3max in (7.5, 12.5):
+        a, b = mr.ghb_computed("generalized_hoek_brown", by_gsi, sig3max), mr.ghb_computed("generalized_hoek_brown", direct, sig3max)
+        for key in ("mb", "s", "a", "sigt_mpa", "sigc_mpa", "sigcm_mpa", "c_mpa", "phi_deg"):
+            assert math.isclose(a[key], b[key], rel_tol=1e-9), (key, a[key], b[key])
+        assert np.allclose(ce.principal_curve("generalized_hoek_brown", by_gsi, sig3max)[1],
+                           ce.principal_curve("generalized_hoek_brown", direct, sig3max)[1], rtol=1e-12)
+
+
+def test_direct_residuals_and_limits() -> None:
+    """RF-7, RF-8: residual mb, s, a typed by hand; out-of-range values are not computed."""
+
+    from ogr_data.core import simulation as sm
+
+    params = _direct(1.2, 0.004, 0.56, set_residual_to_peak=False, mb_residual=0.6, s_residual=0.0, a_residual=0.6)
+    assert hoek_brown.ghb_constants(params, residual=True) == hoek_brown.HbConstants(0.6, 0.0, 0.6)
+    peak, residual = sm.strengths("generalized_hoek_brown", params)
+    assert (peak.mb, peak.s, peak.a) == (1.2, 0.004, 0.56)
+    assert (residual.mb, residual.s, residual.a) == (0.6, 0.0, 0.6)
+    for bad in (_direct(0.0, 0.004, 0.56), _direct(1.2, 0.004, 0.7)):
+        try:
+            hoek_brown.ghb_constants(bad)
+        except ValueError as exc:
+            assert any(reason in str(exc) for reason in hoek_brown.LIMIT_REASONS.values()), exc
+        else:
+            raise AssertionError("out-of-range constants were computed")
+
+
+def test_direct_erm_given_or_absent() -> None:
+    """RF-6: with 'mb, s, a' Erm is the typed value, or absent (and not in the clipboard values)."""
+
+    from ogr_data.core import material_results as mr
+
+    given = _direct(1.2, 0.004, 0.56, erm=5000000.0)
+    assert mr.ghb_result(given, 7.5).erm == 5000.0
+    assert mr.ghb_computed("generalized_hoek_brown", given, 7.5)["erm_mpa"] == 5000.0
+    absent = _direct(1.2, 0.004, 0.56)
+    assert mr.ghb_result(absent, 7.5).erm is None
+    assert "erm_mpa" not in mr.ghb_computed("generalized_hoek_brown", absent, 7.5)
+    # in GSI mode the typed Erm is ignored: the Erm method decides
+    by_gsi = _ghb(erm=5000000.0)
+    assert mr.ghb_result(by_gsi, 7.5).erm == mr.ghb_result(_ghb(), 7.5).erm != 5000.0

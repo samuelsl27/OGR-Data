@@ -38,8 +38,14 @@ def modulus_method(params: Params) -> ModulusMethod:
 
 
 def ghb_input(params: Params, sig3max_mpa: float) -> HbInput:
-    """Generalized Hoek-Brown input (MPa) from the registry parameters (kPa)."""
+    """Generalized Hoek-Brown input (MPa) from the registry parameters (kPa).
 
+    With "mb, s, a" (spec 028) only sigci and sig3max of it are used: GSI,
+    mi and D take neutral values, whatever the unused fields hold.
+    """
+
+    if hoek_brown.is_direct(params):
+        return HbInput(sigci=float(params["sigci"]) / 1000.0, gsi=50.0, mi=10.0, disturbance=0.0, sig3max=sig3max_mpa)
     return HbInput(
         sigci=float(params["sigci"]) / 1000.0,
         gsi=float(params["gsi"]),
@@ -53,7 +59,13 @@ def ghb_input(params: Params, sig3max_mpa: float) -> HbInput:
 def ghb_result(params: Params, sig3max_mpa: float) -> HbResult:
     """Every GHB result of a material, from the single source of mb, s and a (spec 028)."""
 
-    return compute(ghb_input(params, sig3max_mpa), modulus_method(params), hoek_brown.ghb_constants(params))
+    constants = hoek_brown.ghb_constants(params)
+    inp = ghb_input(params, sig3max_mpa)
+    if hoek_brown.is_direct(params):
+        # spec 028 RF-6: the Erm methods need GSI and D; Erm is the value typed (0 = not given)
+        erm_kpa = float(params.get("erm", 0.0))
+        return compute(inp, modulus_method(params), constants, erm_kpa / 1000.0 if erm_kpa > 0.0 else None)
+    return compute(inp, modulus_method(params), constants)
 
 
 def hb_terms(criterion: str, params: Params, sig3max_mpa: float) -> tuple[float, float, float, float]:
@@ -101,7 +113,7 @@ def ghb_computed(criterion: str, params: Params, sig3max_mpa: float) -> dict[str
     if criterion != "generalized_hoek_brown":
         return {}
     r = ghb_result(params, sig3max_mpa)
-    return {
+    out = {
         "mb": r.mb,
         "s": r.s,
         "a": r.a,
@@ -110,8 +122,10 @@ def ghb_computed(criterion: str, params: Params, sig3max_mpa: float) -> dict[str
         "sigcm_mpa": r.sigcm,
         "c_mpa": r.mc.cohesion,
         "phi_deg": r.mc.friction_deg,
-        "erm_mpa": r.erm,
     }
+    if r.erm is not None:  # spec 005 note (spec 028): no Erm, no erm_mpa
+        out["erm_mpa"] = r.erm
+    return out
 
 
 def overlay_mc(criterion: str, params: Params, sig3max_mpa: float, shear_curve=None) -> samplers.InstantaneousMC | None:

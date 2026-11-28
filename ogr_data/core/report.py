@@ -268,7 +268,7 @@ def computed_rows(material: Material, unit: str, translate: Translate | None = N
                 (_t("Global strength sigcm", translate), _mpa_text(r.sigcm, unit)),
                 (_t("Equivalent cohesion c", translate), _mpa_text(r.mc.cohesion, unit)),
                 (_t("Equivalent friction angle phi", translate), deg(r.mc.friction_deg)),
-                (_t("Rock mass modulus Erm", translate), _mpa_text(r.erm, unit)),
+                (_t("Rock mass modulus Erm", translate), _mpa_text(r.erm, unit) if r.erm is not None else "-"),  # spec 028 (T7)
             ]
         if material.criterion == "hoek_brown":
             sigci = float(p["compressive_strength"]) / 1000.0

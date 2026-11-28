@@ -73,7 +73,7 @@ class HbResult:
     sigc: float
     sigcm: float
     mc: McEquivalent
-    erm: float
+    erm: float | None  # spec 028 RF-6: None with "mb, s, a" and no Erm typed
 
 
 @dataclass(frozen=True)
@@ -99,10 +99,16 @@ INACTIVE_REASONS = {
 }
 
 
+def is_direct(params: Mapping) -> bool:
+    """True when a GHB material gives mb, s and a directly ("Define by" = "mb, s, a", spec 028)."""
+
+    return params.get("define_by", DEFINE_BY[0]) == DEFINE_BY[1]
+
+
 def ghb_inactive_fields(params: Mapping) -> dict[str, str]:
     """Fields of a GHB material its "Define by" mode does not use, with the reason (spec 028)."""
 
-    if params.get("define_by", DEFINE_BY[0]) == DEFINE_BY[1]:
+    if is_direct(params):
         out = {key: INACTIVE_REASONS["by_gsi"] for key in _BY_GSI}
         out.update({key: INACTIVE_REASONS["erm_method"] for key in ("ei", "modulus_method")})
         return out
@@ -145,10 +151,25 @@ def ghb_constants(params: Mapping, residual: bool = False) -> HbConstants:
     The single source of the constants: the envelope, the results, the
     report, the clipboard and the test simulation all ask here. ``residual``
     gives the residual set (the peak one while "Set Residual to Peak" is on).
-    Today from GSI, mi and D, Hoek, Carranza-Torres & Corkum (2002), eqs. 3-5.
+
+    - "GSI": from GSI, mi and D, Hoek, Carranza-Torres & Corkum (2002), eqs. 3-5.
+    - "mb, s, a": the values typed, within the limits of
+      :func:`constants_problems` (ValueError with the reasons otherwise).
     """
 
-    if residual and not bool(params.get("set_residual_to_peak", True)):
+    use_residual = residual and not bool(params.get("set_residual_to_peak", True))
+    if is_direct(params):
+        if float(params["sigci"]) <= 0.0:
+            raise ValueError("sigci must be positive")
+        if use_residual:
+            k = HbConstants(float(params["mb_residual"]), float(params["s_residual"]), float(params["a_residual"]))
+        else:
+            k = HbConstants(float(params["mb"]), float(params["s"]), float(params["a"]))
+        problems = constants_problems(k.mb, k.s, k.a)
+        if problems:
+            raise ValueError(" ".join(problems.values()))
+        return k
+    if use_residual:
         gsi, mi, d = params["gsi_residual"], params["mi_residual"], params["d_residual"]
     else:
         gsi, mi, d = params["gsi"], params["mi"], params["d"]
@@ -247,8 +268,13 @@ def rock_mass_modulus(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_D
 
 
 def compute(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_DIEDERICHS_2006,
-            constants: HbConstants | None = None) -> HbResult:
-    """Full Hoek-Brown rock mass parameter set; ``constants`` already resolved (spec 028) or from ``inp``."""
+            constants: HbConstants | None = None, erm: float | None | str = "method") -> HbResult:
+    """Full Hoek-Brown rock mass parameter set.
+
+    ``constants`` already resolved (spec 028) or, if None, from GSI, mi and D
+    of ``inp``. ``erm``: "method" computes it by ``method`` from ``inp``;
+    a number (MPa) or None is used as it is (spec 028 RF-6, "mb, s, a").
+    """
 
     mb, s, a = (constants.mb, constants.s, constants.a) if constants is not None else hoek_brown_constants(inp)
     return HbResult(
@@ -259,5 +285,5 @@ def compute(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_DIEDERICHS_
         sigc=uniaxial_compressive_strength(inp, s, a),
         sigcm=global_strength(inp, mb, s, a),
         mc=equivalent_mc(inp, mb, s, a),
-        erm=rock_mass_modulus(inp, method),
+        erm=rock_mass_modulus(inp, method) if erm == "method" else erm,
     )

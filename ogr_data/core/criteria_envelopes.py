@@ -53,14 +53,9 @@ def principal_curve(key: str, params: Params, sig3max_mpa: float, points: int = 
         return sig3, sig3 + sigci * np.sqrt(mb * sig3 / sigci + s)
 
     if key == "generalized_hoek_brown":
-        inp = HbInput(
-            sigci=_f(params, "sigci") * KPA_TO_MPA,
-            gsi=_f(params, "gsi"),
-            mi=_f(params, "mi"),
-            disturbance=_f(params, "d"),
-            sig3max=sig3max_mpa,
-        )
-        k = hoek_brown.ghb_constants(params)  # spec 028: single source
+        k = hoek_brown.ghb_constants(params)  # spec 028: single source (validates the inputs)
+        # only sigci is read from it; GSI, mi and D are already in k
+        inp = HbInput(sigci=_f(params, "sigci") * KPA_TO_MPA, sig3max=sig3max_mpa)
         return sig3, major_principal_stress(inp, k.mb, k.s, k.a, sig3)
 
     if key == "drucker_prager":
