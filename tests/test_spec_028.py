@@ -341,3 +341,52 @@ def test_equivalent_gsi_of_a_material_with_residuals() -> None:
     else:
         raise AssertionError("residual s = 0 deduced")
     assert mr.ghb_result(applied, 7.5).erm is not None  # with GSI and D the Erm methods work again
+
+
+# ------------------------------------------------------------------ T7
+
+
+def test_same_numbers_everywhere() -> None:
+    """RF-9: with 'mb, s, a' the results, report, clipboard, simulation and sigma3max by
+    application give what the GSI path gives for the same constants (Hoek et al. 2002, § 7)."""
+
+    from ogr_data.core import clipboard
+    from ogr_data.core import material_results as mr
+    from ogr_data.core import report
+    from ogr_data.core import simulation as sm
+    from ogr_data.core.project import Material
+
+    by_gsi = _ghb(set_residual_to_peak=False, gsi_residual=30.0, mi_residual=8.0, d_residual=0.5)
+    pk, rs = hoek_brown.ghb_constants(by_gsi), hoek_brown.ghb_constants(by_gsi, residual=True)
+    erm_kpa = mr.ghb_result(by_gsi, 7.5).erm * 1000.0
+    for erm in (erm_kpa, 0.0):
+        direct = _direct(pk.mb, pk.s, pk.a, set_residual_to_peak=False, erm=erm,
+                         mb_residual=rs.mb, s_residual=rs.s, a_residual=rs.a)
+        a = mr.ghb_computed("generalized_hoek_brown", by_gsi, 7.5)
+        b = mr.ghb_computed("generalized_hoek_brown", direct, 7.5)
+        if erm == 0.0:
+            assert "erm_mpa" not in b
+            a.pop("erm_mpa")
+        assert a.keys() == b.keys() and all(math.isclose(a[k], b[k], rel_tol=1e-9) for k in a), (a, b)
+        # clipboard: what is copied is those values
+        payload = clipboard.parse_material(clipboard.material_text("x", "generalized_hoek_brown", direct, b))
+        assert payload.computed == b and payload.parameters["define_by"] == "mb, s, a"
+        # report: same computed rows except Erm, which says why it is missing
+        rows_a = dict(report.computed_rows(Material("x", "generalized_hoek_brown", by_gsi), "MPa"))
+        rows_b = dict(report.computed_rows(Material("x", "generalized_hoek_brown", direct), "MPa"))
+        erm_label = "Rock mass modulus Erm"
+        assert {k: v for k, v in rows_a.items() if k != erm_label} == {k: v for k, v in rows_b.items() if k != erm_label}
+        assert rows_b[erm_label] == (rows_a[erm_label] if erm else report.ERM_NOT_COMPUTED)
+        # report parameters: only the fields of the mode
+        labels = {label for label, _ in report.parameter_rows(Material("x", "generalized_hoek_brown", direct), "MPa")}
+        assert {"mb", "s", "a"} <= labels and not {"GSI", "mi", "D"} & labels, labels
+        # test simulation: same peak and residual strength
+        for x, y in zip(sm.strengths("generalized_hoek_brown", by_gsi), sm.strengths("generalized_hoek_brown", direct)):
+            assert all(math.isclose(getattr(x, k), getattr(y, k), rel_tol=1e-12) for k in ("sigci", "mb", "s", "a"))
+        # sigma3max by application (spec 009), from sigcm
+        for mode in ("tunnel", "slope"):
+            t_a = mr.application_sig3max("generalized_hoek_brown", by_gsi, mode, 0.026, 100.0, 7.5)
+            t_b = mr.application_sig3max("generalized_hoek_brown", direct, mode, 0.026, 100.0, 7.5)
+            assert math.isclose(t_a, t_b, rel_tol=1e-9), (mode, t_a, t_b)
+    labels = {label for label, _ in report.parameter_rows(Material("x", "generalized_hoek_brown", by_gsi), "MPa")}
+    assert {"GSI", "mi", "D"} <= labels and not {"mb", "s", "a"} & labels, labels

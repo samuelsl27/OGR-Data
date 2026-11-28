@@ -40,7 +40,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
   - Hecho cuando: § 7 (GSI 45, mi 10, D 0) y un caso con D = 0,7 vuelven a
     sus valores (1e-9); a = 0,5 con s < 1, s = 0, D fuera de 0–1 y GSI < 1
     se rechazan con motivo.
-- [ ] **T7** Mismos números en todas las salidas en modo «mb, s, a»:
+- [x] **T7** Mismos números en todas las salidas en modo «mb, s, a»:
   informe, portapapeles, simulación (pico y residual), σ3max por
   aplicación — RF-9
   - Hecho cuando: `test_same_numbers_everywhere` en verde, con Erm dado y

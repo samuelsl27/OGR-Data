@@ -38,7 +38,7 @@ from . import samplers
 from . import simulation as sm
 from . import units
 from .hoek_brown import HbInput, equivalent_mc, global_strength
-from .models import CRITERIA
+from .models import CRITERIA, inactive_fields
 from .numbers import format_number, symbols
 from .project import SYMBOLS, Material, Project
 from .states import FAILURE_TEST_TYPES, PATH_TEST_TYPES, FailureState, StressPath
@@ -164,6 +164,10 @@ def _kpa(value: float, unit: str) -> float:
     return float(value) * units.stress_factor(unit) / 1000.0
 
 
+#: spec 028 RF-6: Erm with "mb, s, a" and none typed
+ERM_NOT_COMPUTED = "not computed (Define by mb, s, a without Erm)"
+
+
 def _mpa_text(value: float, unit: str) -> str:
     return f"{_number(units.to_display(value, unit))} {unit}"
 
@@ -172,7 +176,11 @@ def parameter_rows(material: Material, unit: str, translate: Translate | None = 
     """(label, value) of the material's registry fields in the display unit."""
 
     rows: Rows = []
+    # spec 028: the fields the material's mode does not use are left out
+    inactive = inactive_fields(material.criterion, material.parameters)
     for f in CRITERIA[material.criterion].fields:
+        if f.key in inactive:
+            continue
         value = material.parameters.get(f.key, f.default)
         if f.kind == "bool":
             text = _t("Yes", translate) if value else _t("No", translate)
@@ -268,7 +276,7 @@ def computed_rows(material: Material, unit: str, translate: Translate | None = N
                 (_t("Global strength sigcm", translate), _mpa_text(r.sigcm, unit)),
                 (_t("Equivalent cohesion c", translate), _mpa_text(r.mc.cohesion, unit)),
                 (_t("Equivalent friction angle phi", translate), deg(r.mc.friction_deg)),
-                (_t("Rock mass modulus Erm", translate), _mpa_text(r.erm, unit) if r.erm is not None else "-"),  # spec 028 (T7)
+                (_t("Rock mass modulus Erm", translate), _mpa_text(r.erm, unit) if r.erm is not None else _t(ERM_NOT_COMPUTED, translate)),
             ]
         if material.criterion == "hoek_brown":
             sigci = float(p["compressive_strength"]) / 1000.0

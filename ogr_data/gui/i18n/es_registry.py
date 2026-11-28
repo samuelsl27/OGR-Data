@@ -146,4 +146,21 @@ ES = {
     "Defined Failure States": "Estados de rotura definidos",
     "Defined Test Simulations": "Simulaciones de ensayo definidas",
     "Defined Stress Paths": "Trayectorias de tensiones definidas",
+    # spec 028: Generalized Hoek-Brown defined by mb, s and a (core.hoek_brown, core.report)
+    "mb must be greater than 0.": "mb debe ser mayor que 0.",
+    "s must be between 0 and 1.": "s debe estar entre 0 y 1.",
+    "a must be between 0.5 and 0.6665, its range for GSI from 100 to 0 (Hoek et al. 2002, eq. 5).":
+        "a debe estar entre 0,5 y 0,6665, su intervalo para GSI de 100 a 0 (Hoek et al. 2002, ec. 5).",
+    "Computed from GSI, mi and D while Define by is GSI.": "Se calcula con GSI, mi y D mientras «Definir por» sea GSI.",
+    "Computed by the Erm method while Define by is GSI.": "Lo calcula el método de Erm mientras «Definir por» sea GSI.",
+    "Not used while Define by is mb, s, a.": "No se usa mientras «Definir por» sea mb, s, a.",
+    "Not used while Define by is mb, s, a: the Erm methods need GSI and D; give Erm by hand.":
+        "No se usa mientras «Definir por» sea mb, s, a: los métodos de Erm necesitan GSI y D; escriba Erm a mano.",
+    "With a = 0.5 the GSI is 100 and D cannot be deduced from s.": "Con a = 0,5 el GSI es 100 y D no se puede deducir de s.",
+    "With s = 0 no GSI gives these values.": "Con s = 0 ningún GSI da estos valores.",
+    "With s = 1 and a above 0.5 no D between 0 and 1 gives these values.":
+        "Con s = 1 y a mayor que 0,5 ningún D entre 0 y 1 da estos valores.",
+    "The equivalent GSI would be below 1.": "El GSI equivalente sería menor que 1.",
+    "The equivalent D would be outside 0 to 1.": "El D equivalente quedaría fuera de 0 a 1.",
+    "not computed (Define by mb, s, a without Erm)": "sin calcular (Definir por mb, s, a sin Erm)",
 }

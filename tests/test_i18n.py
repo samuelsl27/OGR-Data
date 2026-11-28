@@ -143,6 +143,7 @@ def registry_labels() -> set[str]:
 
     from ogr_data.core import calibration as cal
     from ogr_data.core import fitting
+    from ogr_data.core import hoek_brown as hb
     from ogr_data.core import report as rpt
     from ogr_data.core import simulation as sm
     from ogr_data.core import states as st
@@ -159,12 +160,13 @@ def registry_labels() -> set[str]:
             elif f.kind == "table":
                 labels.update(f.options)
     for table in (st.FAILURE_TEST_TYPES, st.PATH_TEST_TYPES, sm.TEST_TYPES, cal.STRENGTH_TYPES, cal.ALGORITHMS, SYMBOLS,
-                  dict(rpt.SECTIONS)):
+                  dict(rpt.SECTIONS), hb.LIMIT_REASONS, hb.INACTIVE_REASONS, hb.EQUIVALENT_REASONS):
         labels.update(table.values())
     for seq in (cal.ERROR_TYPES, cal.DATA_TYPES, sm.SEEPAGE, sm.LOADING, st.SEEPAGE_CONDITIONS, st.LOADING_DIRECTIONS,
                 st.STRAIN_TYPES, sm.STIFFNESS_TYPES, sm.CAM_CLAY_ELASTIC, sm.CONE_DILATION_TYPES):
         labels.update(seq)
     labels.update({fitting.TRIAXIAL, fitting.DIRECT} - {"triaxial", "direct"})
+    labels.add(rpt.ERM_NOT_COMPUTED)  # spec 028
     return {x for x in labels if _needs_translation(x)}
 
 
