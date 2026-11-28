@@ -13,7 +13,7 @@ from typing import Iterable
 from . import database as mdb
 from . import states as st
 from .models import defaults
-from .project import DEFAULT_SIG3MAX_MPA, Material
+from .project import DEFAULT_SIG3MAX_MPA, Material, start_in_general
 
 
 def from_uscs(symbol: str, parameters: dict, sig3max_mpa: float = DEFAULT_SIG3MAX_MPA) -> Material:
@@ -28,12 +28,14 @@ def from_uscs(symbol: str, parameters: dict, sig3max_mpa: float = DEFAULT_SIG3MA
 
 
 def from_record(record: dict, sig3max_mpa: float = DEFAULT_SIG3MAX_MPA) -> Material:
-    """Generalized Hoek-Brown material from a database record (sigci, mi); GSI and D keep their defaults."""
+    """Generalized Hoek-Brown material from a database record (sigci, mi), in General; GSI and D keep their defaults."""
 
     params = defaults("generalized_hoek_brown")
     params.update(mdb.to_material_parameters(record))
-    return Material(name=mdb.title(record) or "Material", criterion="generalized_hoek_brown",
-                    parameters=params, sig3max_mpa=sig3max_mpa)
+    material = Material(name=mdb.title(record) or "Material", criterion="generalized_hoek_brown",
+                        parameters=params, sig3max_mpa=sig3max_mpa)
+    start_in_general(material)  # spec 031 RF-14: sigma3max = sigci / 4
+    return material
 
 
 def state_from_record(record: dict, existing: Iterable[st.FailureState] = ()) -> st.FailureState:

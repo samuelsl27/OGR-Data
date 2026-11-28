@@ -26,7 +26,7 @@ nuevos en `tests/test_spec_031.py`.
     spec 009 con 26 kN/m³) y `test_invalid_inputs_keep_no_sig3max` en
     verde; los tests de `test_application.py` del núcleo, sin tocar, en
     verde.
-- [ ] **T4** Núcleo, materiales nuevos y fichero: plantilla de roca y
+- [x] **T4** Núcleo, materiales nuevos y fichero: plantilla de roca y
   registro de la base de datos en «general» con σ3max = σci/4; «material»,
   «soil», USCS, calibración y `.roc` en «custom»; ida y vuelta de
   «general» en `.ogrdata` — RF-14, RF-18

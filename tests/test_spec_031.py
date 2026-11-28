@@ -139,3 +139,73 @@ def test_invalid_inputs_keep_no_sig3max() -> None:
     m.application = project.Application("custom", gamma, 50.0)
     m.parameters["sigci"] = 40000.0
     assert mr.apply_application(m) is None and m.sig3max_mpa == 7.5
+
+
+# ------------------------------------------------ T4: new materials and files
+
+
+def test_new_hoek_brown_material_starts_general() -> None:
+    from ogr_data.core import database as mdb
+    from ogr_data.core import material_factory as factory
+    from ogr_data.core import project
+
+    # RF-14: the rock template (Generalized Hoek-Brown, sigci 100 MPa by default) starts in General
+    p = project.Project.new()
+    rock = p.materials[p.add("rock")]
+    assert rock.criterion == "generalized_hoek_brown"
+    assert rock.application.mode == "general"
+    assert rock.sig3max_mpa == float(rock.parameters["sigci"]) / 1000.0 / 4.0 == 25.0
+    # RF-15: the defaults shown for Tunnel / Slope, 26 kN/m3 and 50 m (ORMAS V2.0)
+    assert abs(rock.application.unit_weight * 1000.0 - 26.0) < 1e-9 and rock.application.depth == 50.0
+    # and a database record (Generalized Hoek-Brown with the record's sigci)
+    record = next(r for r in mdb.builtin_records() if factory.from_record(r).criterion == "generalized_hoek_brown")
+    m = factory.from_record(record, 7.5)
+    assert m.application.mode == "general"
+    assert abs(m.sig3max_mpa - float(m.parameters["sigci"]) / 4000.0) < 1e-12
+
+
+def test_other_new_materials_stay_custom() -> None:
+    from ogr_data.core import material_factory as factory
+    from ogr_data.core import project
+
+    p = project.Project.new()
+    assert p.materials[0].application.mode == "custom"  # "Add Material": Mohr-Coulomb
+    for template in ("material", "soil"):
+        m = p.materials[p.add(template)]
+        assert m.application.mode == "custom" and m.sig3max_mpa == project.DEFAULT_SIG3MAX_MPA
+    uscs = factory.from_uscs("GW", {}, 3.0)
+    assert uscs.application.mode == "custom" and uscs.sig3max_mpa == 3.0
+
+    class _Fit:  # a calibration result (spec 014) of a Hoek-Brown criterion keeps the range it brings
+        criterion = "generalized_hoek_brown"
+        parameters = project.Material.from_template("rock").parameters
+
+    calibrated = factory.from_calibration("Calibrated", _Fit(), 4.0)
+    assert calibrated.application.mode == "custom" and calibrated.sig3max_mpa == 4.0
+
+    class _Roc:
+        title, criterion, sig3max_mpa = "Imported", "generalized_hoek_brown", 9.0
+        parameters = project.Material.from_template("rock").parameters
+
+    roc = factory.from_roc(_Roc())
+    assert roc.application.mode == "custom" and roc.sig3max_mpa == 9.0
+
+
+def test_general_round_trip_and_old_files() -> None:
+    from ogr_data.core import project
+
+    p = project.Project.new()
+    p.add("rock")
+    p.materials[0].application = project.Application("tunnel", 0.027, 120.0)
+    again = project.Project.from_dict(p.to_dict())
+    assert [m.application.mode for m in again.materials] == ["tunnel", "general"]  # RF-18
+    assert again.materials[1].sig3max_mpa == 25.0
+    old = again.materials[0].application
+    assert (old.unit_weight, old.depth) == (0.027, 120.0)
+    # a file written before spec 031 (no "general") reads exactly as before
+    data = p.to_dict()
+    data["materials"][1]["application"] = {"mode": "slope", "unit_weight": 0.025, "depth": 30.0}
+    data["materials"][1]["sig3max_mpa"] = 1.25
+    read = project.Project.from_dict(data).materials[1]
+    assert (read.application.mode, read.application.unit_weight, read.application.depth, read.sig3max_mpa) == (
+        "slope", 0.025, 30.0, 1.25)

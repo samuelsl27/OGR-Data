@@ -89,6 +89,20 @@ class Application:
         )
 
 
+def start_in_general(material: "Material") -> None:
+    """A new Hoek-Brown material starts in General, sigma3max = sigci / 4 (spec 031 RF-14).
+
+    Used by the templates and by the database records; materials that bring
+    their own range (clipboard, .roc, calibration, USCS) are not passed here.
+    """
+
+    from . import material_results  # late: material_results does not need the project model
+
+    if material.criterion in application.HOEK_BROWN_FAMILY:
+        material.application.mode = application.GENERAL
+        material_results.apply_application(material)
+
+
 @dataclass
 class Material:
     name: str
@@ -120,6 +134,7 @@ class Material:
             raise ValueError(f"unknown material template {template!r}")
         label, criterion = TEMPLATES[template]
         material = cls(name=name or label, criterion=criterion, parameters=defaults(criterion), color=color)
+        start_in_general(material)  # spec 031 RF-14
         if template == "rock":
             material.failure_states.append(FailureState())
         elif template == "soil":
