@@ -50,8 +50,9 @@ def catalog(ws, kind: str = "criteria") -> dict:
                 "note": "rock adds an empty failure state; soil adds a test simulation and a stress path (templates of the reference program)."}
     if kind == "application_modes":
         return {"modes": list(APPLICATION_MODES),
-                "note": "tunnel / slope compute sigma3max from sigcm, unit weight and depth (Hoek 2002 / Marinos-Hoek); "
-                        "only for generalized_hoek_brown and hoek_brown. custom: sig3max is given."}
+                "note": "general: sigma3max = sigci / 4 (the range of sigcm, Hoek 2002); tunnel / slope compute it "
+                        "from sigcm, unit weight and depth (Hoek 2002 eqs. 18-19); these three only for "
+                        "generalized_hoek_brown and hoek_brown. custom: sig3max is given."}
     if kind == "modulus_methods":
         return {"modulus_methods": list(MODULUS_METHODS), "parameter": "modulus_method (generalized_hoek_brown)"}
     if kind == "fits":

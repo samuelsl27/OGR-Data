@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ...core import application
 from ...core import clipboard
 from ...core import hoek_brown
 from ...core import criteria_envelopes as ce
@@ -41,6 +42,9 @@ def material_add(ws, project_id: str | None = None, template: str = "material", 
     m = p.materials[index]
     m.criterion = key
     m.parameters = new_params
+    # spec 031 RF-14: a new Hoek-Brown material starts in General with ITS sigci; any other, Custom
+    m.application.mode = application.GENERAL if key in application.HOEK_BROWN_FAMILY else application.CUSTOM
+    _apply_application(m)
     if name:
         p.rename(index, str(name))
     p.selected = index
@@ -72,14 +76,15 @@ def material_set(ws, project_id: str | None = None, material: str | None = None,
     new_params = edited_parameters(new_criterion, base, params)  # spec 028 RF-4, RF-8, RF-11
     mode = m.application.mode if application_mode is None else choice("application_mode", application_mode, APPLICATION_MODES)
     notes = []
-    if mode != "custom" and new_criterion not in mr.HB_FAMILY:
+    if not application.available(mode, new_criterion):
         if application_mode is not None:
-            raise Conflict(f"application_mode {mode!r} needs a Hoek-Brown criterion (sigcm); {new_criterion} has none.",
+            raise Conflict(f"application_mode {mode!r}: {application.unavailable_reason(mode, new_criterion)}",
                            hint="Use application_mode='custom' and give sig3max_kpa.")
-        mode = "custom"  # as the window: a non-HB criterion falls back to a custom range
-        notes.append("application set back to custom: the new criterion is not Hoek-Brown.")
-    if sig3max_kpa is not None and mode != "custom":
-        raise Conflict("sig3max comes from the application (tunnel / slope).",
+        # spec 031 RF-12, the core's rule (as the window): custom, keeping the last sigma3max
+        mode, _changed = application.mode_after_criterion_change(mode, new_criterion)
+        notes.append("application set back to custom: the new criterion is not Hoek-Brown; sig3max is kept.")
+    if sig3max_kpa is not None and mode != application.CUSTOM:
+        raise Conflict(f"sig3max comes from the application ({mode}: general = sigci / 4, tunnel / slope = Hoek 2002).",
                        hint="Pass application_mode='custom' together with sig3max_kpa.")
     if stiffness is not None:
         unknown_keys = set(stiffness) - set(sm.DEFAULT_STIFFNESS)

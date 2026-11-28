@@ -35,7 +35,7 @@ nuevos en `tests/test_spec_031.py`.
     `test_general_round_trip_and_old_files` en verde. Antes de ajustar
     cualquier test existente que falle por el nuevo valor por defecto, se
     informa a la propietaria con su salida (regla 6).
-- [ ] **T5** API y MCP: la regla y `apply_application` del núcleo en
+- [x] **T5** API y MCP: la regla y `apply_application` del núcleo en
   `material_set`, `material_add` y `database_use`; «general» en
   `application_mode`, en el catálogo y en la guía del MCP — RF-14, RF-17,
   RF-19

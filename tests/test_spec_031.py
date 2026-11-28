@@ -209,3 +209,63 @@ def test_general_round_trip_and_old_files() -> None:
     read = project.Project.from_dict(data).materials[1]
     assert (read.application.mode, read.application.unit_weight, read.application.depth, read.sig3max_mpa) == (
         "slope", 0.025, 30.0, 1.25)
+
+
+# ------------------------------------------------------------ T5: API and MCP
+
+
+def test_api_general_mode() -> None:
+    import tempfile
+    from pathlib import Path
+
+    from ogr_data.api import Conflict, Workspace, call
+    from ogr_data.core import material_results as mr
+
+    ws = Workspace(database_path=Path(tempfile.gettempdir()) / "ogr_data_test_no_db.json")
+    pid = call(ws, "project_new", title="031")["project_id"]
+    ormas = {"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0}
+    # RF-17, RF-19: General through the API = the core (ORMAS: 7.5 MPa, c 1.4941 MPa, phi 30.52 deg)
+    out = call(ws, "material_set", project_id=pid, criterion="generalized_hoek_brown", parameters=ormas,
+               application_mode="general")
+    assert out["application"]["mode"] == "general" and abs(out["sig3max_kpa"] - 7500.0) < 1e-9
+    computed = call(ws, "material_compute", project_id=pid)["computed"]  # kPa
+    assert abs(computed["c_kpa"] / 1000.0 - 1.4941) / 1.4941 < 0.005 and abs(computed["phi_deg"] - 30.52) / 30.52 < 0.005
+    # sigci moves General's sigma3max
+    out = call(ws, "material_set", project_id=pid, parameters={"sigci": 40000.0})
+    assert abs(out["sig3max_kpa"] - 10000.0) < 1e-9
+    # a sigma3max given with General is a conflict (it comes from sigci)
+    try:
+        call(ws, "material_set", project_id=pid, sig3max_kpa=5000.0)
+        raise AssertionError("expected Conflict")
+    except Conflict as exc:
+        assert "general" in str(exc).lower()
+    # RF-12 through the API: a non-HB criterion goes to custom, keeps sigma3max and says so
+    out = call(ws, "material_set", project_id=pid, criterion="mohr_coulomb")
+    assert out["application"]["mode"] == "custom" and abs(out["sig3max_kpa"] - 10000.0) < 1e-9 and out["notes"]
+    # RF-14: material_add of a Hoek-Brown material and database_use give sigci / 4
+    rock = call(ws, "material_add", project_id=pid, template="rock")
+    assert rock["application"]["mode"] == "general" and abs(rock["sig3max_kpa"] - 25000.0) < 1e-9
+    typed = call(ws, "material_add", project_id=pid, template="rock", parameters={"sigci": 60000.0})
+    assert abs(typed["sig3max_kpa"] - 15000.0) < 1e-9
+    ghb = call(ws, "material_add", project_id=pid, template="material", criterion="generalized_hoek_brown")
+    assert ghb["application"]["mode"] == "general"
+    soil_as_mc = call(ws, "material_add", project_id=pid, template="rock", criterion="mohr_coulomb")
+    assert soil_as_mc["application"]["mode"] == "custom"
+    record_id = call(ws, "database_search", query="granite")["records"][0]["record_id"]
+    used = call(ws, "database_use", project_id=pid, record_id=record_id)["new_material"]
+    assert used["application"]["mode"] == "general"
+    assert abs(used["sig3max_kpa"] - used["parameters"]["sigci"] / 4.0) < 1e-6
+    # the catalog lists the four modes, in the selector's order
+    modes = call(ws, "catalog", kind="application_modes")
+    assert modes["modes"] == ["custom", "general", "tunnel", "slope"] and "sigci / 4" in modes["note"]
+    assert mr.HB_FAMILY == ("generalized_hoek_brown", "hoek_brown")
+
+
+def test_mcp_offers_general() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "ogr_data" / "mcp_server"
+    server = (root / "server.py").read_text(encoding="utf-8")
+    guide = (root / "guide.py").read_text(encoding="utf-8")
+    assert 'Literal["custom", "general", "tunnel", "slope"]' in server
+    assert "'general'" in guide and "sigci / 4" in guide

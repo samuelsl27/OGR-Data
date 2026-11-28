@@ -175,7 +175,7 @@ def build_server(ws) -> MCPServer:
                      name: Annotated[Optional[str], Field(description="New name.")] = None,
                      criterion: Criterion = None, parameters: Params = None,
                      sig3max_kpa: Annotated[Optional[float], Field(description="Envelope range upper limit (kPa); needs application_mode 'custom'.")] = None,
-                     application_mode: Annotated[Optional[Literal["custom", "tunnel", "slope"]], Field(description="'tunnel'/'slope' compute sig3max (Hoek-Brown criteria only).")] = None,
+                     application_mode: Annotated[Optional[Literal["custom", "general", "tunnel", "slope"]], Field(description="'general' (sigci / 4), 'tunnel', 'slope' compute sig3max (Hoek-Brown criteria only).")] = None,
                      unit_weight_kn_m3: Annotated[Optional[float], Field(description="Rock mass unit weight for the application (kN/m3).")] = None,
                      depth_m: Annotated[Optional[float], Field(description="Tunnel depth or slope height (m).")] = None,
                      stiffness: Annotated[Optional[dict[str, Any]], Field(description="Stiffness keys to change (catalog('test_simulations') default_stiffness), e.g. {'young': 2e7, 'poisson': 0.25} in kPa.")] = None,

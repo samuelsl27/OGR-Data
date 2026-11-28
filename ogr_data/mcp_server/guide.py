@@ -22,8 +22,10 @@ selected one (material_add selects the new one).
 Rules that change the number:
 - material_set with a NEW criterion starts from that criterion's defaults;
   only the parameters you pass change. Parameter names: catalog('criteria').
-- application_mode 'tunnel' / 'slope' (Hoek-Brown criteria only) computes
-  sig3max from sigcm, unit weight and depth and overrides sig3max_kpa.
+- application_mode 'general' (sigci / 4), 'tunnel' or 'slope' (Hoek-Brown
+  criteria only) computes sig3max (tunnel / slope from sigcm, unit weight
+  and depth) and overrides sig3max_kpa. A new Hoek-Brown material starts
+  in 'general'; a non-Hoek-Brown criterion falls back to 'custom'.
 - The GHB rock-mass fit (fit_data) gives mb and s for CLASSIC Hoek-Brown.
 - GSI charts: u = 0..1 from VERY GOOD to VERY POOR, v = 0..1 from the top
   structure row down; a value in an N/A cell is null.
@@ -51,9 +53,10 @@ default unit of pictures and reports.
   Enum fields take one of their options exactly; table fields a list of
   rows.
 * sig3max_kpa is the upper limit of the envelope range (sigma3 for
-  principal criteria). For Hoek-Brown criteria, application_mode 'tunnel'
-  or 'slope' computes it (Hoek 2002 / Marinos-Hoek) from sigcm, the unit
-  weight and the tunnel depth or slope height.
+  principal criteria). For Hoek-Brown criteria, application_mode 'general'
+  sets it to sigci / 4, and 'tunnel' or 'slope' computes it (Hoek 2002 /
+  Marinos-Hoek) from sigcm, the unit weight (kN/m3) and the tunnel depth or
+  slope height.
 * material_compute returns the derived values: GHB mb, s, a, sigt, sigc,
   sigcm, equivalent c and phi over the range, Erm (method of the
   'modulus_method' parameter); classic HB sigcm and equivalent MC; Power
