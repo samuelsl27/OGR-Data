@@ -55,7 +55,7 @@ nuevos en `tests/test_spec_031.py`.
   - Hecho cuando: `test_window_selector_availability` (Mohr-Coulomb: 3
     desactivadas con motivo; Hoek-Brown y Hoek-Brown generalizado: 4
     activas) en verde.
-- [ ] **T8** Ventana, σ3max calculado y campos: σ3max en solo lectura
+- [x] **T8** Ventana, σ3max calculado y campos: σ3max en solo lectura
   con etiqueta visible y línea de origen; General recalcula con σci; γ en
   kN/m³ (0–1000, 26 por defecto); Personalizado editable conservando el
   valor; se actualiza `test_application_window_offscreen` (γ = 30 kN/m³,

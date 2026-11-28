@@ -370,3 +370,73 @@ def test_window_selector_availability() -> None:
         _choose(w, w._criterion_combo, "power_curve")
         app.processEvents()
         assert not enabled(1) and combo.currentData() == "custom"
+
+
+# ------------------------------------------- T8: computed sigma3max and fields
+
+
+def test_window_computed_sig3max() -> None:
+    import time
+
+    with _window("MPa") as (w, app):
+        _choose(w, w._criterion_combo, "generalized_hoek_brown")
+        w.set_form_values({"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0})
+        app.processEvents()
+        combo, spin = w._application_combo, w._sig3max
+        # Custom: typed, no origin line
+        assert combo.currentData() == "custom" and not spin.isReadOnly() and w._sig3max_source.isHidden()
+        # RF-15: 26 kN/m3 and 50 m proposed, the unit weight in kN/m3 (RF-8)
+        assert w._unit_weight.value() == 26.0 and w._unit_weight.suffix().strip() == "kN/m3"
+        assert w._app_depth.value() == 50.0
+        # General: sigci / 4, read only, labelled, its origin said (RF-4, RF-9)
+        _choose(w, combo, "general")
+        app.processEvents()
+        assert abs(spin.value() - 7.5) < 1e-9 and spin.isReadOnly()
+        assert not w._sig3max_label.isHidden() and not w._sig3max_source.isHidden()
+        assert "sigci/4" in w._sig3max_source.text().replace("σci", "sigci").replace(" ", "")
+        assert w._app_fields.isHidden()  # General needs no unit weight or depth
+        c, phi = (dict(w._results.rows())[k] for k in ("c", "φ"))
+        assert c.startswith("1.49") and phi.startswith("30.5")  # ORMAS: 1.4941 MPa, 30.52 deg
+        # RF-5: sigci moves it, redrawn in < 400 ms
+        start = time.perf_counter()
+        w.set_form_values({"sigci": 40000.0})
+        app.processEvents()
+        assert time.perf_counter() - start < 0.4
+        assert abs(spin.value() - 10.0) < 1e-9
+        w.set_form_values({"sigci": 30000.0})
+        # Tunnel and Slope: the fields, 26 kN/m3 typed, the ORMAS values (RF-6, RF-7)
+        _choose(w, combo, "tunnel")
+        app.processEvents()
+        assert not w._app_fields.isHidden() and w._depth_label.text() == "Tunnel depth"
+        assert abs(spin.value() - 0.6642) / 0.6642 < 0.005 and spin.isReadOnly()
+        assert "eq. 18" in w._sig3max_source.text()
+        _choose(w, combo, "slope")
+        app.processEvents()
+        assert w._depth_label.text() == "Slope height" and abs(spin.value() - 1.0610) / 1.0610 < 0.005
+        assert "eq. 19" in w._sig3max_source.text()
+        w._unit_weight.setValue(30.0)  # 30 kN/m3 = 0.030 MN/m3 in the project
+        app.processEvents()
+        assert abs(w._current_material().application.unit_weight - 0.030) < 1e-12
+        slope = spin.value()
+        # RF-10, RF-11: back to Custom, editable, starting from the last computed value
+        _choose(w, combo, "custom")
+        app.processEvents()
+        assert not spin.isReadOnly() and spin.value() == slope and w._sig3max_source.isHidden()
+        assert w._app_fields.isHidden()
+
+
+def test_window_unit_weight_round_trip_is_exact() -> None:
+    """Showing a stored unit weight in kN/m3 and reading it back changes no digit (no phantom undo step)."""
+
+    from ogr_data.core import project
+
+    with _window() as (w, app):
+        p = project.Project.new()
+        rock = p.materials[p.add("rock")]
+        rock.application = project.Application("tunnel", 0.03439, 80.0)  # 0.03439 * 1000 / 1000 != 0.03439
+        w._show_project(p)
+        app.processEvents()
+        w._load_material(1)
+        app.processEvents()
+        assert w._current_material().application.unit_weight == 0.03439
+        assert abs(w._unit_weight.value() - 34.39) < 1e-9

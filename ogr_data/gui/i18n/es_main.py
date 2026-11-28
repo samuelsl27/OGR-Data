@@ -66,6 +66,10 @@ ES = {
     "Stress unit": "Unidad de tensión",
     "Project title": "Título del proyecto",
     "Application (sigma3max range)": "Aplicación (rango de sigma3max)",
+    # spec 031 RF-9: where a computed sigma3max comes from
+    "Calculated: sigci/4 (Hoek et al. 2002, range of sigcm)": "Calculado: sigci/4 (Hoek et al. 2002, rango de sigcm)",
+    "Calculated: Hoek et al. (2002), eq. 18 (tunnels)": "Calculado: Hoek et al. (2002), ec. 18 (túneles)",
+    "Calculated: Hoek et al. (2002), eq. 19 (slopes)": "Calculado: Hoek et al. (2002), ec. 19 (taludes)",
     "sig3max (envelope range)": "sig3max (rango de la envolvente)",
     "Computed": "Resultados",
     "envelope not available for this criterion yet": "envolvente aún no disponible para este criterio",

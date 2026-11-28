@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QAbstractSpinBox,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -101,6 +102,9 @@ def _pick_tooltip(key: str) -> str:
 #: Recent Projects kept in the settings (spec 025c).
 RECENT_PROJECTS = 8
 
+#: spec 031 RF-8: the unit weight is shown in kN/m3; the project stores MN/m3 (spec 009)
+KN_PER_MN = 1000.0
+
 #: Windows opened by a language switch (spec 024): referenced here so that
 #: Python keeps them alive once the window that created them has closed.
 _OPEN_WINDOWS: list = []
@@ -174,12 +178,12 @@ class MainWindow(QMainWindow):
         for app_key in application.MODES:
             self._application_combo.addItem(app_labels[app_key], app_key)
         self._application_combo.currentIndexChanged.connect(self._update_application)
+        # spec 031 RF-8, RF-15: shown in kN/m3 (26 = ORMAS' 0.026 MN/m3); the project keeps MN/m3
         self._unit_weight = NumberSpinBox()
-        self._unit_weight.setRange(0.0001, 1.0)
-        self._unit_weight.setDecimals(4)
-        self._unit_weight.setValue(0.026)
-        self._unit_weight.setSingleStep(0.001)
-        self._unit_weight.setSuffix(" MN/m3")
+        self._unit_weight.setRange(0.0001, 1000.0)
+        self._unit_weight.setValue(projects.DEFAULT_UNIT_WEIGHT * KN_PER_MN)
+        self._unit_weight.setSingleStep(1.0)
+        self._unit_weight.setSuffix(" kN/m3")
         self._unit_weight.valueChanged.connect(self.refresh)
         self._unit_weight.editingFinished.connect(self._close_history_group)
         self._app_depth = NumberSpinBox()
@@ -250,6 +254,12 @@ class MainWindow(QMainWindow):
         self._sig3max_label = QLabel(symbols(tr("sig3max (envelope range)")))
         self._sig3max_label.setBuddy(self._sig3max)  # spec 025f RF-3
         range_form.addRow(self._sig3max_label, self._sig3max)
+        # spec 031 RF-9: where a computed sigma3max comes from, under it
+        self._sig3max_source = QLabel()
+        self._sig3max_source.setWordWrap(True)
+        self._sig3max_source.setStyleSheet("font-style: italic;")
+        self._sig3max_source.setVisible(False)
+        range_form.addRow(self._sig3max_source)
         range_form.addRow(self._app_fields)
         sidebar.addWidget(range_box)
         sidebar.addWidget(self._form_box)
@@ -883,7 +893,7 @@ class MainWindow(QMainWindow):
         material.parameters = self._params()
         material.sig3max_mpa = self._sig3max_mpa()
         material.application = projects.Application(
-            self._application_combo.currentData(), self._unit_weight.value(), self._app_depth.value()
+            self._application_combo.currentData(), self._unit_weight_mn(), self._app_depth.value()
         )
         material.stiffness = self._stiffness()
         item = self._tree.topLevelItem(self._current)
@@ -909,7 +919,7 @@ class MainWindow(QMainWindow):
         self._loading = True
         try:
             app = material.application
-            for widget, value in ((self._unit_weight, app.unit_weight), (self._app_depth, app.depth)):
+            for widget, value in ((self._unit_weight, app.unit_weight * KN_PER_MN), (self._app_depth, app.depth)):
                 widget.blockSignals(True)
                 widget.setValue(value)
                 widget.blockSignals(False)
@@ -2393,7 +2403,7 @@ class MainWindow(QMainWindow):
         for widget, key, label, field_unit in (
             (self._sig3max, "sig3max", tr("sig3max (envelope range)"), unit),
             (self._application_combo, "application", tr("Application (sigma3max range)"), ""),
-            (self._unit_weight, "unit_weight", tr("Unit weight"), "MN/m3"),
+            (self._unit_weight, "unit_weight", tr("Unit weight"), "kN/m3"),
             (self._app_depth, "tunnel_depth", tr("Tunnel depth"), "m"),
         ):
             widget.setToolTip(parameter_tooltip(criterion, key, label, field_unit))
@@ -2523,8 +2533,19 @@ class MainWindow(QMainWindow):
 
         return mr.application_sig3max(
             self._criterion_combo.currentData(), self._params(), self._application_combo.currentData(),
-            self._unit_weight.value(), self._app_depth.value(), self._sig3max_mpa(),
+            self._unit_weight_mn(), self._app_depth.value(), self._sig3max_mpa(),
         )
+
+    def _unit_weight_mn(self) -> float:
+        """The unit weight of the form in MN/m3 (shown in kN/m3, spec 031 RF-8).
+
+        A value not edited keeps the material's stored number exactly: x * 1000 / 1000
+        is not always x, and a changed last digit would be an undo step nobody made.
+        """
+
+        shown = self._unit_weight.value()
+        stored = self._current_material().application.unit_weight
+        return stored if shown == stored * KN_PER_MN else shown / KN_PER_MN
 
     def _update_application_availability(self, criterion: str) -> None:
         """Modes the criterion cannot use stay listed, disabled, saying why (spec 031 RF-2, RF-3)."""
@@ -2557,11 +2578,21 @@ class MainWindow(QMainWindow):
             self._application_combo.setCurrentIndex(self._application_combo.findData(new_mode))
             self._application_combo.blockSignals(False)
             mode = new_mode
-        custom = mode == "custom"
-        self._sig3max.setEnabled(custom)
-        self._sig3max_label.setVisible(custom)
-        self._app_fields.setVisible(not custom)
-        self._depth_label.setText(tr("Tunnel depth") if mode == "tunnel" else tr("Slope height"))
+        # spec 031 RF-9, RF-10: computed = read only, labelled, with its origin; Custom = typed
+        custom = mode == application.CUSTOM
+        self._sig3max.setReadOnly(not custom)
+        self._sig3max.setButtonSymbols(
+            QAbstractSpinBox.ButtonSymbols.UpDownArrows if custom else QAbstractSpinBox.ButtonSymbols.NoButtons
+        )
+        sources = {
+            application.GENERAL: tr("Calculated: sigci/4 (Hoek et al. 2002, range of sigcm)"),
+            application.TUNNEL: tr("Calculated: Hoek et al. (2002), eq. 18 (tunnels)"),
+            application.SLOPE: tr("Calculated: Hoek et al. (2002), eq. 19 (slopes)"),
+        }
+        self._sig3max_source.setText(symbols(sources.get(mode, "")))
+        self._sig3max_source.setVisible(not custom)
+        self._app_fields.setVisible(mode in (application.TUNNEL, application.SLOPE))
+        self._depth_label.setText(tr("Tunnel depth") if mode == application.TUNNEL else tr("Slope height"))
         self._apply_application()
         self.refresh()
 

@@ -90,31 +90,32 @@ def test_application_window_offscreen() -> None:
 
     # custom: manual sigma3max (default)
     assert w._application_combo.currentData() == "custom"
-    assert w._sig3max.isEnabled()
+    assert w._sig3max.isEnabled() and not w._sig3max.isReadOnly()
     assert w._app_fields.isHidden()
 
     # tunnel: sigma3max estimated from sigcm (Hoek 2002 eq. 18); the spin
     # shows the display unit (kPa). Expected values from the core module
     # (validated against ORMAS in the non-Qt tests above).
+    # spec 031 RF-9: computed = read only, its label still in view
     w._application_combo.setCurrentIndex(w._application_combo.findData("tunnel"))
-    assert not w._sig3max.isEnabled()
+    assert w._sig3max.isReadOnly()
     assert not w._app_fields.isHidden()
     assert abs(w._sig3max.value() - 1000.0 * _sig3max_tunnel_ormas()) < 0.01
-    assert "sigma3max" not in w._sig3max_label.text() or w._sig3max_label.isHidden()
+    assert not w._sig3max_label.isHidden()
 
     # slope: eq. 19
     w._application_combo.setCurrentIndex(w._application_combo.findData("slope"))
     assert abs(w._sig3max.value() - 1000.0 * _sig3max_slope_ormas()) < 0.01
     assert w._depth_label.text() == "Slope height"
 
-    # changing the unit weight recomputes
-    w._unit_weight.setValue(0.030)
+    # changing the unit weight recomputes (spec 031: typed in kN/m3, 30 kN/m3 = 0.030 MN/m3)
+    w._unit_weight.setValue(30.0)
     assert abs(w._sig3max.value() - 1000.0 * _slope_003()) < 0.01  # spin has 4 decimals
 
     # non-HB criteria fall back to custom (no sigcm, as in ORMAS)
     w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("mohr_coulomb"))
     assert w._application_combo.currentData() == "custom"
-    assert w._sig3max.isEnabled()
+    assert w._sig3max.isEnabled() and not w._sig3max.isReadOnly()
 
 
 def _tunnel_003() -> float:
