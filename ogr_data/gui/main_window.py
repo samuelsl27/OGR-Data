@@ -75,6 +75,9 @@ def _t(text: str) -> str:
 
 #: spec 028: GHB values typed by hand with "mb, s, a" (shown computed in GSI mode)
 TYPED_KEYS = ("mb", "s", "a", "erm", "mb_residual", "s_residual", "a_residual")
+#: specs 028, 030: GHB fields whose range is explained under them
+NOTE_KEYS = ("sigci", "gsi", "mi", "d", "mb", "s", "a", "gsi_residual", "mi_residual", "d_residual",
+             "mb_residual", "s_residual", "a_residual")
 
 
 def _pick_tooltip(key: str) -> str:
@@ -2235,7 +2238,8 @@ class MainWindow(QMainWindow):
             widget.setToolTip(tip)
             self._form_layout.addRow(label, editor)
             self._editors[field.key], self._field_labels[field.key], self._base_tips[field.key] = editor, label, tip
-            if field.key in TYPED_KEYS and field.key != "erm":  # RF-8: the limit broken, under its field
+            if field.key in NOTE_KEYS and self._criterion_combo.currentData() == "generalized_hoek_brown":
+                # specs 028 RF-8, 030 RF-4: the range broken, under its field
                 note = QLabel()
                 note.setWordWrap(True)
                 note.setStyleSheet("font-style: italic;")
@@ -2332,12 +2336,12 @@ class MainWindow(QMainWindow):
         )
 
     def _show_limit_notes(self, params: dict) -> bool:
-        """Typed mb, s, a out of range: the reason under each field, and nothing computed (spec 028 RF-8)."""
+        """Inputs out of range: the reason under each field, and nothing computed (specs 028 RF-8, 030 RF-4, RF-5)."""
 
         problems = hoek_brown.ghb_problems(params)
         for key, note in self._field_notes.items():
             reason = problems.get(key)
-            note.setText(tr(reason) if reason else "")  # i18n: registry (core.hoek_brown.LIMIT_REASONS)
+            note.setText(symbols(tr(reason)) if reason else "")  # i18n: registry (core.hoek_brown reasons); sigci -> σci
             note.setVisible(reason is not None)
         if not problems:
             return True

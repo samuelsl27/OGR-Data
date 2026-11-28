@@ -171,3 +171,51 @@ def test_typed_value_reaches_project_clipboard_and_results() -> None:
         w.close()
         w.deleteLater()
         app.processEvents()
+
+
+# ------------------------------------------------------------------ T3
+
+
+def test_window_explains_inputs_out_of_range() -> None:
+    """RF-4, RF-5: the reason under GSI, no envelope and no old results; corrected, all comes back."""
+
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_data.gui.i18n import tr
+    from ogr_data.gui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    for code in ("en", "es"):
+        with _language(code):
+            w = MainWindow()
+            w.ask_unsaved = lambda: "discard"
+            try:
+                w._set_stress_unit("kPa")
+                w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("generalized_hoek_brown"))
+                w.set_form_values(EXAMPLE)
+                w.show()
+                app.processEvents()
+                assert w._results.rows()
+                w.set_form_values({"gsi": 0.0})
+                app.processEvents()
+                note = w._field_notes["gsi"]
+                assert note.isVisible() and note.text() == tr(hoek_brown.INPUT_REASONS["gsi"]), note.text()
+                assert w._curves["principal"] is None and not w._results.rows()
+                assert w._results.results_text() == tr("Not computed: correct the values marked in the parameters.")
+                w.set_form_values({"gsi": 45.0, "d": 2.0, "sigci": 0.0})
+                app.processEvents()
+                assert not note.isVisible()
+                assert w._field_notes["d"].isVisible() and w._field_notes["sigci"].isVisible()
+                w.set_form_values({"d": 0.0, "sigci": 50000.0})
+                app.processEvents()
+                assert not any(n.isVisible() for n in w._field_notes.values())
+                assert w._curves["principal"] is not None and w._results.rows()
+                # residual ones, once they are not equal to peak
+                w._widgets["set_residual_to_peak"].setChecked(False)
+                w.set_form_values({"mi_residual": 0.0})
+                app.processEvents()
+                assert w._field_notes["mi_residual"].text() == tr(hoek_brown.INPUT_REASONS["mi"])
+            finally:
+                w.close()
+                w.deleteLater()
+                app.processEvents()
