@@ -263,6 +263,7 @@ ES = {
     # spec 028: Generalized Hoek-Brown defined by mb, s and a
     "Define by not changed: {0}": "«Definir por» no ha cambiado: {0}",
     "not given": "sin dar",
+    "not computed": "sin calcular",
     "Not computed: correct the values marked in the parameters.":
         "Sin calcular: corrija los valores señalados en los parámetros.",
     "Deduce Equivalent GSI": "Deducir GSI equivalente",

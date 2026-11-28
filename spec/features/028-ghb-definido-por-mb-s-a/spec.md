@@ -1,7 +1,8 @@
 # Spec 028 — Hoek-Brown generalizado definido por mb, s y a
 
-> Estado: **aprobada** (2026-11-28). Borrador del 2026-11-24; dudas
-> resueltas y spec aprobada por la propietaria el 2026-11-28.
+> Estado: **hecha** (2026-11-28). Borrador del 2026-11-24; dudas
+> resueltas y spec aprobada por la propietaria el 2026-11-28; validación en
+> `tasks.md`.
 
 ## Contexto y objetivo
 
@@ -106,6 +107,27 @@ asociado. El criterio en esa forma es el de Hoek et al. (2002), ec. 2:
 
 U2 (lo que no se usa en el modo activo, deshabilitado y explicado), U5
 (volver a «GSI» no pierde nada y se deshace), U7, U9, U11.
+
+Lista de comprobación (marcada al validar, 2026-11-28):
+
+- [x] U1 El resultado principal se ve sin desplazar a 1366×768 (panel de resultados).
+- [x] U2 Campos del modo inactivo deshabilitados con su motivo; nada de proyecto/programa entre los del material.
+- [x] U3 No añade menús: una entrada más en Materiales.
+- [x] U4 Sin diálogos nuevos.
+- [x] U5 Cambiar de modo y deducir se deshacen (un paso); sin confirmaciones.
+- [x] U6 Sin vistas vacías nuevas.
+- [x] U7 Límite incumplido explicado bajo su campo, tras editarlo; deducción rechazada explicada bajo el botón.
+- [x] U8 Símbolos y unidades (Erm en la unidad de pantalla); ninguna clave interna en pantalla.
+- [x] U9 La primera vez, mb, s, a son los que ya se veían; cada valor escrito mueve el número (test de la regla 7).
+- [x] U10 Sin opciones plegadas nuevas.
+- [x] U11 Ayuda con definición, unidad y fuente de los siete campos nuevos.
+- [x] U12 El botón está junto a «Definir por».
+- [x] U13 Botón y nota en el orden de tabulación; capturas en los dos temas.
+- [x] U14 «Definir por», «mb, s, a», «Deducir GSI equivalente» iguales en menú, botón, API (`define_by`, `material_equivalent_gsi`) e informe.
+- [x] U15 Sin avisos repetidos ni red.
+- [x] U16 La deducción dice en la barra de estado qué escribió y cómo deshacerlo.
+- [x] U17 Cálculo directo, sin esperas.
+- [x] Ningún patrón prohibido.
 
 ## Casos límite
 

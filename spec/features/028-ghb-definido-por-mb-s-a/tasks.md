@@ -91,7 +91,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 
 ## Cierre
 
-- [ ] **T15** Validación final — todos los RF
+- [x] **T15** Validación final — todos los RF
   - Hecho cuando: cada RF tiene su test en verde (tabla RF → test →
     resultado), la lista UX de la spec está marcada, capturas en EN/ES y
     claro/oscuro de los dos modos, la suite entera pasa y el roadmap marca
@@ -103,3 +103,40 @@ RF-1 (T4, T14) · RF-2 (T4, T9) · RF-3 (T4, T9) · RF-4 (T10) · RF-5 (T2,
 T5) · RF-6 (T5, T11) · RF-6b (T6, T8, T12) · RF-6c (T6, T12) · RF-7 (T2,
 T5) · RF-8 (T3, T8, T13) · RF-9 (T1, T2, T7, T8) · RF-10 (T1, T4) · RF-11
 (T10). Ningún RF queda sin tarea.
+
+## Validación (2026-11-28)
+
+Suite entera: **306 tests, 0 fallos** (código de salida 127: el aborto al
+cerrar anotado en `AGENTS.md`). Todos en `tests/test_spec_028.py`.
+
+| RF | Test | Referencia | Resultado |
+|---|---|---|---|
+| RF-1 | `test_fields_by_mode`, `test_window_fields_by_mode` | — | ok |
+| RF-2, RF-3 | `test_fields_by_mode`, `test_window_fields_by_mode`, `test_window_keeps_typed_values_while_in_gsi`, `test_api_mode_change_limits_and_unused_fields` | — | ok |
+| RF-4 | `test_window_mode_change_first_time_and_back`, `test_api_mode_change_limits_and_unused_fields` | camino por GSI | ok |
+| RF-5 | `test_direct_closed_forms` (1e-9), `test_direct_jaeger_triaxial_tests` (10 %), `test_direct_matches_the_gsi_path` (1e-9), `test_edge_cases` | Hoek et al. 2002 ecs. 2, 6, 7, 17; FHWA 1989 p. 5.27 (Jaeger) | ok |
+| RF-6 | `test_direct_erm_given_or_absent`, `test_window_erm_by_hand` | — | ok |
+| RF-6b | `test_equivalent_gsi_returns_the_original_values` (1e-9), `test_equivalent_gsi_of_a_material_with_residuals`, `test_api_equivalent_gsi`, `test_window_deduce_equivalent_gsi` | ecs. 3–5 de Hoek et al. 2002 invertidas | ok |
+| RF-6c | `test_equivalent_gsi_refuses_with_reason`, `test_window_deduce_equivalent_gsi` | — | ok |
+| RF-7 | `test_single_source_gives_the_published_constants`, `test_direct_residuals_and_limits` | Hoek et al. 2002 ecs. 3–5 | ok |
+| RF-8 | `test_limits_*`, `test_direct_residuals_and_limits`, `test_api_mode_change_limits_and_unused_fields`, `test_window_limits_beside_the_field` | a(GSI=0) de la ec. 5 | ok |
+| RF-9 | `test_every_path_uses_the_single_source`, `test_same_numbers_everywhere` | — | ok |
+| RF-10 | `test_project_from_before_this_spec_opens_in_gsi_mode` | — | ok |
+| RF-11 | `test_window_keeps_typed_values_while_in_gsi`, `test_window_mode_change_first_time_and_back`, `test_api_mode_change_limits_and_unused_fields` | — | ok |
+| Regla 7 | `test_window_typed_values_move_the_numbers_only_in_their_mode` | — | ok |
+
+Capturas EN/ES, claro/oscuro, de los dos modos, del límite y de la
+deducción (fuera del repositorio).
+
+Anomalías vistas al implementar (regla 6), sin corregir aquí:
+
+- **Decimales del campo numérico.** `NumberSpinBox` guarda 10 decimales
+  (spec 025e). Una s de macizo muy malo (≈ 1e-7) escrita a mano pierde
+  cifras significativas. Los valores que ya tiene el material (los del
+  cambio de modo, los del fichero) se conservan exactos detrás del campo;
+  lo que se escriba con más de 10 decimales, no. Afecta igual a la s del
+  Hoek-Brown clásico. Propuesta: precisión relativa en `NumberSpinBox`
+  (spec aparte).
+- **Mensaje en inglés.** Si «Definir por» no puede cambiar porque GSI, mi o
+  D están fuera de rango, la barra de estado muestra el motivo de
+  `HbInput` sin traducir (mensajes previos a esta spec).

@@ -581,7 +581,9 @@ def test_window_erm_by_hand() -> None:
             _set_mode(w, "mb, s, a")
             erm = w._widgets["erm"]
             assert erm.value() == 0.0 and erm.text() == tr("not given")
-            assert dict(w._results.rows())["Erm"] == tr(report.ERM_NOT_COMPUTED)
+            assert dict(w._results.rows())["Erm"] == tr("not computed")
+            assert "Erm" in w._results._note.text() and w._results._note.isVisibleTo(w._results)
+            assert report.ERM_NOT_COMPUTED  # the report keeps the long form (test_same_numbers_everywhere)
             assert not w._use_erm.isEnabled() and w._use_erm.toolTip()
             w.set_form_values({"erm": 4000000.0})  # kPa
             app.processEvents()
@@ -674,3 +676,19 @@ def test_window_limits_beside_the_field() -> None:
             app.processEvents()
             assert w._field_notes["s_residual"].isVisible()
             assert w._field_notes["s_residual"].text() == tr(hoek_brown.LIMIT_REASONS["s"])
+
+
+# ------------------------------------------------------------------ T15: edge cases of the spec
+
+
+def test_edge_cases() -> None:
+    """s = 0 gives no tensile strength; a = 0.5 with s = 1 is the classic Hoek-Brown of intact rock
+    (Hoek et al. 2002, eqs. 1 and 2: sigma1 = sigma3 + sigci (m sigma3/sigci + s)^0.5)."""
+
+    from ogr_data.core import criteria_envelopes as ce
+    from ogr_data.core import material_results as mr
+
+    assert mr.ghb_result(_direct(1.2, 0.0, 0.6), 7.5).sigt == 0.0
+    direct = ce.principal_curve("generalized_hoek_brown", _direct(10.0, 1.0, 0.5), 7.5)[1]
+    classic = ce.principal_curve("hoek_brown", {**defaults("hoek_brown"), "compressive_strength": 50000.0, "mb": 10.0, "s": 1.0}, 7.5)[1]
+    assert np.allclose(direct, classic, rtol=1e-12)

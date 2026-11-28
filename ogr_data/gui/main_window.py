@@ -2745,10 +2745,12 @@ class MainWindow(QMainWindow):
                     ("sigcm", units.stress_text(result.sigcm, unit)),
                     ("c", units.stress_text(result.mc.cohesion, unit)),
                     ("phi", f"{format_number(result.mc.friction_deg, 'angle')}°"),
-                    ("Erm", units.stress_text(result.erm, unit) if result.erm is not None
-                     else tr(report.ERM_NOT_COMPUTED)),  # i18n: registry (spec 028 RF-6)
+                    # spec 028 RF-6: a short value in the panel; the reason goes in its note
+                    ("Erm", units.stress_text(result.erm, unit) if result.erm is not None else tr("not computed")),
                 ]
-                self._results.set_results(self._results_heading(), [(k, i18n.localize(v)) for k, v in rows])
+                note = "" if result.erm is not None else tr(
+                    "No Erm: with Define by mb, s, a type the rock mass modulus Erm in the parameters.")
+                self._results.set_results(self._results_heading(), [(k, i18n.localize(v)) for k, v in rows], note)
             else:
                 self._show_derived_results()
         else:
