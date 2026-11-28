@@ -19,13 +19,9 @@ from ._common import criterion as get_criterion
 
 
 def _apply_application(m: Material) -> float | None:
-    """Recompute sigma3max when the application is tunnel / slope, as the window does live."""
+    """Recompute sigma3max from the application, as the window does live (spec 031: the core's rule)."""
 
-    value = mr.application_sig3max(m.criterion, m.parameters, m.application.mode, m.application.unit_weight,
-                                   m.application.depth, m.sig3max_mpa)
-    if value is not None:
-        m.sig3max_mpa = value
-    return value
+    return mr.apply_application(m)
 
 
 @operation("material_add", toolset="material", mutates=True)

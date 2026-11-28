@@ -77,6 +77,20 @@ def sig3max_slope(sigcm_mpa: float, unit_weight_mn_m3: float, height_m: float) -
     return SLOPE_FACTOR * sigcm_mpa * ratio ** SLOPE_EXPONENT
 
 
+def sig3max_general(sigci_mpa: float) -> float:
+    """sigma3max = sigci / 4 (spec 031, General).
+
+    The range sigt < sigma3 < sigci / 4 over which Hoek, Carranza-Torres &
+    Corkum (2002) fit the global rock mass strength sigcm (eq. 17). Checked
+    against ORMAS V2.0: sigci 30 MPa gives 7.5 MPa and, with GSI 50, mi 10,
+    D 0, c = 1.4941 MPa and phi = 30.52 deg.
+    """
+
+    if not (math.isfinite(sigci_mpa) and sigci_mpa > 0.0):
+        raise ValueError("sigci must be positive")
+    return sigci_mpa / 4.0
+
+
 # ----------------------------------------------------------- spec 031: rules
 
 

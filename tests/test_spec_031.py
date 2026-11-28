@@ -57,3 +57,85 @@ def test_unit_weight_and_depth_problems() -> None:
         assert set(problems) == keys, (gamma, depth, problems)
         assert all(problems[k] == ap.INPUT_REASONS[k] for k in keys)
     assert "kN/m3" in ap.INPUT_REASONS["unit_weight"] and " m." in ap.INPUT_REASONS["depth"]
+
+
+# ---------------------------------------------------------- T3: calculation
+
+
+def _ormas_params(**changes) -> dict:
+    """Generalized Hoek-Brown of the ORMAS V2.0 default case (kPa, as the registry)."""
+
+    from ogr_data.core.models import defaults
+
+    params = defaults("generalized_hoek_brown")
+    params.update({"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0})
+    params.update(changes)
+    return params
+
+
+def _close(value: float, expected: float, tol: float = 0.005) -> bool:
+    return abs(value - expected) <= tol * abs(expected)
+
+
+def test_general_matches_ormas() -> None:
+    from ogr_data.core import application as ap
+    from ogr_data.core import material_results as mr
+
+    params = _ormas_params()
+    assert ap.sig3max_general(30.0) == 7.5  # RF-4: sigci / 4
+    sig3max = mr.application_sig3max("generalized_hoek_brown", params, "general", 0.026, 50.0, 1.0)
+    assert sig3max == 7.5
+    # ORMAS V2.0 with sig3max 7.5 MPa (capture 01_ormas_default.png): c 1.4941 MPa, phi 30.52 deg
+    r = mr.ghb_result(params, sig3max)
+    assert _close(r.mc.cohesion, 1.4941) and _close(r.mc.friction_deg, 30.52)
+    # classic Hoek-Brown: its sigci is the compressive strength
+    from ogr_data.core.models import defaults
+
+    hb = defaults("hoek_brown")
+    hb["compressive_strength"] = 50000.0
+    assert mr.application_sig3max("hoek_brown", hb, "general", 0.026, 50.0, 1.0) == 12.5
+    # GHB given by mb, s, a (spec 028): sigci still sets the range
+    direct = _ormas_params(define_by="mb, s, a", mb=1.6768, s=0.0039, a=0.5057)
+    assert mr.application_sig3max("generalized_hoek_brown", direct, "general", 0.026, 50.0, 1.0) == 7.5
+    # custom and non-HB criteria: nothing from the application
+    assert mr.application_sig3max("generalized_hoek_brown", params, "custom", 0.026, 50.0, 1.0) is None
+    assert mr.application_sig3max("mohr_coulomb", defaults("mohr_coulomb"), "general", 0.026, 50.0, 1.0) is None
+
+
+def test_tunnel_slope_with_kn_m3() -> None:
+    from ogr_data.core import material_results as mr
+
+    params = _ormas_params()
+    gamma = 26.0 / 1000.0  # 26 kN/m3 as typed (RF-8), stored in MN/m3
+    # ORMAS V2.0 (spec 009): tunnel 0.6642 MPa, c 0.3669 MPa, phi 49.98 deg
+    tunnel = mr.application_sig3max("generalized_hoek_brown", params, "tunnel", gamma, 50.0, 7.5)
+    assert _close(tunnel, 0.6642)
+    r = mr.ghb_result(params, tunnel)
+    assert _close(r.mc.cohesion, 0.3669) and _close(r.mc.friction_deg, 49.98)
+    # slope 1.0610 MPa, c 0.4608 MPa, phi 46.50 deg
+    slope = mr.application_sig3max("generalized_hoek_brown", params, "slope", gamma, 50.0, 7.5)
+    assert _close(slope, 1.0610)
+    r = mr.ghb_result(params, slope)
+    assert _close(r.mc.cohesion, 0.4608) and _close(r.mc.friction_deg, 46.50)
+
+
+def test_invalid_inputs_keep_no_sig3max() -> None:
+    from ogr_data.core import material_results as mr
+    from ogr_data.core import project
+
+    gamma = 0.026
+    # RF-16: unit weight or depth not positive
+    assert mr.application_sig3max("generalized_hoek_brown", _ormas_params(), "tunnel", 0.0, 50.0, 7.5) is None
+    assert mr.application_sig3max("generalized_hoek_brown", _ormas_params(), "slope", gamma, -1.0, 7.5) is None
+    # spec 030: inputs out of range give no sigma3max (General would be negative)
+    assert mr.application_sig3max("generalized_hoek_brown", _ormas_params(sigci=-4000.0), "general", gamma, 50.0, 7.5) is None
+    assert mr.application_sig3max("generalized_hoek_brown", _ormas_params(gsi=0.0), "tunnel", gamma, 50.0, 7.5) is None
+    # apply_application (moved from the API): sets the value, or keeps the last one
+    m = project.Material(name="Rock", criterion="generalized_hoek_brown", parameters=_ormas_params(), sig3max_mpa=1.0)
+    m.application = project.Application("general", gamma, 50.0)
+    assert mr.apply_application(m) == 7.5 and m.sig3max_mpa == 7.5
+    m.parameters["sigci"] = -1.0
+    assert mr.apply_application(m) is None and m.sig3max_mpa == 7.5
+    m.application = project.Application("custom", gamma, 50.0)
+    m.parameters["sigci"] = 40000.0
+    assert mr.apply_application(m) is None and m.sig3max_mpa == 7.5

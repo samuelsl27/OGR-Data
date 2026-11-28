@@ -17,7 +17,7 @@ nuevos en `tests/test_spec_031.py`.
     `test_criterion_change_rule` (Hoek-Brown en Túnel → Mohr-Coulomb da
     «custom» + cambio; Mohr-Coulomb → Hoek-Brown sigue en «custom») y
     `test_unit_weight_and_depth_problems` en verde, sin Qt.
-- [ ] **T3** Núcleo, cálculo: `sig3max_general` (σci/4), «general» en
+- [x] **T3** Núcleo, cálculo: `sig3max_general` (σci/4), «general» en
   `application_sig3max`, sin σ3max si las entradas no son válidas (γ/H ≤ 0
   o `ghb_problems`), y `apply_application(material)` llevado desde la API
   — RF-4, RF-7, RF-16, RF-17

@@ -13,6 +13,7 @@ convention); unit weight in MN/m3, depth in m.
 
 from __future__ import annotations
 
+import math
 from typing import Mapping, Union
 
 from . import application
@@ -93,18 +94,49 @@ def rock_mass_strength_mpa(criterion: str, params: Params, sig3max_mpa: float) -
 
 def application_sig3max(criterion: str, params: Params, mode: str, unit_weight_mn_m3: float, depth_m: float,
                         sig3max_mpa: float) -> float | None:
-    """sigma3max (MPa) from the application (spec 009), or None for custom / non-HB criteria."""
+    """sigma3max (MPa) from the application (specs 009, 031), or None when it gives none.
 
-    if mode == "custom" or criterion not in HB_FAMILY:
+    General: sigci / 4 (the range of eq. 17 of Hoek et al. 2002). Tunnel and
+    slope: eqs. 18 and 19 of the same paper, from sigcm. None for Custom, for
+    criteria outside the Hoek-Brown family, and when the inputs are not
+    valid (spec 030 ranges, unit weight or depth not positive): the caller
+    then keeps its last sigma3max (spec 031 RF-16).
+    """
+
+    if mode == application.CUSTOM or not application.available(mode, criterion):
+        return None
+    if criterion == "generalized_hoek_brown" and hoek_brown.ghb_problems(params):
+        return None
+    sigci = hb_terms(criterion, params, sig3max_mpa)[0]
+    if not (math.isfinite(sigci) and sigci > 0.0):
+        return None
+    if mode == application.GENERAL:
+        return application.sig3max_general(sigci)
+    if application.input_problems(unit_weight_mn_m3 * 1000.0, depth_m):
         return None
     sigcm = rock_mass_strength_mpa(criterion, params, sig3max_mpa)
-    if sigcm is None or sigcm <= 0.0:
+    if sigcm is None or not sigcm > 0.0:
         return None
-    if mode == "tunnel":
+    if mode == application.TUNNEL:
         return application.sig3max_tunnel(sigcm, unit_weight_mn_m3, depth_m)
-    if mode == "slope":
+    if mode == application.SLOPE:
         return application.sig3max_slope(sigcm, unit_weight_mn_m3, depth_m)
     raise ValueError(f"unknown application mode {mode!r}")
+
+
+def apply_application(material) -> float | None:
+    """Set the material's sigma3max from its application; returns it, or None (the last one is kept).
+
+    One function for the operations layer, the report and the factories
+    (spec 031 RF-17); the window does the same on its form.
+    """
+
+    app = material.application
+    value = application_sig3max(material.criterion, material.parameters, app.mode, app.unit_weight, app.depth,
+                                material.sig3max_mpa)
+    if value is not None:
+        material.sig3max_mpa = value
+    return value
 
 
 def ghb_computed(criterion: str, params: Params, sig3max_mpa: float) -> dict[str, float]:
