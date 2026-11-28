@@ -260,4 +260,6 @@ ES = {
     "OGR Data does not use this value in any calculation yet; it is kept in the project and the clipboard.": (
         "OGR Data todavía no usa este valor en ningún cálculo; se conserva en el proyecto y en el portapapeles."
     ),
+    # spec 028: Generalized Hoek-Brown defined by mb, s and a
+    "Define by not changed: {0}": "«Definir por» no ha cambiado: {0}",
 }

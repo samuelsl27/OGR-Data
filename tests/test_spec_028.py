@@ -541,3 +541,29 @@ def test_window_keeps_typed_values_while_in_gsi() -> None:
         assert (params["mb"], params["s"], params["a"]) == (2.0, 0.01, 0.55)
         assert not math.isclose(w._widgets["mb"].value(), 2.0)  # shows the computed one
         assert w._current_material().parameters["mb"] == 2.0  # and the material keeps the typed one
+
+
+def test_window_mode_change_first_time_and_back() -> None:
+    """RF-4 (the envelope does not move the first time), RF-11 (typed values come back), one undo step each."""
+
+    with _ghb_window() as (app, w):
+        before = w._curves["principal"][1].copy()
+        _set_mode(w, "mb, s, a")
+        assert np.allclose(w._curves["principal"][1], before, rtol=1e-9)
+        params = w._params()
+        for key, value in zip(("mb", "s", "a"), _published(45.0, 10.0, 0.0)):
+            assert math.isclose(params[key], value, rel_tol=1e-12), key
+        # type, go back to GSI, come again: the typed values are back
+        w.set_form_values({"a": 0.6})
+        w._close_history_group()  # what editingFinished does after typing
+        app.processEvents()
+        _set_mode(w, "GSI")
+        assert np.allclose(w._curves["principal"][1], before, rtol=1e-9)
+        _set_mode(w, "mb, s, a")
+        assert w._params()["a"] == 0.6 and w._widgets["a"].value() == 0.6
+        # undo: back to GSI with the same envelope
+        w.undo()
+        app.processEvents()
+        assert w._params()["define_by"] == "GSI"
+        assert np.allclose(w._curves["principal"][1], before, rtol=1e-9)
+        assert w._params()["a"] == 0.6  # the typed value is still kept

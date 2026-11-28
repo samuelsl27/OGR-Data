@@ -58,7 +58,7 @@ from . import i18n
 from . import accelerators
 from .i18n import tr
 from .forms import SidebarScroll, responsive_form
-from .number_spin import NumberSpinBox
+from .number_spin import PRECISION, NumberSpinBox
 from .plots import EnvelopeCanvas, PathCanvas
 from .parameter_tooltip import parameter_tooltip
 from .results_panel import ResultsPanel
@@ -1937,6 +1937,7 @@ class MainWindow(QMainWindow):
             self._criterion_combo.setCurrentIndex(idx)
         self._rebuild_form()
         self._typed.update({k: float(v) for k, v in parameters.items() if k in TYPED_KEYS})  # spec 028
+        self._mode = parameters.get("define_by", hoek_brown.DEFINE_BY[0])
         field_units = {f.key: f.unit for f in CRITERIA[criterion].fields}
         for key, value in parameters.items():
             widget = self._widgets.get(key)
@@ -2147,6 +2148,7 @@ class MainWindow(QMainWindow):
         self._widgets = {}
         self._editors, self._field_labels, self._base_tips = {}, {}, {}
         self._typed = {k: v for k, v in defaults(self._criterion_combo.currentData()).items() if k in TYPED_KEYS}
+        self._mode = hoek_brown.DEFINE_BY[0]
         self._pick_buttons: dict[str, QPushButton] = {}
         for field in self._criterion().fields:
             if field.kind == "bool":
@@ -2157,7 +2159,10 @@ class MainWindow(QMainWindow):
                 widget = QComboBox()
                 for option in field.options:
                     widget.addItem(tr(option), option)  # i18n: registry
-                widget.currentIndexChanged.connect(self.refresh)
+                if field.key == "define_by":  # spec 028: the mode decides which values count
+                    widget.currentIndexChanged.connect(self._define_by_changed)
+                else:
+                    widget.currentIndexChanged.connect(self.refresh)
             elif field.kind == "table":  # spec 013b: tabular hardening laws
                 from .table_field import TableField
 
@@ -2214,6 +2219,31 @@ class MainWindow(QMainWindow):
         self._apply_tab_order()
         if hasattr(self, "_sidebar_scroll"):
             self._sidebar_scroll.updateGeometry()  # spec 029: new rows, new minimum width
+
+    def _define_by_changed(self) -> None:
+        """"Define by" changed: the core says what to write (spec 028 RF-4, RF-11); one undo step."""
+
+        combo = self._widgets["define_by"]
+        new = combo.currentData()
+        old, self._mode = self._mode, new
+        if self._loading or new == old:
+            return
+        params = self._params(mode=old)
+        try:
+            updates = hoek_brown.ghb_mode_change(params, new)
+        except ValueError as exc:  # GSI, mi or D out of range: nothing to start from
+            self._mode = old
+            combo.blockSignals(True)
+            combo.setCurrentIndex(combo.findData(old))
+            combo.blockSignals(False)
+            self.statusBar().showMessage(tr("Define by not changed: {0}").format(str(exc)), 8000)
+            return
+        self._typed.update({k: float(v) for k, v in updates.items() if k in TYPED_KEYS})
+        if hoek_brown.is_direct(updates):
+            self.set_form_values(self._typed, signals=False)  # the typed values, back on screen
+        self._close_history_group()  # a step of its own, not merged with a value being typed
+        self.refresh()
+        self._close_history_group()
 
     def _update_mode_fields(self, params: dict) -> None:
         """Enable the fields the material's mode uses; the others say why (spec 028 RF-2, RF-3).
@@ -2337,16 +2367,20 @@ class MainWindow(QMainWindow):
                 value *= self._kpa_scale()
             widget.setValue(value)
 
-    def set_form_values(self, values: dict) -> None:
-        """Set form fields from registry values (kPa for stresses)."""
+    def set_form_values(self, values: dict, signals: bool = True) -> None:
+        """Set form fields from registry values (kPa for stresses); ``signals=False`` sets them quietly."""
 
         units_by_key = {f.key: f.unit for f in self._criterion().fields}
         for key, value in values.items():
             widget = self._widgets.get(key)
             if isinstance(widget, QDoubleSpinBox):
+                widget.blockSignals(not signals)
                 widget.setValue(float(value) * (self._kpa_scale() if units_by_key.get(key) == "kPa" else 1.0))
+                widget.blockSignals(False)
 
-    def _params(self) -> dict:
+    def _params(self, mode: str | None = None) -> dict:
+        """The form as registry parameters; ``mode`` reads it as if "Define by" were that (spec 028)."""
+
         params = defaults(self._criterion_combo.currentData())
         for field in self._criterion().fields:
             widget = self._widgets[field.key]
@@ -2361,11 +2395,21 @@ class MainWindow(QMainWindow):
                 params[field.key] = widget.value() / self._kpa_scale()
             else:
                 params[field.key] = widget.value()
+        if mode is not None and "define_by" in params:
+            params["define_by"] = mode
         if params.get("define_by") is not None and self._typed:
             # spec 028 RF-3, RF-11: in GSI mode the spin boxes show computed values;
             # the material keeps (and gets back) the ones typed by hand
             if hoek_brown.is_direct(params):
-                self._typed.update({k: params[k] for k in TYPED_KEYS if k in params})
+                for k in TYPED_KEYS:
+                    # the spin box rounds to its decimals (number_spin.PRECISION): while it
+                    # shows the kept value rounded, the kept one is the value (RF-4: s of a
+                    # poor rock mass, ~1e-7, would lose digits)
+                    kept = self._typed.get(k)
+                    scale = self._kpa_scale() if k == "erm" else 1.0
+                    if kept is not None and abs(params[k] * scale - round(kept * scale, PRECISION)) <= 0.5 * 10.0**-PRECISION:
+                        params[k] = kept
+                    self._typed[k] = params[k]
             else:
                 params.update(self._typed)
         return params

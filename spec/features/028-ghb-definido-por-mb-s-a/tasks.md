@@ -62,7 +62,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
   manuales — RF-2, RF-3
   - Hecho cuando: test offscreen en EN y ES: en cada modo, los campos
     habilitados y sus valores son los del núcleo.
-- [ ] **T10** Cambio de modo: RF-4 la primera vez (la envolvente no se
+- [x] **T10** Cambio de modo: RF-4 la primera vez (la envolvente no se
   mueve), RF-11 después (ida y vuelta conserva los manuales); un paso de
   deshacer cada cambio — RF-4, RF-11
   - Hecho cuando: test offscreen en verde con la envolvente comparada
