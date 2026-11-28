@@ -83,7 +83,7 @@ from typing import Mapping
 
 import numpy as np
 
-from .hoek_brown import HbInput, hoek_brown_constants
+from . import hoek_brown
 
 # Define Test Simulations, Test Type combo of the reference program (capture 20; help).
 TEST_TYPES: dict[str, str] = {
@@ -1287,18 +1287,17 @@ def strengths(criterion: str, params: Mapping) -> tuple[Strength, Strength]:
     if criterion == "generalized_hoek_brown":
         sigci = float(p["sigci"])
 
-        def ghb(gsi, mi, d) -> Strength:
+        def ghb(residual: bool) -> Strength:
             try:
-                inp = HbInput(sigci=sigci / 1000.0, gsi=float(gsi), mi=float(mi), disturbance=float(d))
+                k = hoek_brown.ghb_constants(p, residual)  # spec 028: single source
             except ValueError as exc:
                 raise SimulationError(str(exc)) from None
-            mb, s, a = hoek_brown_constants(inp)
-            return Strength.hoek_brown(sigci, mb, s, a)
+            return Strength.hoek_brown(sigci, k.mb, k.s, k.a)
 
-        peak = ghb(p["gsi"], p["mi"], p["d"])
+        peak = ghb(False)
         if residual_is_peak:
             return peak, peak
-        return peak, ghb(p["gsi_residual"], p["mi_residual"], p["d_residual"])
+        return peak, ghb(True)
     raise SimulationError(f"test simulation of the {criterion!r} model is not available")
 
 

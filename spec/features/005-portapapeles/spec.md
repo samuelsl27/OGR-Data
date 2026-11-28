@@ -40,3 +40,15 @@ irreproducible — ver `04_integracion.md` en el análisis privado del programa 
   lado del contrato (encargo escrito para sus sesiones, pendiente).
 - Portapapeles nativo de Windows con formato propietario: innecesario, el
   contrato es texto plano deliberadamente.
+
+## Cambios
+
+- **2026-11-28 (spec 028, Hoek-Brown generalizado definido por mb, s y
+  a)**: el formato sigue siendo `ogr-material/1`. Un material GHB puede
+  llevar en `parameters` las claves nuevas `define_by` («GSI» o
+  «mb, s, a»), `mb`, `s`, `a`, `erm` y `mb_residual`, `s_residual`,
+  `a_residual`. **El receptor usa las mb, s y a de `computed`**, que son
+  válidas en los dos modos: con «mb, s, a», los `gsi`, `mi` y `d` de
+  `parameters` no describen el material. Con «mb, s, a» y sin Erm dado,
+  `computed` no lleva `erm_mpa`. Un texto sin las claves nuevas se lee
+  como «GSI», igual que hasta ahora.

@@ -1755,5 +1755,55 @@
    "locator": "Vermeer & de Borst 1984 §6/7, pp. 43-44 (why the Coulomb apex is cut off); CANMET 1995 Table 1, column sigma_t (PDF pp. 102-109), min 0.43 MPa (coal) to 25.96 MPa (andesite), range computed from the table."
   }
  ],
- "pending": []
+ "pending": [
+  {
+   "key": "mb",
+   "criteria": [
+    "generalized_hoek_brown"
+   ],
+   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+  },
+  {
+   "key": "s",
+   "criteria": [
+    "generalized_hoek_brown"
+   ],
+   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+  },
+  {
+   "key": "a",
+   "criteria": [
+    "generalized_hoek_brown"
+   ],
+   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+  },
+  {
+   "key": "erm",
+   "criteria": [
+    "generalized_hoek_brown"
+   ],
+   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+  },
+  {
+   "key": "mb_residual",
+   "criteria": [
+    "generalized_hoek_brown"
+   ],
+   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+  },
+  {
+   "key": "s_residual",
+   "criteria": [
+    "generalized_hoek_brown"
+   ],
+   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+  },
+  {
+   "key": "a_residual",
+   "criteria": [
+    "generalized_hoek_brown"
+   ],
+   "missing": "Help of the direct-input fields of spec 028, written in its task T14 (definition, unit and source: Hoek et al. 2002)."
+  }
+ ]
 }

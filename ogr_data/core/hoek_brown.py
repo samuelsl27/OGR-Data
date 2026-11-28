@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 import math
+from typing import Mapping
 
 import numpy as np
 
@@ -73,6 +74,86 @@ class HbResult:
     sigcm: float
     mc: McEquivalent
     erm: float
+
+
+@dataclass(frozen=True)
+class HbConstants:
+    """mb, s and a of the generalized Hoek-Brown criterion (Hoek et al. 2002, eq. 2)."""
+
+    mb: float
+    s: float
+    a: float
+
+
+#: spec 028: the two ways of giving mb, s and a ("Define by"; registry options)
+DEFINE_BY = ("GSI", "mb, s, a")
+
+#: spec 028 RF-2, RF-3: fields each mode leaves unused, with the reason
+_BY_GSI = ("gsi", "mi", "d", "gsi_residual", "mi_residual", "d_residual")
+_DIRECT = ("mb", "s", "a", "mb_residual", "s_residual", "a_residual")
+INACTIVE_REASONS = {
+    "computed": "Computed from GSI, mi and D while Define by is GSI.",
+    "erm_computed": "Computed by the Erm method while Define by is GSI.",
+    "by_gsi": "Not used while Define by is mb, s, a.",
+    "erm_method": "Not used while Define by is mb, s, a: the Erm methods need GSI and D; give Erm by hand.",
+}
+
+
+def ghb_inactive_fields(params: Mapping) -> dict[str, str]:
+    """Fields of a GHB material its "Define by" mode does not use, with the reason (spec 028)."""
+
+    if params.get("define_by", DEFINE_BY[0]) == DEFINE_BY[1]:
+        out = {key: INACTIVE_REASONS["by_gsi"] for key in _BY_GSI}
+        out.update({key: INACTIVE_REASONS["erm_method"] for key in ("ei", "modulus_method")})
+        return out
+    out = {key: INACTIVE_REASONS["computed"] for key in _DIRECT}
+    out["erm"] = INACTIVE_REASONS["erm_computed"]
+    return out
+
+
+#: a for GSI = 0 in eq. 5 of Hoek et al. (2002); a = 0.5 is GSI = 100
+A_MAX = 0.5 + (1.0 - math.exp(-20.0 / 3.0)) / 6.0
+
+#: spec 028 RF-8: why a value is refused (fixed texts, so the window can translate them)
+LIMIT_REASONS = {
+    "mb": "mb must be greater than 0.",
+    "s": "s must be between 0 and 1.",
+    "a": "a must be between 0.5 and 0.6665, its range for GSI from 100 to 0 (Hoek et al. 2002, eq. 5).",
+}
+
+
+def constants_problems(mb: float, s: float, a: float) -> dict[str, str]:
+    """The values of mb, s and a out of range, each with its reason (spec 028 RF-8).
+
+    Limits from Hoek, Carranza-Torres & Corkum (2002), eqs. 3-5 over
+    0 <= GSI <= 100, 0 <= D <= 1: mb > 0, 0 <= s <= 1 and
+    0.5 <= a <= 1/2 + (1 - e^(-20/3))/6. An empty dict means all valid;
+    nothing is computed otherwise.
+    """
+
+    ok = {
+        "mb": math.isfinite(mb) and mb > 0.0,
+        "s": math.isfinite(s) and 0.0 <= s <= 1.0,
+        "a": math.isfinite(a) and 0.5 <= a <= A_MAX,
+    }
+    return {key: LIMIT_REASONS[key] for key, good in ok.items() if not good}
+
+
+def ghb_constants(params: Mapping, residual: bool = False) -> HbConstants:
+    """mb, s and a of a GHB material from its registry parameters (spec 028).
+
+    The single source of the constants: the envelope, the results, the
+    report, the clipboard and the test simulation all ask here. ``residual``
+    gives the residual set (the peak one while "Set Residual to Peak" is on).
+    Today from GSI, mi and D, Hoek, Carranza-Torres & Corkum (2002), eqs. 3-5.
+    """
+
+    if residual and not bool(params.get("set_residual_to_peak", True)):
+        gsi, mi, d = params["gsi_residual"], params["mi_residual"], params["d_residual"]
+    else:
+        gsi, mi, d = params["gsi"], params["mi"], params["d"]
+    inp = HbInput(sigci=float(params["sigci"]) / 1000.0, gsi=float(gsi), mi=float(mi), disturbance=float(d))
+    return HbConstants(*hoek_brown_constants(inp))
 
 
 def hoek_brown_constants(inp: HbInput) -> tuple[float, float, float]:
@@ -165,10 +246,11 @@ def rock_mass_modulus(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_D
     return 1000.0 * (1.0 - d / 2.0) * strength_term * 10.0 ** ((inp.gsi - 10.0) / 40.0)
 
 
-def compute(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_DIEDERICHS_2006) -> HbResult:
-    """Full Hoek-Brown rock mass parameter set."""
+def compute(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_DIEDERICHS_2006,
+            constants: HbConstants | None = None) -> HbResult:
+    """Full Hoek-Brown rock mass parameter set; ``constants`` already resolved (spec 028) or from ``inp``."""
 
-    mb, s, a = hoek_brown_constants(inp)
+    mb, s, a = (constants.mb, constants.s, constants.a) if constants is not None else hoek_brown_constants(inp)
     return HbResult(
         mb=mb,
         s=s,

@@ -32,3 +32,11 @@
 - Re-importar los puntos de ensayo al diálogo de ajuste (los datos se
   parsean y quedan accesibles programáticamente).
 - Exportación a `.roc` (solo importación).
+
+## Cambios
+
+- **2026-11-28 (spec 028)**: los `parameters` de un material GHB pueden
+  traer las claves nuevas `define_by`, `mb`, `s`, `a`, `erm` y
+  `mb_residual`, `s_residual`, `a_residual`. Sin cambio de versión: un
+  `.ogrdata` anterior no las trae, toma sus valores por defecto
+  (`define_by` = «GSI») y abre con los mismos resultados.

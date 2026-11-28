@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Union
 
+from .hoek_brown import DEFINE_BY, ghb_inactive_fields
+
 
 @dataclass(frozen=True)
 class Field:
@@ -114,19 +116,29 @@ CRITERIA: dict[str, Criterion] = {
         "rock",
         "principal",
         (
-            Field("define_by", "Define by", "GSI", kind="enum", options=("GSI",), used=False),
+            # spec 028: two ways of giving the constants; the mode decides which fields count
+            Field("define_by", "Define by", DEFINE_BY[0], kind="enum", options=DEFINE_BY),
             Field("sigci", "UCS of intact rock", 100000.0, "kPa", pick="sigci_grades"),
             Field("gsi", "GSI", 50.0, pick="gsi_chart"),
             Field("mi", "mi", 10.0, pick="mi_values"),
             Field("d", "D", 0.0, pick="disturbance"),
+            # spec 028: given directly with "mb, s, a"; 0 = never given (not a valid mb, s, a: RF-4, RF-8)
+            Field("mb", "mb", 0.0),
+            Field("s", "s", 0.0),
+            Field("a", "a", 0.0),
             # spec 022: intact modulus and rock mass modulus method (ORMAS-like;
             # the reference program uses a hidden fixed Ei). Default Ei = ORMAS default.
             Field("ei", "Intact modulus Ei", 12000000.0, "kPa", pick="modulus_ratio"),
             Field("modulus_method", "Erm method", MODULUS_METHODS[0], kind="enum", options=MODULUS_METHODS),
+            # spec 028 RF-6: Erm typed by hand with "mb, s, a"; 0 = not given
+            Field("erm", "Rock mass modulus Erm", 0.0, "kPa"),
             Field("set_residual_to_peak", "Set Residual to Peak", True, kind="bool"),
             Field("gsi_residual", "GSI Residual", 50.0),
             Field("mi_residual", "mi Residual", 10.0),
             Field("d_residual", "D Residual", 0.0),
+            Field("mb_residual", "mb Residual", 0.0, used=False),
+            Field("s_residual", "s Residual", 0.0, used=False),
+            Field("a_residual", "a Residual", 0.0, used=False),
             Field("tensile_cutoff_type", "Tensile Cutoff Type", "None", kind="enum", options=("None",), used=False),
         ),
     ),
@@ -249,6 +261,19 @@ CRITERIA: dict[str, Criterion] = {
         ),
     ),
 }
+
+
+def inactive_fields(key: str, params) -> dict[str, str]:
+    """Fields the current mode of a criterion does not use, with the reason (spec 028 RF-2, RF-3).
+
+    Only the Generalized Hoek-Brown has modes ("Define by"); the rule lives in
+    ``core.hoek_brown``. The window disables these fields with the reason as
+    their help; the API reports them.
+    """
+
+    if key != "generalized_hoek_brown":
+        return {}
+    return ghb_inactive_fields(params)
 
 
 def defaults(key: str) -> dict[str, Union[float, bool, str]]:

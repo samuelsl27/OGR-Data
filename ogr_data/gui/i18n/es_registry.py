@@ -44,6 +44,9 @@ ES = {
     "GSI Residual": "GSI residual",
     "mi Residual": "mi residual",
     "D Residual": "D residual",
+    "mb Residual": "mb residual",  # spec 028
+    "s Residual": "s residual",
+    "a Residual": "a residual",
     "Tensile Cutoff Type": "Tipo de límite de tracción",
     "None": "Ninguno",
     # Cam-Clay / Modified Cam-Clay

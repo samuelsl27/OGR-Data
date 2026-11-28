@@ -16,9 +16,10 @@ from __future__ import annotations
 from typing import Mapping, Union
 
 from . import application
+from . import hoek_brown
 from . import criteria_envelopes as ce
 from . import samplers
-from .hoek_brown import HbInput, ModulusMethod, compute, equivalent_mc, global_strength, hoek_brown_constants
+from .hoek_brown import HbInput, HbResult, ModulusMethod, compute, equivalent_mc, global_strength
 from .models import MODULUS_METHODS
 from .units import power_curve_a_to_kpa
 
@@ -49,13 +50,18 @@ def ghb_input(params: Params, sig3max_mpa: float) -> HbInput:
     )
 
 
+def ghb_result(params: Params, sig3max_mpa: float) -> HbResult:
+    """Every GHB result of a material, from the single source of mb, s and a (spec 028)."""
+
+    return compute(ghb_input(params, sig3max_mpa), modulus_method(params), hoek_brown.ghb_constants(params))
+
+
 def hb_terms(criterion: str, params: Params, sig3max_mpa: float) -> tuple[float, float, float, float]:
     """(sigci_mpa, mb, s, a) of a Hoek-Brown criterion; classic HB is a = 0.5."""
 
     if criterion == "generalized_hoek_brown":
-        inp = ghb_input(params, sig3max_mpa)
-        mb, s, a = hoek_brown_constants(inp)
-        return inp.sigci, mb, s, a
+        k = hoek_brown.ghb_constants(params)  # spec 028: single source
+        return float(params["sigci"]) / 1000.0, k.mb, k.s, k.a
     if criterion == "hoek_brown":
         return float(params["compressive_strength"]) / 1000.0, float(params["mb"]), float(params["s"]), 0.5
     raise ValueError(f"{criterion} is not a Hoek-Brown criterion")
@@ -65,7 +71,7 @@ def rock_mass_strength_mpa(criterion: str, params: Params, sig3max_mpa: float) -
     """Global rock mass strength sigcm (MPa), for HB-family criteria only."""
 
     if criterion == "generalized_hoek_brown":
-        return compute(ghb_input(params, sig3max_mpa), modulus_method(params)).sigcm
+        return ghb_result(params, sig3max_mpa).sigcm
     if criterion == "hoek_brown":
         sigci, mb, s, a = hb_terms(criterion, params, sig3max_mpa)
         inp = HbInput(sigci=sigci, gsi=50.0, mi=10.0, disturbance=0.0, sig3max=sig3max_mpa)
@@ -94,7 +100,7 @@ def ghb_computed(criterion: str, params: Params, sig3max_mpa: float) -> dict[str
 
     if criterion != "generalized_hoek_brown":
         return {}
-    r = compute(ghb_input(params, sig3max_mpa), modulus_method(params))
+    r = ghb_result(params, sig3max_mpa)
     return {
         "mb": r.mb,
         "s": r.s,

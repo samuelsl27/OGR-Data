@@ -27,3 +27,10 @@ posterior tendría que improvisar el contenedor.
 
 - Colecciones/estados por material (spec 012).
 - Undo/redo (especificar aparte si se pide).
+
+## Cambios
+
+- **2026-11-28 (spec 028)**: cada material del proyecto puede guardar las
+  claves nuevas del GHB definido por mb, s y a (ver la nota de la spec
+  007); el formato v2 no cambia de versión y los ficheros anteriores abren
+  igual.

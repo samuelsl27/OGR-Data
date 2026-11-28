@@ -37,7 +37,7 @@ from . import material_results
 from . import samplers
 from . import simulation as sm
 from . import units
-from .hoek_brown import HbInput, ModulusMethod, compute, equivalent_mc, global_strength
+from .hoek_brown import HbInput, equivalent_mc, global_strength
 from .models import CRITERIA
 from .numbers import format_number, symbols
 from .project import SYMBOLS, Material, Project
@@ -244,10 +244,6 @@ def range_rows(material: Material, unit: str, translate: Translate | None = None
     return rows
 
 
-def _modulus_method(params: Mapping) -> ModulusMethod:
-    return material_results.modulus_method(params)
-
-
 def computed_rows(material: Material, unit: str, translate: Translate | None = None) -> Rows:
     """Derived results of a material, as the window's Computed panel.
 
@@ -262,15 +258,7 @@ def computed_rows(material: Material, unit: str, translate: Translate | None = N
     deg = lambda value: f"{format_number(value, 'angle')}°"  # noqa: E731
     try:
         if material.criterion == "generalized_hoek_brown":
-            inp = HbInput(
-                sigci=float(p["sigci"]) / 1000.0,
-                gsi=float(p["gsi"]),
-                mi=float(p["mi"]),
-                disturbance=float(p["d"]),
-                ei=float(p.get("ei", 12000000.0)) / 1000.0,
-                sig3max=sig3max,
-            )
-            r = compute(inp, _modulus_method(p))
+            r = material_results.ghb_result(p, sig3max)  # spec 028: single source
             return [
                 ("mb", f"{r.mb:.4f}"),
                 ("s", f"{r.s:.6g}"),

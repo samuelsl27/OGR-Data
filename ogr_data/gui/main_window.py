@@ -52,7 +52,6 @@ from ..core import simulation as sm
 from ..core import states as st
 from ..core import units
 from ..core.graph_options import PlotOptions
-from ..core.hoek_brown import HbInput, ModulusMethod, compute
 from ..core.models import CRITERIA, Criterion, defaults
 from . import i18n
 from . import accelerators
@@ -2306,18 +2305,6 @@ class MainWindow(QMainWindow):
                 params[field.key] = widget.value()
         return params
 
-    # ---------------------------------------------------------- spec 022: Ei and Erm method
-
-    @staticmethod
-    def _ghb_input(params: dict, sig3max_mpa: float) -> HbInput:
-        """Generalized Hoek-Brown input (MPa) from the registry parameters (kPa)."""
-
-        return mr.ghb_input(params, sig3max_mpa)
-
-    @staticmethod
-    def _modulus_method(params: dict) -> ModulusMethod:
-        return mr.modulus_method(params)
-
     # ---------------------------------------------------------- spec 009: sig3max by application
 
     def _rock_mass_strength_mpa(self, key: str, params: dict) -> float | None:
@@ -2538,8 +2525,7 @@ class MainWindow(QMainWindow):
                 self._shear.redraw(normal, shear)
 
             if key == "generalized_hoek_brown":
-                inp = self._ghb_input(params, sig3max)
-                result = compute(inp, self._modulus_method(params))
+                result = mr.ghb_result(params, sig3max)  # spec 028: single source
                 unit = self._stress_unit
                 rows = [
                     ("mb", format_number(result.mb)),

@@ -5,7 +5,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 
 ## Contratos (antes del código)
 
-- [ ] **T1** Notas de formato en las specs 007/011 (`.ogrdata`: claves
+- [x] **T1** Notas de formato en las specs 007/011 (`.ogrdata`: claves
   nuevas del GHB, ficheros viejos en «GSI») y 005 (portapapeles: el
   receptor usa las mb, s, a de `computed`) — RF-9, RF-10
   - Hecho cuando: las tres specs tienen su nota con la fecha y la cita de
@@ -13,17 +13,17 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 
 ## Núcleo (sin Qt)
 
-- [ ] **T2** Fuente única de mb, s y a, solo con el modo «GSI»: función
+- [x] **T2** Fuente única de mb, s y a, solo con el modo «GSI»: función
   del núcleo que da (mb, s, a) de pico y residual desde los parámetros;
   `material_results`, `criteria_envelopes`, `report` y `simulation` la
   llaman — RF-5, RF-7, RF-9
   - Hecho cuando: un test nuevo comprueba que los cinco caminos dan las
     mismas mb, s y a para el ejemplo de Hoek et al. (2002) § 7, y la suite
     actual pasa sin tocar ningún test (sin cambio de comportamiento).
-- [ ] **T3** Límites de mb, s y a con su motivo — RF-8
+- [x] **T3** Límites de mb, s y a con su motivo — RF-8
   - Hecho cuando: `test_limits_*` en verde: dentro y fuera de cada límite,
     con a(GSI=0) = 1/2 + (1 − e^(−20/3))/6 exacto, y un mensaje por fallo.
-- [ ] **T4** Campos nuevos en el registro (`mb`, `s`, `a`, `erm`,
+- [x] **T4** Campos nuevos en el registro (`mb`, `s`, `a`, `erm`,
   `*_residual`), «Define by» con «GSI» y «mb, s, a», `used=True`, y los
   campos activos por modo con el motivo de los inactivos — RF-1, RF-2,
   RF-3, RF-10
