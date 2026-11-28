@@ -300,3 +300,73 @@ def test_report_application_rows() -> None:
     proj.materials[0] = tunnel
     document = report.build_html(proj, report.ReportViews())
     assert "26 kN/m3" in document and "MN/m3" not in document
+
+
+# --------------------------------------------------------- window helpers
+
+
+from contextlib import contextmanager  # noqa: E402
+
+
+@contextmanager
+def _window(stress_unit: str = "kPa"):
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_data.gui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    w = MainWindow()
+    w.ask_unsaved = lambda: "discard"
+    try:
+        w._set_stress_unit(stress_unit)
+        w.show()
+        app.processEvents()
+        yield w, app
+    finally:
+        w.close()
+        w.deleteLater()
+        app.processEvents()
+
+
+def _choose(w, combo, data) -> None:
+    combo.setCurrentIndex(combo.findData(data))
+
+
+# ---------------------------------------------------------- T7: the selector
+
+
+def test_window_selector_availability() -> None:
+    from PySide6.QtCore import Qt
+
+    from ogr_data.core import application as ap
+
+    with _window() as (w, app):
+        combo = w._application_combo
+        assert [combo.itemData(i) for i in range(combo.count())] == list(ap.MODES)  # RF-1
+        assert [combo.itemText(i) for i in range(combo.count())] == ["Custom", "General", "Tunnel", "Slope"]
+        model = combo.model()
+
+        def enabled(i):
+            return bool(model.item(i).flags() & Qt.ItemFlag.ItemIsEnabled)
+
+        # the first material is Mohr-Coulomb: General, Tunnel and Slope are disabled, with the reason (RF-2)
+        assert w._criterion_combo.currentData() == "mohr_coulomb"
+        assert enabled(0) and not any(enabled(i) for i in (1, 2, 3))
+        for i in (1, 2, 3):
+            tip = combo.itemData(i, Qt.ItemDataRole.ToolTipRole)
+            assert "Hoek-Brown" in tip and "σcm" in tip and "σci" in tip
+        assert "Hoek-Brown" in combo.toolTip() and "Hoek-Brown" in combo.accessibleDescription()
+        # Hoek-Brown criteria: the four are available, no reason left (RF-3)
+        for criterion in ("generalized_hoek_brown", "hoek_brown"):
+            _choose(w, w._criterion_combo, criterion)
+            app.processEvents()
+            assert all(enabled(i) for i in range(4))
+            assert not combo.itemData(1, Qt.ItemDataRole.ToolTipRole)
+            assert "Hoek-Brown criterion" not in combo.accessibleDescription()
+            _choose(w, combo, "general")
+            assert combo.currentData() == "general"
+            _choose(w, combo, "custom")
+        # back to a criterion outside the family: disabled again
+        _choose(w, w._criterion_combo, "power_curve")
+        app.processEvents()
+        assert not enabled(1) and combo.currentData() == "custom"

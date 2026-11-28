@@ -48,6 +48,11 @@ ES = {
     "para la suite OpenGeoRock.<br/>Lenguaje de diseño: OGR-Slip2D (inspirado en QGIS).",
     # ---------------------------------------------------------- sidebar
     "Custom": "Personalizada",  # (aplicación) personalizada; same key in es_report
+    "General": "General",  # spec 031: (aplicación) general, the same word; same key in es_report
+    # spec 031 RF-2: core.application.UNAVAILABLE_REASON
+    "General, Tunnel and Slope need a Hoek-Brown criterion: they use sigci or the rock mass strength sigcm, "
+    "which this criterion does not have.": "General, Túnel y Talud necesitan un criterio de Hoek-Brown: usan sigci "
+    "o la resistencia global del macizo sigcm, que este criterio no tiene.",
     "Tunnel": "Túnel",
     "Slope": "Talud",
     "Tunnel depth": "Profundidad del túnel",

@@ -48,7 +48,7 @@ nuevos en `tests/test_spec_031.py`.
   altura junto a σ3max — RF-20
   - Hecho cuando: `test_report_application_rows` (General; Túnel con
     «26 kN/m3» y «50 m») en verde en inglés y en español.
-- [ ] **T7** Ventana, selector: cuatro opciones; con un criterio que no es
+- [x] **T7** Ventana, selector: cuatro opciones; con un criterio que no es
   Hoek-Brown, General/Túnel/Talud desactivadas con su tooltip y el motivo
   en el tooltip y la descripción accesible del desplegable — RF-1, RF-2,
   RF-3

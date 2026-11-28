@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..core import application
 from ..core import material_factory as factory
 from ..core import material_results as mr
 from ..core import criteria_envelopes as ce
@@ -167,10 +168,11 @@ class MainWindow(QMainWindow):
         self._sig3max.valueChanged.connect(self.refresh)
         self._sig3max.editingFinished.connect(self._close_history_group)
 
-        # spec 009: sigma3max by application (tunnel / slope)
+        # spec 009: sigma3max by application; spec 031: Custom, General, Tunnel, Slope (the core's order)
         self._application_combo = QComboBox()
-        for label, app_key in ((tr("Custom"), "custom"), (tr("Tunnel"), "tunnel"), (tr("Slope"), "slope")):
-            self._application_combo.addItem(label, app_key)
+        app_labels = {"custom": tr("Custom"), "general": tr("General"), "tunnel": tr("Tunnel"), "slope": tr("Slope")}
+        for app_key in application.MODES:
+            self._application_combo.addItem(app_labels[app_key], app_key)
         self._application_combo.currentIndexChanged.connect(self._update_application)
         self._unit_weight = NumberSpinBox()
         self._unit_weight.setRange(0.0001, 1.0)
@@ -2395,6 +2397,9 @@ class MainWindow(QMainWindow):
             (self._app_depth, "tunnel_depth", tr("Tunnel depth"), "m"),
         ):
             widget.setToolTip(parameter_tooltip(criterion, key, label, field_unit))
+        # spec 031: the selector adds why some modes are disabled to this help
+        self._application_combo.setProperty("base_tooltip", self._application_combo.toolTip())
+        self._update_application_availability(criterion)
 
     def _apply_tab_order(self) -> None:
         """Tab goes down the sidebar as it reads (spec 025f RF-4).
@@ -2521,15 +2526,37 @@ class MainWindow(QMainWindow):
             self._unit_weight.value(), self._app_depth.value(), self._sig3max_mpa(),
         )
 
+    def _update_application_availability(self, criterion: str) -> None:
+        """Modes the criterion cannot use stay listed, disabled, saying why (spec 031 RF-2, RF-3)."""
+
+        combo = self._application_combo
+        model = combo.model()
+        reasons = []
+        for index in range(combo.count()):
+            reason = application.unavailable_reason(combo.itemData(index), criterion)
+            item = model.item(index)
+            item.setEnabled(reason is None)
+            text = symbols(tr(reason)) if reason else None  # i18n: registry (core.application reason); sigci -> σci
+            combo.setItemData(index, text, Qt.ItemDataRole.ToolTipRole)
+            if text:
+                reasons.append(text)
+        # the reason also on the selector itself: a disabled item's tooltip may never show (keyboard, some styles)
+        reason = reasons[0] if reasons else ""
+        base = combo.property("base_tooltip") or ""
+        combo.setToolTip(f"{base}<p>{reason}</p>" if reason and base else (reason or base))
+        combo.setAccessibleDescription(reason)
+
     def _update_application(self) -> None:
         key = self._criterion_combo.currentData()
+        self._update_application_availability(key)
         mode = self._application_combo.currentData()
-        if mode != "custom" and key not in ("generalized_hoek_brown", "hoek_brown"):
-            # sig3max by application needs sigcm (HB family only, as ORMAS)
+        new_mode, changed = application.mode_after_criterion_change(mode, key)
+        if changed:
+            # spec 031 RF-12 (the core's rule): Custom, keeping the last sigma3max
             self._application_combo.blockSignals(True)
-            self._application_combo.setCurrentIndex(0)
+            self._application_combo.setCurrentIndex(self._application_combo.findData(new_mode))
             self._application_combo.blockSignals(False)
-            mode = "custom"
+            mode = new_mode
         custom = mode == "custom"
         self._sig3max.setEnabled(custom)
         self._sig3max_label.setVisible(custom)
