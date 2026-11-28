@@ -58,6 +58,11 @@ default unit of pictures and reports.
   sigcm, equivalent c and phi over the range, Erm (method of the
   'modulus_method' parameter); classic HB sigcm and equivalent MC; Power
   Curve and Barton-Bandis the best-fit MC. Also the sampled envelope.
+* Generalized Hoek-Brown 'define_by': 'GSI' computes mb, s, a from gsi, mi
+  and d; 'mb, s, a' takes them as typed (mb > 0, 0 <= s <= 1,
+  0.5 <= a <= 0.6665) with Erm in 'erm' (0 = none). The first switch fills
+  mb, s, a with the GSI values; material_get lists the parameters the mode
+  does not use. material_equivalent_gsi deduces gsi, mi and d back.
 
 ## Test data
 * failure_state_set: peak test results. triaxial points are [sigma3,

@@ -390,3 +390,74 @@ def test_same_numbers_everywhere() -> None:
             assert math.isclose(t_a, t_b, rel_tol=1e-9), (mode, t_a, t_b)
     labels = {label for label, _ in report.parameter_rows(Material("x", "generalized_hoek_brown", by_gsi), "MPa")}
     assert {"GSI", "mi", "D"} <= labels and not {"mb", "s", "a"} & labels, labels
+
+
+# ------------------------------------------------------------------ T8
+
+
+def _api_material():
+    import tempfile
+    from pathlib import Path
+
+    from ogr_data.api import Workspace, call
+
+    ws = Workspace(database_path=Path(tempfile.gettempdir()) / "ogr_data_test_no_db.json")
+    pid = call(ws, "project_new", title="028")["project_id"]
+    call(ws, "material_set", project_id=pid, criterion="generalized_hoek_brown", parameters=dict(EXAMPLE))
+    return ws, pid, call
+
+
+def test_api_mode_change_limits_and_unused_fields() -> None:
+    """RF-4 (first time), RF-8, RF-2/RF-3 through the API."""
+
+    from ogr_data.api import InvalidArgument
+
+    ws, pid, call = _api_material()
+    before = call(ws, "material_compute", project_id=pid)["computed"]
+    detail = call(ws, "material_set", project_id=pid, parameters={"define_by": "mb, s, a"})
+    pk = _published(45.0, 10.0, 0.0)
+    assert all(math.isclose(detail["parameters"][k], v, rel_tol=1e-12) for k, v in zip(("mb", "s", "a"), pk))
+    assert set(detail["unused_parameters"]) >= {"gsi", "mi", "d"} and "mb" not in detail["unused_parameters"]
+    after = call(ws, "material_compute", project_id=pid)["computed"]
+    assert all(math.isclose(before[k], after[k], rel_tol=1e-9) for k in ("mb", "s", "a", "c_kpa", "phi_deg"))
+    # out of range: refused with the reason, nothing changed
+    try:
+        call(ws, "material_set", project_id=pid, parameters={"a": 0.7})
+    except InvalidArgument as exc:
+        assert hoek_brown.LIMIT_REASONS["a"] in str(exc)
+    else:
+        raise AssertionError("a = 0.7 accepted")
+    assert math.isclose(call(ws, "material_get", project_id=pid)["parameters"]["a"], pk[2])
+    # back to GSI keeps the typed values (RF-11), and again to mb, s, a brings them back
+    call(ws, "material_set", project_id=pid, parameters={"a": 0.6})
+    call(ws, "material_set", project_id=pid, parameters={"define_by": "GSI"})
+    assert call(ws, "material_get", project_id=pid)["parameters"]["a"] == 0.6
+    assert call(ws, "material_set", project_id=pid, parameters={"define_by": "mb, s, a"})["parameters"]["a"] == 0.6
+
+
+def test_api_equivalent_gsi() -> None:
+    """RF-6b, RF-6c through the API (and its MCP tool, registered with every operation)."""
+
+    from ogr_data.api import InvalidArgument
+    from ogr_data.api import OPERATIONS
+
+    assert "material_equivalent_gsi" in OPERATIONS
+    ws, pid, call = _api_material()
+    pk = _published(60.0, 15.0, 0.7)
+    call(ws, "material_set", project_id=pid, parameters={"define_by": "mb, s, a", "mb": pk[0], "s": pk[1], "a": pk[2]})
+    before = call(ws, "material_compute", project_id=pid)["computed"]
+    out = call(ws, "material_equivalent_gsi", project_id=pid)
+    assert out["parameters"]["define_by"] == "GSI"
+    assert all(math.isclose(out["deduced"][k], v, rel_tol=1e-9) for k, v in (("gsi", 60.0), ("mi", 15.0), ("d", 0.7)))
+    after = call(ws, "material_compute", project_id=pid)["computed"]
+    assert all(math.isclose(before[k], after[k], rel_tol=1e-9) for k in ("mb", "s", "a", "c_kpa", "phi_deg"))
+    assert "erm_kpa" in after and "erm_kpa" not in before
+    # refused: s = 0
+    call(ws, "material_set", project_id=pid, parameters={"define_by": "mb, s, a", "s": 0.0})
+    try:
+        call(ws, "material_equivalent_gsi", project_id=pid)
+    except InvalidArgument as exc:
+        assert hoek_brown.EQUIVALENT_REASONS["s_zero"] in str(exc)
+    else:
+        raise AssertionError("s = 0 deduced")
+    assert call(ws, "material_get", project_id=pid)["parameters"]["define_by"] == "mb, s, a"

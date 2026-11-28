@@ -105,6 +105,40 @@ def is_direct(params: Mapping) -> bool:
     return params.get("define_by", DEFINE_BY[0]) == DEFINE_BY[1]
 
 
+def ghb_mode_change(params: Mapping, mode: str) -> dict:
+    """Parameters to write when "Define by" becomes ``mode`` (spec 028 RF-4, RF-11).
+
+    To "mb, s, a" the first time (no value typed yet: mb = 0, not valid):
+    mb, s, a and the residual ones take the values GSI, mi and D give now,
+    so the envelope does not move. Otherwise only the mode changes: the
+    values typed before stay and come back.
+    """
+
+    if mode not in DEFINE_BY:
+        raise ValueError(f"Define by is one of {DEFINE_BY}")
+    out: dict = {"define_by": mode}
+    if mode == DEFINE_BY[1] and not is_direct(params) and float(params.get("mb", 0.0)) <= 0.0:
+        peak, res = ghb_constants(params), ghb_constants(params, residual=True)
+        out.update({"mb": peak.mb, "s": peak.s, "a": peak.a,
+                    "mb_residual": res.mb, "s_residual": res.s, "a_residual": res.a})
+    return out
+
+
+def ghb_problems(params: Mapping) -> dict[str, str]:
+    """Typed constants out of range, by field key, with the reason (spec 028 RF-8).
+
+    Empty in "GSI" mode. Residual ones only while they are not set to peak.
+    """
+
+    if not is_direct(params):
+        return {}
+    out = constants_problems(float(params["mb"]), float(params["s"]), float(params["a"]))
+    if not bool(params.get("set_residual_to_peak", True)):
+        res = constants_problems(float(params["mb_residual"]), float(params["s_residual"]), float(params["a_residual"]))
+        out.update({f"{key}_residual": reason for key, reason in res.items()})
+    return out
+
+
 def ghb_inactive_fields(params: Mapping) -> dict[str, str]:
     """Fields of a GHB material its "Define by" mode does not use, with the reason (spec 028)."""
 

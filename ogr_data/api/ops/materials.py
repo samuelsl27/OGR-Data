@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ...core import clipboard
+from ...core import hoek_brown
 from ...core import criteria_envelopes as ce
 from ...core import material_factory as factory
 from ...core import material_results as mr
@@ -12,8 +13,8 @@ from ...core.models import defaults
 from ...core.project import APPLICATION_MODES, SYMBOLS, TEMPLATES, Material
 from ..errors import Conflict, InvalidArgument, NotFound, choice
 from . import operation
-from ._common import (MPA_TO_KPA, get_material, kpa_dict, material_detail, number, project_summary,
-                      sample, validate_parameters)
+from ._common import (MPA_TO_KPA, edited_parameters, get_material, kpa_dict, material_detail, number,
+                      project_summary, sample, validate_parameters)
 from ._common import criterion as get_criterion
 
 
@@ -37,13 +38,13 @@ def material_add(ws, project_id: str | None = None, template: str = "material", 
     choice("template", template, TEMPLATES)
     if criterion is not None:
         get_criterion(criterion)
-    params = validate_parameters(criterion or TEMPLATES[template][1], parameters)
+    key = criterion or TEMPLATES[template][1]
+    params = validate_parameters(key, parameters)
+    new_params = edited_parameters(key, defaults(key), params)  # spec 028: checked before adding
     index = p.add(template)
     m = p.materials[index]
-    if criterion is not None and criterion != m.criterion:
-        m.criterion = criterion
-        m.parameters = defaults(criterion)
-    m.parameters.update(params)
+    m.criterion = key
+    m.parameters = new_params
     if name:
         p.rename(index, str(name))
     p.selected = index
@@ -71,6 +72,8 @@ def material_set(ws, project_id: str | None = None, material: str | None = None,
     index, m = get_material(p, material)
     new_criterion = m.criterion if criterion is None else get_criterion(criterion).key
     params = validate_parameters(new_criterion, parameters)
+    base = defaults(new_criterion) if new_criterion != m.criterion else m.parameters
+    new_params = edited_parameters(new_criterion, base, params)  # spec 028 RF-4, RF-8, RF-11
     mode = m.application.mode if application_mode is None else choice("application_mode", application_mode, APPLICATION_MODES)
     notes = []
     if mode != "custom" and new_criterion not in mr.HB_FAMILY:
@@ -89,10 +92,8 @@ def material_set(ws, project_id: str | None = None, material: str | None = None,
     if symbol is not None:
         choice("symbol", symbol, SYMBOLS)
     # all checked: apply
-    if new_criterion != m.criterion:
-        m.criterion = new_criterion
-        m.parameters = defaults(new_criterion)
-    m.parameters.update(params)
+    m.criterion = new_criterion
+    m.parameters = new_params
     if name is not None:
         p.rename(index, str(name))
     if sig3max_kpa is not None:
@@ -117,6 +118,26 @@ def material_set(ws, project_id: str | None = None, material: str | None = None,
     out = material_detail(p, index)
     if notes:
         out["notes"] = notes
+    return out
+
+
+@operation("material_equivalent_gsi", toolset="material", mutates=True)
+def material_equivalent_gsi(ws, project_id: str | None = None, material: str | None = None) -> dict:
+    """Generalized Hoek-Brown by mb, s, a: deduce the GSI, mi and D that give them and switch to GSI (spec 028)."""
+
+    p = ws.get(project_id).project
+    index, m = get_material(p, material)
+    if m.criterion != "generalized_hoek_brown" or not hoek_brown.is_direct(m.parameters):
+        raise Conflict("Only a Generalized Hoek-Brown material defined by mb, s, a has an equivalent GSI.",
+                       hint="Set parameters={'define_by': 'mb, s, a'} first.")
+    try:
+        values = hoek_brown.ghb_equivalent_gsi(m.parameters)
+    except ValueError as exc:
+        raise InvalidArgument(str(exc), hint="Nothing was changed.") from None
+    m.parameters.update(values)
+    m.parameters["define_by"] = hoek_brown.DEFINE_BY[0]
+    out = material_detail(p, index)
+    out["deduced"] = values
     return out
 
 

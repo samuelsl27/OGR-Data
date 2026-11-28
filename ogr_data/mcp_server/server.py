@@ -188,6 +188,12 @@ def build_server(ws) -> MCPServer:
                    unit_weight_kn_m3=unit_weight_kn_m3, depth_m=depth_m, stiffness=stiffness, color=color,
                    symbol=symbol, visible=visible)
 
+    @tool("material_equivalent_gsi", _EDIT)
+    def material_equivalent_gsi(project_id: ProjectId = None, material: MaterialRef = None) -> dict[str, Any]:
+        """Generalized Hoek-Brown defined by mb, s, a: deduce the GSI, mi and D that give exactly those
+        constants (Hoek et al. 2002, eqs. 3-5 solved backwards), write them and switch Define by to GSI."""
+        return run("material_equivalent_gsi", project_id=project_id, material=material)
+
     @tool("material_delete", _DESTRUCTIVE)
     def material_delete(project_id: ProjectId = None, material: MaterialRef = None) -> dict[str, Any]:
         """Delete a material (a project keeps at least one)."""

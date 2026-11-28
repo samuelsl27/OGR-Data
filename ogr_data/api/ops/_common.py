@@ -13,7 +13,8 @@ from typing import Any
 
 import numpy as np
 
-from ...core.models import CRITERIA, Criterion
+from ...core import hoek_brown
+from ...core.models import CRITERIA, Criterion, inactive_fields
 from ...core.project import Material, Project
 from ..errors import InvalidArgument, choice, unknown
 from ..workspace import get_material, material_index  # noqa: F401 (re-exported for the operations)
@@ -108,6 +109,32 @@ def material_summary(project: Project, index: int) -> dict:
     return {"index": index, "name": m.name, "criterion": m.criterion, "selected": index == project.selected}
 
 
+def edited_parameters(key: str, base: dict, params: dict) -> dict:
+    """``base`` with ``params`` applied, as the window applies them (spec 028).
+
+    A change of "Define by" of the Generalized Hoek-Brown follows the core
+    rule (RF-4 the first time, RF-11 after); typed mb, s and a out of range
+    are refused with their reason (RF-8). Nothing is changed on error.
+    """
+
+    out = dict(base)
+    if key == "generalized_hoek_brown":
+        mode = params.get("define_by")
+        if mode is not None and mode != out.get("define_by"):
+            try:
+                out.update(hoek_brown.ghb_mode_change(out, mode))
+            except ValueError as exc:
+                raise InvalidArgument(f"cannot switch Define by: {exc}") from None
+    out.update(params)
+    if key == "generalized_hoek_brown":
+        problems = hoek_brown.ghb_problems(out)
+        if problems:
+            raise InvalidArgument(" ".join(f"{k}: {reason}" for k, reason in problems.items()),
+                                  hint="Limits of Hoek et al. (2002): mb > 0, 0 <= s <= 1, 0.5 <= a <= 0.6665.",
+                                  details={"fields": sorted(problems)})
+    return out
+
+
 def material_detail(project: Project, index: int) -> dict:
     m: Material = project.materials[index]
     crit = CRITERIA[m.criterion]
@@ -120,6 +147,8 @@ def material_detail(project: Project, index: int) -> dict:
         "envelope": crit.envelope,
         "parameters": {k: v for k, v in m.parameters.items()},
         "parameter_units": {f.key: f.unit for f in crit.fields if f.unit},
+        # spec 028: fields the material's mode does not use, with the reason
+        "unused_parameters": inactive_fields(m.criterion, m.parameters),
         "sig3max_kpa": m.sig3max_mpa * MPA_TO_KPA,
         "application": {
             "mode": m.application.mode,

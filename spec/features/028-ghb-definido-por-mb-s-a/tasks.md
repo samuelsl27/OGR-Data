@@ -48,7 +48,7 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
 
 ## API y MCP
 
-- [ ] **T8** API: `material_set`/`material_add` validan los límites;
+- [x] **T8** API: `material_set`/`material_add` validan los límites;
   `material_get` dice el modo y los campos activos; operación
   `material_equivalent_gsi` y su herramienta MCP — RF-6b, RF-8, RF-9
   - Hecho cuando: los tests de la API en verde (límite incumplido →
