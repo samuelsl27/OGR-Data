@@ -72,4 +72,7 @@ ES = {
     "Rename, reorder or remove the views added to the report.": "Renombra, reordena o quita las vistas añadidas al informe.",
     "List of the keyboard shortcuts.": "Lista de los atajos de teclado.",
     "Version and licence of OGR Data.": "Versión y licencia de OGR Data.",
+    "Generalized Hoek-Brown by mb, s, a: write the GSI, mi and D that give them and switch to GSI.": (
+        "Hoek-Brown generalizado por mb, s, a: escribe el GSI, mi y D que los dan y pasa a GSI."
+    ),
 }

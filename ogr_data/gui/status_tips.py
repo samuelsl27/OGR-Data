@@ -50,6 +50,7 @@ TIPS = {
     _t("Material Database…"): _t("Search the database of measured rock and soil properties and use a record."),
     _t("Soil classifier (USCS)…"): _t("Classify a soil from its grading and Atterberg limits and create its material."),
     _t("Fit lab data…"): _t("Fit the selected criterion to triaxial or direct shear test data."),
+    _t("Deduce Equivalent GSI"): _t("Generalized Hoek-Brown by mb, s, a: write the GSI, mi and D that give them and switch to GSI."),
     _t("Define Failure States…"): _t("Test points at failure of the selected material."),
     _t("Define Stress Paths…"): _t("Laboratory stress paths of the selected material."),
     _t("Define Test Simulations…"): _t("Laboratory tests to simulate with the selected material's model."),

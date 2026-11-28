@@ -611,3 +611,66 @@ def test_window_typed_values_move_the_numbers_only_in_their_mode() -> None:
         w._typed.update({"mb": 3.0, "s": 0.02, "a": 0.6, "erm": 6000000.0})  # as if typed earlier
         w.refresh()
         assert results() == base
+
+
+def test_window_deduce_equivalent_gsi() -> None:
+    """RF-6b, RF-6c: the button and its menu entry; envelope unchanged; Ctrl+Z; refusal said beside it."""
+
+    from ogr_data.gui.i18n import tr
+
+    for language in ("en", "es"):
+        with _ghb_window(language) as (app, w):
+            menu_texts = [a.text().replace("&", "") for m in w.menuBar().actions() if m.menu() for a in m.menu().actions()]
+            assert tr("Deduce Equivalent GSI") in menu_texts
+            assert not w._deduce_button.isEnabled() and not w._deduce_act.isEnabled()  # GSI mode
+            _set_mode(w, "mb, s, a")
+            pk = _published(60.0, 15.0, 0.7)
+            w.set_form_values(dict(zip(("mb", "s", "a"), pk)))
+            w._close_history_group()
+            app.processEvents()
+            before = w._curves["principal"][1].copy()
+            assert w._deduce_button.isEnabled() and w._deduce_act.isEnabled()
+            w._deduce_button.click()
+            app.processEvents()
+            params = w._params()
+            assert params["define_by"] == "GSI"
+            for key, value in (("gsi", 60.0), ("mi", 15.0), ("d", 0.7)):
+                assert math.isclose(params[key], value, rel_tol=1e-6), (key, params[key])
+            assert np.allclose(w._curves["principal"][1], before, rtol=1e-6)
+            assert w.statusBar().currentMessage()
+            w.undo()
+            app.processEvents()
+            assert w._params()["define_by"] == "mb, s, a"
+            # refused: s = 0, nothing changes and the reason is beside the button
+            w.set_form_values({"s": 0.0})
+            w._close_history_group()
+            app.processEvents()
+            w._deduce_act.trigger()
+            app.processEvents()
+            assert w._params()["define_by"] == "mb, s, a"
+            assert w._deduce_note.isVisible() and w._deduce_note.text() == tr(hoek_brown.EQUIVALENT_REASONS["s_zero"])
+
+
+def test_window_limits_beside_the_field() -> None:
+    """RF-8: the reason under the field once edited; nothing computed until it is fixed."""
+
+    from ogr_data.gui.i18n import tr
+
+    for language in ("en", "es"):
+        with _ghb_window(language) as (app, w):
+            _set_mode(w, "mb, s, a")
+            assert not any(note.isVisible() for note in w._field_notes.values())
+            w.set_form_values({"a": 0.7})
+            app.processEvents()
+            note = w._field_notes["a"]
+            assert note.isVisible() and note.text() == tr(hoek_brown.LIMIT_REASONS["a"]), note.text()
+            assert w._curves["principal"] is None and not w._results.rows()
+            w.set_form_values({"a": 0.55})
+            app.processEvents()
+            assert not note.isVisible() and w._curves["principal"] is not None
+            # residual values, once they are not set to peak
+            w._widgets["set_residual_to_peak"].setChecked(False)
+            w.set_form_values({"s_residual": 2.0})
+            app.processEvents()
+            assert w._field_notes["s_residual"].isVisible()
+            assert w._field_notes["s_residual"].text() == tr(hoek_brown.LIMIT_REASONS["s"])

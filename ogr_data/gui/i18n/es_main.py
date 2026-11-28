@@ -263,6 +263,18 @@ ES = {
     # spec 028: Generalized Hoek-Brown defined by mb, s and a
     "Define by not changed: {0}": "«Definir por» no ha cambiado: {0}",
     "not given": "sin dar",
+    "Not computed: correct the values marked in the parameters.":
+        "Sin calcular: corrija los valores señalados en los parámetros.",
+    "Deduce Equivalent GSI": "Deducir GSI equivalente",
+    "Write the GSI, mi and D that give exactly these mb, s and a (Hoek et al. 2002, eqs. 3-5 "
+    "solved backwards) and switch to GSI, so the Erm methods can be used. Near a = 0.5 the "
+    "GSI is very sensitive to a.": (
+        "Escribe el GSI, mi y D que dan exactamente estos mb, s y a (Hoek et al. 2002, ecs. 3-5 "
+        "despejadas) y pasa a GSI, para poder usar los métodos de Erm. Cerca de a = 0,5 el GSI es "
+        "muy sensible a a."
+    ),
+    "Equivalent GSI = {0}, mi = {1}, D = {2}; Define by is now GSI (Ctrl+Z undoes it).":
+        "GSI equivalente = {0}, mi = {1}, D = {2}; «Definir por» es ahora GSI (Ctrl+Z lo deshace).",
     "No Erm: with Define by mb, s, a type the rock mass modulus Erm in the parameters.":
         "Sin Erm: con «Definir por» mb, s, a escriba el módulo del macizo rocoso Erm en los parámetros.",
 }

@@ -459,6 +459,10 @@ class MainWindow(QMainWindow):
         materials_menu.addAction(tr("Material Database…"), self._open_database)  # spec 010 (reference program: open the reference database)
         materials_menu.addAction(tr("Soil classifier (USCS)…"), self._open_classifier)
         materials_menu.addAction(tr("Fit lab data…"), self._open_fit_dialog)
+        materials_menu.addSeparator()
+        # spec 028 RF-6b: also beside "Define by" (rule 3: every action in a menu)
+        self._deduce_act = materials_menu.addAction(tr("Deduce Equivalent GSI"), self.deduce_equivalent_gsi)
+        self._deduce_act.setEnabled(False)
 
         # specs 012, 013, 014: five former one-entry menus, in the order of use
         tests_menu = bar.addMenu(tr("Tests"))
@@ -2147,6 +2151,7 @@ class MainWindow(QMainWindow):
             self._form_layout.removeRow(0)
         self._widgets = {}
         self._editors, self._field_labels, self._base_tips = {}, {}, {}
+        self._field_notes: dict[str, QLabel] = {}  # spec 028 RF-8: why a typed value is refused
         self._typed = {k: v for k, v in defaults(self._criterion_combo.currentData()).items() if k in TYPED_KEYS}
         self._mode = hoek_brown.DEFINE_BY[0]
         self._pick_buttons: dict[str, QPushButton] = {}
@@ -2203,6 +2208,19 @@ class MainWindow(QMainWindow):
                 pick_button.clicked.connect(lambda _=False, f=field, w=widget: self._pick(f, w))
                 row.addWidget(pick_button)
                 self._pick_buttons[field.key] = pick_button
+            if field.key == "define_by":  # spec 028 RF-6b: the deduction sits beside the mode
+                editor = QWidget()
+                row = QHBoxLayout(editor)
+                row.setContentsMargins(0, 0, 0, 0)
+                row.addWidget(widget, stretch=1)
+                self._deduce_button = QPushButton(tr("Deduce Equivalent GSI"))
+                self._deduce_button.setToolTip(tr(
+                    "Write the GSI, mi and D that give exactly these mb, s and a (Hoek et al. 2002, eqs. 3-5 "
+                    "solved backwards) and switch to GSI, so the Erm methods can be used. Near a = 0.5 the "
+                    "GSI is very sensitive to a."
+                ))
+                self._deduce_button.clicked.connect(self.deduce_equivalent_gsi)
+                row.addWidget(self._deduce_button)
             label = QLabel(tr(field.label))  # i18n: registry
             label.setBuddy(widget)  # spec 025f RF-3: the input, not the row holding it
             # spec 025f RF-1: definition, unit, typical range and source
@@ -2217,6 +2235,18 @@ class MainWindow(QMainWindow):
             widget.setToolTip(tip)
             self._form_layout.addRow(label, editor)
             self._editors[field.key], self._field_labels[field.key], self._base_tips[field.key] = editor, label, tip
+            if field.key in TYPED_KEYS and field.key != "erm":  # RF-8: the limit broken, under its field
+                note = QLabel()
+                note.setWordWrap(True)
+                note.setStyleSheet("font-style: italic;")
+                note.setVisible(False)
+                self._form_layout.addRow(note)
+                self._field_notes[field.key] = note
+            if field.key == "define_by":  # why a deduction was refused (RF-6c), right below it
+                self._deduce_note = QLabel()
+                self._deduce_note.setWordWrap(True)
+                self._deduce_note.setVisible(False)
+                self._form_layout.addRow(self._deduce_note)
         self._update_mode_fields(self._params())
         self._apply_range_tooltips()
         self._apply_tab_order()
@@ -2268,6 +2298,54 @@ class MainWindow(QMainWindow):
                 tip = f"{tip[:-5]}<br><i>{reason}</i></qt>" if tip.endswith("</qt>") else reason
             self._widgets[field.key].setToolTip(tip)
             self._field_labels[field.key].setToolTip(tip)
+        direct = key == "generalized_hoek_brown" and hoek_brown.is_direct(params)
+        if hasattr(self, "_deduce_act"):
+            self._deduce_act.setEnabled(direct)
+        if "define_by" in self._widgets:
+            self._deduce_button.setEnabled(direct)
+            if not direct:
+                self._deduce_note.setVisible(False)
+
+    def deduce_equivalent_gsi(self) -> None:
+        """Write the GSI, mi and D that give the typed mb, s, a and switch to GSI (spec 028 RF-6b, RF-6c)."""
+
+        if "define_by" not in self._widgets:
+            return
+        params = self._params()
+        try:
+            values = hoek_brown.ghb_equivalent_gsi(params)
+        except ValueError as exc:
+            known = list(hoek_brown.LIMIT_REASONS.values()) + list(hoek_brown.EQUIVALENT_REASONS.values())
+            reasons = [tr(text) for text in known if text in str(exc)]  # i18n: registry (core reasons)
+            self._deduce_note.setText(" ".join(reasons) or str(exc))
+            self._deduce_note.setVisible(True)
+            return
+        self._deduce_note.setVisible(False)
+        self.set_form_values(values, signals=False)
+        combo = self._widgets["define_by"]
+        combo.setCurrentIndex(combo.findData(hoek_brown.DEFINE_BY[0]))  # -> _define_by_changed: one undo step
+        self.statusBar().showMessage(
+            tr("Equivalent GSI = {0}, mi = {1}, D = {2}; Define by is now GSI (Ctrl+Z undoes it).").format(
+                *(i18n.localize(format_number(values[k])) for k in ("gsi", "mi", "d"))
+            ),
+            10000,
+        )
+
+    def _show_limit_notes(self, params: dict) -> bool:
+        """Typed mb, s, a out of range: the reason under each field, and nothing computed (spec 028 RF-8)."""
+
+        problems = hoek_brown.ghb_problems(params)
+        for key, note in self._field_notes.items():
+            reason = problems.get(key)
+            note.setText(tr(reason) if reason else "")  # i18n: registry (core.hoek_brown.LIMIT_REASONS)
+            note.setVisible(reason is not None)
+        if not problems:
+            return True
+        self._principal.redraw([], [])
+        self._shear.redraw([], [])
+        self._update_erm_button(False)
+        self._results.set_message(self._results_heading(), tr("Not computed: correct the values marked in the parameters."))
+        return False
 
     def _update_erm_button(self, has_erm: bool) -> None:
         """The stiffness "Erm" button works only when there is an Erm (spec 028 RF-6)."""
@@ -2329,6 +2407,8 @@ class MainWindow(QMainWindow):
             chain.append(widget)
             if key in self._pick_buttons:
                 chain.append(self._pick_buttons[key])
+            if key == "define_by":
+                chain.append(self._deduce_button)
         chain += self._stiffness_box.tab_chain()
         for first, second in zip(chain, chain[1:]):
             QWidget.setTabOrder(first, second)
@@ -2622,6 +2702,9 @@ class MainWindow(QMainWindow):
             self._principal.redraw([], [])
             self._shear.redraw([], [])
             self._results.set_message(self._results_heading(), tr("envelope not available for this criterion yet"))
+            return
+
+        if key == "generalized_hoek_brown" and not self._show_limit_notes(params):
             return
 
         if crit.envelope == "principal":

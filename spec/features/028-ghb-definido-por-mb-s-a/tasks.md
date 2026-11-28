@@ -72,13 +72,13 @@ En orden de dependencia. Cada tarea ≤ 30 min, tests primero, y se marca
   Erm — RF-6
   - Hecho cuando: test offscreen en verde, más el de la regla 7 (mb, s, a
     y Erm mueven el número en «mb, s, a» y no en «GSI»).
-- [ ] **T12** Botón «Deducir GSI equivalente» junto a «Define by» y en el
+- [x] **T12** Botón «Deducir GSI equivalente» junto a «Define by» y en el
   menú Materiales; mensaje junto al botón si no se puede; un paso de
   deshacer — RF-6b, RF-6c
   - Hecho cuando: test offscreen en verde (deduce, pasa a «GSI», la
     envolvente no cambia, Ctrl+Z lo deshace; caso rechazado con mensaje), y
     el test de la regla 3 (acción en un menú) sigue en verde.
-- [ ] **T13** Límites en la ventana: mensaje junto al campo tras editarlo,
+- [x] **T13** Límites en la ventana: mensaje junto al campo tras editarlo,
   sin envolvente ni resultados — RF-8
   - Hecho cuando: test offscreen en verde en EN y ES.
 
