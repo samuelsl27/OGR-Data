@@ -60,7 +60,7 @@ from . import i18n
 from . import accelerators
 from .i18n import tr
 from .forms import SidebarScroll, responsive_form
-from .number_spin import NumberSpinBox
+from .number_spin import PanelSpinBox  # spec 033: the sidebar's fields, without arrows
 from .plots import EnvelopeCanvas, PathCanvas
 from .parameter_tooltip import parameter_tooltip
 from .results_panel import PanelGroup, ResultsPanel
@@ -163,7 +163,7 @@ class MainWindow(QMainWindow):
         self._criterion_combo.currentIndexChanged.connect(self._update_application)
         self._criterion_combo.currentIndexChanged.connect(self.refresh)
 
-        self._sig3max = NumberSpinBox()
+        self._sig3max = PanelSpinBox()
         self._sig3max.setRange(0.00001, 1000000000.0)
         self._sig3max.setDecimals(4)
         self._sig3max.setValue(7.5 * self._scale())
@@ -179,14 +179,14 @@ class MainWindow(QMainWindow):
             self._application_combo.addItem(app_labels[app_key], app_key)
         self._application_combo.currentIndexChanged.connect(self._update_application)
         # spec 031 RF-8, RF-15: shown in kN/m3 (26 = ORMAS' 0.026 MN/m3); the project keeps MN/m3
-        self._unit_weight = NumberSpinBox()
+        self._unit_weight = PanelSpinBox()
         self._unit_weight.setRange(0.0, 1000.0)  # spec 031 RF-16: 0 is typed and explained, not swallowed
         self._unit_weight.setValue(projects.DEFAULT_UNIT_WEIGHT * KN_PER_MN)
         self._unit_weight.setSingleStep(1.0)
         self._unit_weight.setSuffix(" kN/m3")
         self._unit_weight.valueChanged.connect(self.refresh)
         self._unit_weight.editingFinished.connect(self._close_history_group)
-        self._app_depth = NumberSpinBox()
+        self._app_depth = PanelSpinBox()
         self._app_depth.setRange(0.0, 10000.0)
         self._app_depth.setValue(50.0)
         self._app_depth.setSuffix(" m")
@@ -2281,7 +2281,7 @@ class MainWindow(QMainWindow):
                 )
                 widget.changed.connect(self.refresh)
             else:
-                widget = NumberSpinBox()
+                widget = PanelSpinBox()
                 widget.setDecimals(6)
                 widget.setRange(-1e9, 1e12)
                 if field.unit == "kPa":

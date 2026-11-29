@@ -54,7 +54,7 @@ cabecera SPDX.
     ancho (medido con Fusion y `windows11`). Los botones siguen ahí pero
     la regla `compact` del tema les da 0 px de ancho, sin dibujo y sin
     hueco; el efecto es el que pide RF-8.
-- [ ] **T6** Ventana, campos sin flechas: rango, parámetros y rigidez con
+- [x] **T6** Ventana, campos sin flechas: rango, parámetros y rigidez con
   `PanelSpinBox`; `test_spec_029.test_arrows_are_drawn_by_the_theme` pasa
   a mirar un campo de un diálogo (se dice la línea y el motivo: la 033
   cambia el alcance de la 029 RF-2) — RF-8, RF-9, RF-11

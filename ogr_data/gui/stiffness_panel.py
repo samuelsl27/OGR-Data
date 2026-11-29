@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox,
 from ..core import simulation as sm
 from .i18n import tr
 from .forms import responsive_form
-from .number_spin import NumberSpinBox
+from .number_spin import PanelSpinBox  # spec 033: the sidebar's fields, without arrows
 
 
 def _t(text: str) -> str:
@@ -68,7 +68,7 @@ class StiffnessPanel(QGroupBox):
         self.elastic_parameter.currentIndexChanged.connect(self.changed)
         self.form.addRow(tr("Elastic Parameter"), self.elastic_parameter)
         for key, (label, stress, lo, hi, decimals) in _FIELDS.items():
-            spin = NumberSpinBox()
+            spin = PanelSpinBox()
             spin.setRange(lo, hi)
             spin.setDecimals(decimals)
             spin.setSingleStep(0.01 if not stress else 100.0)

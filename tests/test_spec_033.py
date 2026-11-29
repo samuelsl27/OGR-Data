@@ -278,7 +278,14 @@ def test_panel_spin_keys_step() -> None:
         app.processEvents()
 
 
-def _wheel(widget, steps: int = -1) -> None:
+def _wheel(widget, steps: int = -1):
+    """Send a wheel turn to ``widget``; the event comes back to say whether it was taken.
+
+    A wheel event sent by code is not passed on to the parents when ignored
+    (Qt propagates only the ones that come from the system): a test sees
+    the field ignore it and the scroll area take it, separately.
+    """
+
     from PySide6.QtCore import QPoint, QPointF, Qt
     from PySide6.QtGui import QWheelEvent
 
@@ -287,6 +294,7 @@ def _wheel(widget, steps: int = -1) -> None:
                         QPoint(0, 120 * steps), Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
                         Qt.ScrollPhase.NoScrollPhase, False)
     _app().sendEvent(widget, event)
+    return event
 
 
 def test_panel_spin_wheel_needs_focus() -> None:
@@ -316,3 +324,132 @@ def test_panel_spin_wheel_needs_focus() -> None:
         host.close()
         host.deleteLater()
         app.processEvents()
+
+
+# ------------------------------------------------------------- T6: the window's fields
+
+
+@contextmanager
+def _window(language: str = "en", size: tuple[int, int] = (1366, 768), style: str | None = None):
+    """A main window shown at ``size``; language, style and theme restored after (rule 5)."""
+
+    from ogr_data.gui import i18n
+    from ogr_data.gui.main_window import MainWindow
+
+    app = _app()
+    old_style, old_language = app.style().name(), i18n.current_language()
+    if style:
+        app.setStyle(style)
+    i18n.set_language(language)
+    w = MainWindow()
+    w.ask_unsaved = lambda: "discard"
+    try:
+        w.resize(*size)
+        w.show()
+        for _ in range(3):
+            app.processEvents()
+        yield w, app
+    finally:
+        w._set_theme("light")
+        w.close()
+        w.deleteLater()
+        app.processEvents()
+        i18n.set_language(old_language)
+        app.setStyle(old_style)
+
+
+def _sidebar(w):
+    from PySide6.QtWidgets import QScrollArea
+
+    return w.findChild(QScrollArea, "sidebar")
+
+
+def _choose(combo, data) -> None:
+    combo.setCurrentIndex(combo.findData(data))
+
+
+def test_sidebar_numbers_without_arrows() -> None:
+    """RF-8: every numeric field of the sidebar, in the ten criteria, without arrows."""
+
+    from PySide6.QtWidgets import QAbstractSpinBox
+
+    from ogr_data.core.models import CRITERIA
+    from ogr_data.gui.number_spin import PanelSpinBox
+
+    with _window() as (w, app):
+        inner = _sidebar(w).widget()
+        for criterion in CRITERIA:
+            _choose(w._criterion_combo, criterion)
+            app.processEvents()
+            spins = inner.findChildren(QAbstractSpinBox)
+            assert spins, criterion
+            for spin in spins:
+                assert isinstance(spin, PanelSpinBox), (criterion, type(spin).__name__)
+                if spin.isVisibleTo(inner):
+                    assert all(rect.width() <= 0 for rect in _spin_buttons(spin)), (criterion, spin.toolTip()[:40])
+        for key in ("sig3max", "unit_weight", "app_depth"):
+            assert isinstance(getattr(w, f"_{key}"), PanelSpinBox), key
+
+
+def test_dialogs_keep_arrows() -> None:
+    """RF-9: the dialogs' numeric fields keep their arrows (spec 029 RF-2)."""
+
+    from PySide6.QtWidgets import QAbstractSpinBox
+
+    from ogr_data.gui.calibration_dialog import CalibrationDialog
+    from ogr_data.gui.estimation import JrcDialog, ModulusRatioDialog
+    from ogr_data.gui.fit_dialog import FitDialog
+    from ogr_data.gui.number_spin import PanelSpinBox
+    from ogr_data.gui.soil_classifier import SoilClassifierDialog
+
+    with _window() as (w, app):
+        dialogs = {
+            "fit": FitDialog(w),  # its fixed values exist for Generalized Hoek-Brown (chosen below)
+            "calibration": CalibrationDialog(w, w._project, w._current, "kPa"),
+            "modulus ratio": ModulusRatioDialog(50000.0, "kPa", w),
+            "jrc": JrcDialog(10.0, w),
+            "classifier": SoilClassifierDialog(w),
+        }
+        try:
+            fit = dialogs["fit"]
+            fit._criterion.setCurrentIndex(fit._criterion.findData("generalized_hoek_brown"))
+            for name, dialog in dialogs.items():
+                dialog.show()
+                app.processEvents()
+                spins = dialog.findChildren(QAbstractSpinBox)  # shown or not: none is a sidebar field
+                assert spins, name
+                for spin in spins:
+                    assert not isinstance(spin, PanelSpinBox), name
+                    assert all(rect.width() >= 18 for rect in _spin_buttons(spin)), (name, _spin_buttons(spin))
+        finally:
+            for dialog in dialogs.values():
+                dialog.close()
+                dialog.deleteLater()
+            app.processEvents()
+
+
+def test_wheel_scrolls_the_sidebar() -> None:
+    """RF-11: the wheel over a field without the focus scrolls the sidebar and leaves the value."""
+
+    with _window(size=(1366, 600)) as (w, app):
+        _choose(w._criterion_combo, "generalized_hoek_brown")
+        app.processEvents()
+        scroll = _sidebar(w)
+        bar = scroll.verticalScrollBar()
+        assert bar.maximum() > 0, "the sidebar must be taller than its view for this test"
+        spin = w._widgets["sigci"]
+        w._name_edit.setFocus()
+        app.processEvents()
+        before, position = spin.value(), bar.value()
+        event = _wheel(spin, -1)
+        app.processEvents()
+        assert spin.value() == before
+        assert not event.isAccepted()  # so Qt hands it to the parents, up to the scroll area
+        _wheel(scroll.viewport(), -1)
+        app.processEvents()
+        assert bar.value() > position, (position, bar.value())
+        # with the focus the wheel changes the value, as before
+        spin.setFocus()
+        app.processEvents()
+        _wheel(spin, 1)
+        assert spin.value() != before

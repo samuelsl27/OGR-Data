@@ -137,14 +137,19 @@ def test_numbers_are_whole_and_arrows_beside_them() -> None:
 def test_arrows_are_drawn_by_the_theme() -> None:
     """RF-2: buttons at least 18 px wide with a visible arrow, in both themes."""
 
-    from ogr_data.gui.number_spin import NumberSpinBox
+    from ogr_data.gui.number_spin import NumberSpinBox, PanelSpinBox
+    from ogr_data.gui.soil_classifier import SoilClassifierDialog
 
     for style in _styles():
         with _window("en", style) as w:
+            # spec 033 (RF-8, RF-9): since then RF-2 is for the dialogs' fields; the
+            # sidebar's have no arrows. This looked at w._sig3max, a sidebar field.
+            dialog = SoilClassifierDialog(w)
+            dialog.show()
+            spin = next(s for s in dialog.findChildren(NumberSpinBox) if not isinstance(s, PanelSpinBox))
             for theme in ("light", "dark"):
                 w._set_theme(theme)
                 _app().processEvents()
-                spin = w._sig3max
                 up, down = _spin_buttons(spin)
                 image = spin.grab().toImage()
                 for name, rect in (("up", up), ("down", down)):
@@ -158,6 +163,8 @@ def test_arrows_are_drawn_by_the_theme() -> None:
                     )
                     assert contrast > 80, f"{style}/{theme}: {name} arrow not visible ({contrast})"
                 assert isinstance(spin, NumberSpinBox)
+            dialog.close()
+            dialog.deleteLater()
 
 
 def test_sidebar_follows_the_splitter() -> None:
