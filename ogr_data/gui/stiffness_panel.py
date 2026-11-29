@@ -11,7 +11,7 @@ Minimum Shear Modulus). Stresses are stored in kPa and shown in the display unit
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from ..core import simulation as sm
 from .i18n import tr
@@ -36,6 +36,8 @@ _FIELDS = {
     "ns_poisson": (_t("Poisson's ratio"), False, -0.99, 0.4999, 4),
     "g_min": (_t("Minimum Shear Modulus"), True, 0.0, 1e15, 4),
 }
+#: spec 033: the symbols of a folded section's summary
+_SYMBOLS = {"young": "E", "poisson": "ν", "shear_modulus": "G", "g_ref": "Gref", "ns_poisson": "ν"}
 _ROWS = {
     "linear": ("poisson", "young"),
     "camclay": ("elastic_parameter", "poisson", "shear_modulus"),
@@ -51,11 +53,15 @@ def stiffness_kind(criterion: str) -> str:
     return "linear"
 
 
-class StiffnessPanel(QGroupBox):
+class StiffnessPanel(QWidget):
+    """The body of the sidebar's folding "Stiffness" section (spec 033); its title names the model."""
+
     changed = Signal()
+    title_changed = Signal(str)
 
     def __init__(self, kpa_scale: float, unit: str, on_erm=None) -> None:
-        super().__init__(tr("Stiffness ({0})").format(tr(sm.STIFFNESS_TYPES[0])))  # i18n: registry
+        super().__init__()
+        self._title = tr("Stiffness ({0})").format(tr(sm.STIFFNESS_TYPES[0]))  # i18n: registry
         self._scale = kpa_scale
         self._unit = unit
         self._kind = "linear"
@@ -119,6 +125,36 @@ class StiffnessPanel(QGroupBox):
         self.setTitle(tr("Stiffness ({0})").format(title))
         self.use_erm.setEnabled(criterion == "generalized_hoek_brown")
         self._update_rows()
+
+    def title(self) -> str:
+        return self._title
+
+    def summary(self) -> str:
+        """The line of the folded section (spec 033 RF-3): the first two rows of the model, as symbols.
+
+        Linear isotropic: E and nu; Cam-Clay: nu or G, as the elastic
+        parameter says; NorSand: G at reference and nu.
+        """
+
+        from ..core.numbers import format_number
+        from .i18n import localize
+
+        keys = {"linear": ("young", "poisson"), "camclay": ("poisson", "shear_modulus"),
+                "norsand": ("g_ref", "ns_poisson")}[self._kind]
+        if self._kind == "camclay":
+            constant_g = self.elastic_parameter.currentData() == "Constant Shear Modulus"
+            keys = ("shear_modulus",) if constant_g else ("poisson",)
+        parts = []
+        for key in keys:
+            stress = _FIELDS[key][1]
+            number = localize(format_number(self.spins[key].value()))
+            parts.append(f"{_SYMBOLS[key]} {number} {self._unit}" if stress else f"{_SYMBOLS[key]} {number}")
+        return " · ".join(parts)
+
+    def setTitle(self, title: str) -> None:  # noqa: N802 (as the QGroupBox it was)
+        if title != self._title:
+            self._title = title
+            self.title_changed.emit(title)
 
     def _row_widget(self, key: str):
         if key == "elastic_parameter":

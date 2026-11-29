@@ -46,6 +46,11 @@ SAME_WORDS = {
     "Carranza", "Torres", "Corkum",
     "General",  # spec 031: the application mode, the same word in Spanish
 }
+# whole texts written the same in Spanish (the words alone may need translating elsewhere:
+# "GSI Residual" is "GSI residual")
+SAME_TEXTS = {
+    "Residual", "1 material",  # spec 033: the Residual block and the summary of one material
+}
 WORD = re.compile(r"[A-Za-z][A-Za-z']{2,}")
 
 
@@ -173,6 +178,9 @@ def registry_labels() -> set[str]:
     labels.update({fitting.TRIAXIAL, fitting.DIRECT} - {"triaxial", "direct"})
     labels.add(rpt.ERM_NOT_COMPUTED)  # spec 028
     labels.update(rg.TEXTS)  # spec 032: titles, names and origin lines of the groups of results
+    from ogr_data.core import parameter_blocks as pb
+
+    labels.update(pb.TITLES.values())  # spec 033: the titles of the blocks of parameters
     # "{0} to {1}" has no word of three letters, but it is translated ("de {0} a {1}")
     return {x for x in labels if _needs_translation(x)} | {rg.RANGE_TEXT}
 
@@ -217,7 +225,7 @@ def test_every_text_has_spanish_and_no_key_is_dead() -> None:
     assert not missing, f"{len(missing)} texts without Spanish: {missing[:40]}"
     dead = sorted(set(es) - used - labels)
     assert not dead, f"{len(dead)} unused keys: {dead[:40]}"
-    same = sorted(k for k, v in es.items() if k == v and _needs_translation(k))
+    same = sorted(k for k, v in es.items() if k == v and _needs_translation(k) and k not in SAME_TEXTS)
     assert not same, f"translated to themselves (remove them or translate): {same[:40]}"
 
 

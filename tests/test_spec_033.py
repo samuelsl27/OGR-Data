@@ -723,3 +723,737 @@ def test_section_error_notice() -> None:
         host.close()
         host.deleteLater()
         app.processEvents()
+
+
+# ------------------------------------------------------------- T10: the window's sections
+
+
+def _sections(w):
+    from ogr_data.gui.collapsible import CollapsibleSection
+
+    inner = _sidebar(w).widget()
+    return [s for s in inner.findChildren(CollapsibleSection) if s.parentWidget() is inner]
+
+
+def test_sidebar_sections_in_order() -> None:
+    """RF-1: five folding sections, each header with its title, in reading order."""
+
+    from PySide6.QtCore import QPoint
+
+    with _window() as (w, app):
+        sections = _sections(w)
+        assert [s.title() for s in sections] == [
+            "Materials", "Material", "Stress range", "Parameters", "Stiffness (Linear Isotropic)"]
+        assert [s.key for s in sections] == ["materials", "material", "stress_range", "parameters", "stiffness"]
+        inner = _sidebar(w).widget()
+        ys = [s.mapTo(inner, QPoint(0, 0)).y() for s in sections]
+        assert ys == sorted(ys)
+        assert all(s.is_expanded() for s in sections)
+        _choose(w._criterion_combo, "cam_clay")
+        app.processEvents()
+        assert sections[-1].title() == "Stiffness (CamClay Isotropic)"
+        assert sections[-1].toggle.text() == "Stiffness (CamClay Isotropic)"
+    with _window("es") as (w, app):
+        assert [s.title() for s in _sections(w)][:4] == ["Materiales", "Material", "Rango de tensiones", "Parámetros"]
+
+
+def test_collapse_all_leaves_headers() -> None:
+    """Edge case: everything folded shows only the headers, and nothing to scroll."""
+
+    from PySide6.QtWidgets import QAbstractSpinBox, QComboBox, QLineEdit, QTreeWidget
+
+    with _collapsed_setting(None), _window() as (w, app):
+        _choose(w._criterion_combo, "generalized_hoek_brown")
+        app.processEvents()
+        sections = _sections(w)
+        for section in sections:
+            section.set_expanded(False)
+        for _ in range(3):
+            app.processEvents()
+        scroll = _sidebar(w)
+        inner = scroll.widget()
+        assert not scroll.verticalScrollBar().isVisible()
+        for cls in (QAbstractSpinBox, QComboBox, QLineEdit, QTreeWidget):
+            shown = [x for x in inner.findChildren(cls) if x.isVisibleTo(inner) and not isinstance(x.parent(), QAbstractSpinBox)]
+            assert not shown, (cls.__name__, shown)
+        assert all(s.toggle.isVisibleTo(inner) for s in sections)
+        bottom = max(s.geometry().bottom() for s in sections)
+        assert bottom < 5 * 60, bottom  # headers only
+
+
+# ------------------------------------------------------------- T11: the folded state is remembered
+
+
+@contextmanager
+def _collapsed_setting(value=None):
+    """The program setting of the folded sections, set to ``value`` (None: absent) and restored after (rule 5)."""
+
+    from ogr_data.gui.settings import app_settings
+
+    settings = app_settings()
+    had, old = settings.contains("sidebar_collapsed"), settings.value("sidebar_collapsed")
+    if value is None:
+        settings.remove("sidebar_collapsed")
+    else:
+        settings.setValue("sidebar_collapsed", value)
+    try:
+        yield settings
+    finally:
+        if had:
+            settings.setValue("sidebar_collapsed", old)
+        else:
+            settings.remove("sidebar_collapsed")
+
+
+def test_first_time_all_expanded() -> None:
+    """RF-4, RF-17: with nothing saved every section is unfolded (the Residual block, RF-17, is folded)."""
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            assert all(s.is_expanded() for s in _sections(w))
+            assert w.collapsed_sections() == {"residual"}
+
+
+def test_collapsed_state_is_remembered() -> None:
+    """RF-4: what is folded is a program setting, read by the next window and kept across a language switch."""
+
+    with _collapsed_setting(None) as settings:
+        with _window() as (w, app):
+            sections = {s.key: s for s in _sections(w)}
+            sections["materials"].set_expanded(False)
+            sections["stiffness"].set_expanded(False)
+            app.processEvents()
+            saved = set(str(settings.value("sidebar_collapsed")).split(","))
+            assert saved == {"materials", "stiffness", "residual"}, saved
+            # a language switch opens a new window: it keeps the state
+            spanish = w.set_language("es")
+            try:
+                app.processEvents()
+                folded = {s.key for s in _sections(spanish) if not s.is_expanded()}
+                assert folded == {"materials", "stiffness"}, folded
+            finally:
+                spanish.set_language("en").close()
+                app.processEvents()
+        with _window() as (w, app):
+            folded = {s.key for s in _sections(w) if not s.is_expanded()}
+            assert folded == {"materials", "stiffness"}, folded
+        # nothing folded is saved too (an empty list, not the default)
+        settings.setValue("sidebar_collapsed", "")
+        with _window() as (w, app):
+            assert w.collapsed_sections() == set()
+
+
+def test_collapse_is_not_an_edit() -> None:
+    """RF-7: folding adds no undo step and does not mark the project as changed."""
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            texts, state = w._history.texts(), w._state()
+            modified = (w._history.modified, w.isWindowModified())
+            for section in _sections(w):
+                section.set_expanded(False)
+                section.set_expanded(True)
+                section.set_expanded(False)
+            app.processEvents()
+            w._checkpoint()  # as any later edit would: folding left nothing to record
+            assert w._history.texts() == texts
+            assert w._state() == state
+            assert (w._history.modified, w.isWindowModified()) == modified
+
+
+# ------------------------------------------------------------- T12: the menu
+
+
+def _sections_menu(w):
+    from ogr_data.gui.accelerators import plain
+
+    view = next(a.menu() for a in w.menuBar().actions() if plain(a.text()) in ("View", "Vista"))  # "Vista" in the program (spec 024), «Ver» in the spec
+    return next(a.menu() for a in view.actions() if a.menu() is not None and plain(a.text()) in
+                ("Panel sections", "Secciones del panel"))
+
+
+def test_panel_sections_menu() -> None:
+    """RF-5: View > Panel sections, one checkable entry per section (and the Residual block), all / none."""
+
+    from ogr_data.gui.accelerators import plain
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            menu = _sections_menu(w)
+            entries = [a for a in menu.actions() if not a.isSeparator()]
+            assert [plain(a.text()) for a in entries] == [
+                "Materials", "Material", "Stress range", "Parameters", "Residual", "Stiffness",
+                "Expand All", "Collapse All"]
+            checkable = entries[:6]
+            assert all(a.isCheckable() for a in checkable)
+            assert [a.isChecked() for a in checkable] == [True, True, True, True, False, True]
+            sections = {s.key: s for s in _sections(w)}
+            # the entry moves the header, and the header the entry
+            checkable[0].trigger()
+            assert not sections["materials"].is_expanded()
+            sections["materials"].set_expanded(True)
+            assert checkable[0].isChecked()
+            entries[7].trigger()  # Collapse All
+            assert not any(s.is_expanded() for s in sections.values())
+            assert not any(a.isChecked() for a in checkable)
+            assert w.collapsed_sections() == {"materials", "material", "stress_range", "parameters", "residual",
+                                              "stiffness"}
+            entries[6].trigger()  # Expand All
+            assert all(s.is_expanded() for s in sections.values()) and all(a.isChecked() for a in checkable)
+            # a criterion without residual parameters: the entry says why it does nothing
+            _choose(w._criterion_combo, "norsand")
+            app.processEvents()
+            assert not checkable[4].isEnabled() and checkable[4].toolTip()
+            _choose(w._criterion_combo, "mohr_coulomb")
+            app.processEvents()
+            assert checkable[4].isEnabled()
+    with _window("es") as (w, app):
+        texts = [plain(a.text()) for a in _sections_menu(w).actions() if not a.isSeparator()]
+        assert texts[-2:] == ["Desplegar todo", "Plegar todo"] and texts[0] == "Materiales"
+
+
+# ------------------------------------------------------------- T13: the pick buttons
+
+
+def test_pick_buttons_are_icons() -> None:
+    """RF-12, U11, U12: a square icon button beside its field, >= 24 px, saying which table it opens."""
+
+    from PySide6.QtCore import QPoint, QSize
+    from PySide6.QtWidgets import QToolButton
+
+    from ogr_data.core import parameter_blocks as pb
+    from ogr_data.core.models import CRITERIA
+
+    with_tables = [key for key, crit in CRITERIA.items() if any(f.pick for f in crit.fields)]
+    for language, verb in (("en", "Pick {0} from a table…"), ("es", "Elegir {0} de una tabla…")):
+        with _window(language) as (w, app):
+            for criterion in with_tables:
+                _choose(w._criterion_combo, criterion)
+                for _ in range(3):
+                    app.processEvents()
+                picks = [f.key for f in CRITERIA[criterion].fields if f.pick]
+                assert set(w._pick_buttons) == set(picks), criterion
+                for key, button in w._pick_buttons.items():
+                    tag = f"{language}/{criterion}/{key}"
+                    field = w._widgets[key]
+                    assert isinstance(button, QToolButton) and not button.text(), tag
+                    assert button.width() >= 24 and button.height() >= 24 and button.width() == button.height(), tag
+                    # on the line of its field
+                    centre = lambda x: x.mapTo(w, QPoint(0, x.height() // 2)).y()  # noqa: E731
+                    assert abs(centre(button) - centre(field)) <= 2, tag
+                    name = verb.format(pb.symbol(criterion, key))
+                    assert button.accessibleName() == name, (tag, button.accessibleName())
+                    assert button.toolTip().startswith(name) and "(" in button.toolTip(), tag
+            # the icon in both themes: a mark that reads on the button
+            _choose(w._criterion_combo, "generalized_hoek_brown")
+            app.processEvents()
+            for theme, dark_mark in (("light", True), ("dark", False)):
+                w._set_theme(theme)
+                app.processEvents()
+                image = w._pick_buttons["sigci"].icon().pixmap(QSize(16, 16)).toImage()
+                marks = [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())
+                         if image.pixelColor(x, y).alpha() > 200]
+                assert len(marks) > 20, theme
+                lightness = sum(c.lightness() for c in marks) / len(marks)
+                assert (lightness < 90) if dark_mark else (lightness > 190), (theme, lightness)
+
+
+# ------------------------------------------------------------- T14: the material's two buttons
+
+
+def _set_width(w, width: int) -> None:
+    splitter = w.centralWidget()
+    total = sum(splitter.sizes())
+    splitter.setSizes([width, total - width])
+    for _ in range(3):
+        _app().processEvents()
+
+
+def test_material_buttons_row() -> None:
+    """RF-13: the classifier and the fit side by side when both fit whole, else one below the other, never cut.
+
+    The widths depend on the fonts (offscreen without a font folder they are
+    wider than Windows'): the row is checked where it fits and the column at
+    the sidebar's minimum, where in these fonts it does not.
+    """
+
+    for language in ("en", "es"):
+        with _window(language, size=(2600, 900)) as (w, app):  # room for the graphs whatever the fonts measure
+            a, b = w._classifier_button, w._fit_button
+            host = a.parentWidget()
+            _set_width(w, _sidebar(w).sizeHint().width() + 40)
+            assert host.width() >= host.sizeHint().width(), language
+            assert a.geometry().top() == b.geometry().top(), language  # one row
+            assert a.geometry().right() < b.geometry().left()
+            _set_width(w, 50)  # the splitter stops at the sidebar's minimum (spec 029 RF-5)
+            if host.width() < host.sizeHint().width():
+                assert a.geometry().left() == b.geometry().left() and a.geometry().bottom() < b.geometry().top(), language
+            for button in (a, b):
+                assert button.width() >= button.minimumSizeHint().width(), (language, button.text())
+                assert button.width() >= button.fontMetrics().horizontalAdvance(button.text()), (language, button.text())
+
+
+# ------------------------------------------------------------- T15, T16: the blocks of parameters
+
+
+def _block_layout(w):
+    """(title, container) of each block shown under Parameters, in order."""
+
+    from PySide6.QtWidgets import QLabel
+
+    from ogr_data.gui.collapsible import CollapsibleSection
+
+    out = []
+    for container in w._block_widgets:
+        if isinstance(container, CollapsibleSection):
+            out.append((container.title(), container))
+        else:
+            titles = [x for x in container.findChildren(QLabel) if x.objectName() == "blockTitle"]
+            out.append((titles[0].text() if titles else "", container))
+    return out
+
+
+def test_ghb_blocks() -> None:
+    """RF-14 (as changed on 2026-11-29): five blocks, each field in its own."""
+
+    from ogr_data.core import parameter_blocks as pb
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            _choose(w._criterion_combo, "generalized_hoek_brown")
+            app.processEvents()
+            layout = _block_layout(w)
+            assert [title for title, _ in layout] == [
+                "Classification", "Criterion constants", "Deformability", "Tensile", "Residual"]
+            for (title, container), block in zip(layout, pb.blocks("generalized_hoek_brown")):
+                for key in block.fields:
+                    assert container.isAncestorOf(w._widgets[key]), (title, key)
+            # the blocks are in reading order inside Parameters
+            ys = [c.geometry().top() for _, c in layout]
+            assert ys == sorted(ys)
+    with _window("es") as (w, app):
+        _choose(w._criterion_combo, "generalized_hoek_brown")
+        app.processEvents()
+        assert [title for title, _ in _block_layout(w)] == [
+            "Clasificación", "Constantes del criterio", "Deformabilidad", "Tracción", "Residual"]
+
+
+def test_mb_s_a_in_one_row() -> None:
+    """RF-15: mb, s and a in one row of three fields when they fit, else one below the other; labels with buddies."""
+
+    from PySide6.QtWidgets import QLabel
+
+    with _window(size=(2600, 900)) as (w, app):
+        _choose(w._criterion_combo, "generalized_hoek_brown")
+        app.processEvents()
+        spins = [w._widgets[k] for k in ("mb", "s", "a")]
+        host = spins[0].parentWidget().parentWidget()  # pair -> the row
+        assert all(host.isAncestorOf(s) for s in spins)
+        _set_width(w, _sidebar(w).sizeHint().width() + 40)
+        assert host.width() >= host.sizeHint().width()
+        ys = {s.mapTo(host, s.rect().topLeft()).y() for s in spins}
+        assert len(ys) == 1, ys  # one row
+        _set_width(w, 50)
+        if host.width() < host.sizeHint().width():
+            ys = [s.mapTo(host, s.rect().topLeft()).y() for s in spins]
+            assert ys == sorted(ys) and len(set(ys)) == 3, ys
+        for spin in spins:
+            assert spin.width() >= spin.minimumSizeHint().width() - 1
+        inner = _sidebar(w).widget()
+        for key, spin in zip(("mb", "s", "a"), spins):
+            label = next(lab for lab in inner.findChildren(QLabel) if lab.buddy() is spin)
+            assert label.text() == key
+        # GSI mode: they show the values computed from GSI, mi and D, not editable (spec 028)
+        assert not any(s.isEnabled() for s in spins)
+        assert spins[0].value() > 0 and 0 < spins[1].value() < 1 and 0.5 <= spins[2].value() < 0.7
+        # their range notes sit under the row
+        note = w._field_notes["mb"]
+        assert host.parentWidget().isAncestorOf(note) or note.parentWidget() is host.parentWidget()
+
+
+def test_blocks_for_every_criterion() -> None:
+    """RF-16: the core's blocks for every criterion, no field lost, none over nine, table fields in theirs."""
+
+    from ogr_data.core import parameter_blocks as pb
+    from ogr_data.core.models import CRITERIA
+
+    with _window() as (w, app):
+        for criterion, crit in CRITERIA.items():
+            _choose(w._criterion_combo, criterion)
+            app.processEvents()
+            layout = _block_layout(w)
+            blocks = pb.blocks(criterion)
+            assert [title for title, _ in layout] == [b.title for b in blocks], criterion
+            for (title, container), block in zip(layout, blocks):
+                assert len(block.fields) <= 9
+                for key in block.fields:
+                    assert container.isAncestorOf(w._widgets[key]), (criterion, title, key)
+            assert set(w._widgets) == {f.key for f in crit.fields}, criterion
+        # spec 013b: the hardening tables are in the Cone and Cap blocks
+        _choose(w._criterion_combo, "softening_hardening")
+        app.processEvents()
+        titles = dict(_block_layout(w))
+        assert titles["Cone"].isAncestorOf(w._widgets["cone_hardening_table"])
+        assert titles["Cap"].isAncestorOf(w._widgets["cap_hardening_table"])
+
+
+def test_residual_block_collapsible() -> None:
+    """RF-17: the Residual block folds, folded the first time; header and menu entry are one state."""
+
+    from ogr_data.gui.collapsible import CollapsibleSection
+
+    with _collapsed_setting(None) as settings:
+        with _window() as (w, app):
+            _choose(w._criterion_combo, "mohr_coulomb")
+            app.processEvents()
+            residual = w._residual_section
+            assert isinstance(residual, CollapsibleSection) and not residual.is_expanded()
+            assert not w._widgets["residual_cohesion"].isVisibleTo(_sidebar(w).widget())
+            entry = w._section_actions["residual"]
+            assert not entry.isChecked()
+            residual.toggle.click()
+            assert residual.is_expanded() and entry.isChecked()
+            assert w._widgets["residual_cohesion"].isVisibleTo(_sidebar(w).widget())
+            assert "residual" not in str(settings.value("sidebar_collapsed"))
+            # another criterion with a residual block keeps the choice
+            _choose(w._criterion_combo, "generalized_hoek_brown")
+            app.processEvents()
+            assert w._residual_section is not residual and w._residual_section.is_expanded()
+            entry.trigger()
+            assert not w._residual_section.is_expanded()
+            # a criterion without one: no residual section
+            _choose(w._criterion_combo, "norsand")
+            app.processEvents()
+            assert w._residual_section is None
+
+
+# ------------------------------------------------------------- T17: the summaries
+
+
+def test_section_summaries() -> None:
+    """RF-3, RF-17: the six summaries, in kPa and in MPa, in English and in Spanish."""
+
+    for language in ("en", "es"):
+        with _collapsed_setting(None):
+            with _window(language) as (w, app):
+                _choose(w._criterion_combo, "generalized_hoek_brown")
+                w.set_form_values({"sigci": 75000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0})
+                app.processEvents()
+                s = {sec.key: sec.summary() for sec in w._sidebar_sections()}
+                name = w._current_material().name
+                if language == "en":
+                    assert s["materials"] == f"{name} · 1 material", s["materials"]
+                    assert s["material"] == "Generalized Hoek Brown", s["material"]
+                    assert s["parameters"] == "σci 75000 kPa · GSI 50 · mi 10 · D 0", s["parameters"]
+                    assert s["stiffness"].startswith("E ") and " kPa · ν 0.3" in s["stiffness"], s["stiffness"]
+                    assert s["residual"] == "same as peak", s["residual"]
+                    assert s["stress_range"].startswith(w._application_combo.currentText() + " · σ₃max "), s["stress_range"]
+                    w._set_stress_unit("MPa")
+                    app.processEvents()
+                    s = {sec.key: sec.summary() for sec in w._sidebar_sections()}
+                    assert s["parameters"] == "σci 75 MPa · GSI 50 · mi 10 · D 0", s["parameters"]
+                    assert s["stress_range"].endswith(" MPa") and " kPa" not in s["stiffness"], s
+                    w._set_stress_unit("kPa")
+                    # Define by mb, s, a: the values that count (RF-3 as changed on 2026-11-29)
+                    _choose(w._widgets["define_by"], "mb, s, a")
+                    app.processEvents()
+                    assert w._sections["parameters"].summary().startswith("σci 75000 kPa · mb "), w._sections["parameters"].summary()
+                    # the residual set: its values once it is no longer the peak's
+                    w._widgets["set_residual_to_peak"].setChecked(False)
+                    app.processEvents()
+                    assert w._residual_section.summary().startswith("mb "), w._residual_section.summary()
+                else:
+                    assert s["materials"].endswith(" · 1 material")
+                    assert s["material"] == "Hoek Brown generalizado", s["material"]
+                    assert s["residual"] == "igual al pico"
+                    w.set_form_values({"mi": 10.5})
+                    app.processEvents()
+                    assert "mi 10,5" in w._sections["parameters"].summary()
+                    _choose(w._criterion_combo, "mohr_coulomb")
+                    app.processEvents()
+                    assert w._sections["parameters"].summary().startswith("c "), w._sections["parameters"].summary()
+                    assert "φ" in w._sections["parameters"].summary()
+
+
+def test_summaries_follow_material_and_criterion() -> None:
+    """Edge case: with sections folded the summaries follow the material and the criterion; the state stays."""
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            for section in w._sidebar_sections():
+                section.set_expanded(False)
+            w._add_material("rock")
+            app.processEvents()
+            name = w._current_material().name
+            assert w._sections["materials"].summary() == f"{name} · 2 materials"
+            _choose(w._criterion_combo, "mohr_coulomb")
+            app.processEvents()
+            assert w._sections["material"].summary() == "Mohr Coulomb"
+            assert w._sections["parameters"].summary().startswith("c ")
+            assert not any(s.is_expanded() for s in w._sidebar_sections())  # the Residual block of MC too
+            w._tree.setCurrentItem(w._tree.topLevelItem(0))
+            app.processEvents()
+            assert w._sections["materials"].summary().startswith(w._project.materials[0].name + " · ")
+            for section in w._sidebar_sections():
+                section.set_expanded(True)
+
+
+def test_summaries_follow_undo() -> None:
+    """RF-3: a value changed by Undo is the one the summary says."""
+
+    with _window() as (w, app):
+        _choose(w._criterion_combo, "generalized_hoek_brown")
+        app.processEvents()
+        w._close_history_group()
+        w.set_form_values({"gsi": 65.0})
+        app.processEvents()
+        w._close_history_group()
+        assert "GSI 65" in w._sections["parameters"].summary()
+        w.undo()
+        app.processEvents()
+        summary = w._sections["parameters"].summary()
+        assert "GSI 65" not in summary and f"GSI {w._widgets['gsi'].value():g}" in summary, summary
+
+
+# ------------------------------------------------------------- T18: errors in folded sections
+
+
+def test_collapsed_section_shows_errors() -> None:
+    """RF-6: a value to correct in a folded section is said in its header; none unfolds by itself."""
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            _choose(w._criterion_combo, "generalized_hoek_brown")
+            app.processEvents()
+            params, rng = w._sections["parameters"], w._sections["stress_range"]
+            params.set_expanded(False)
+            w.set_form_values({"gsi": 0.0})
+            app.processEvents()
+            assert params.notice_label.isVisibleTo(params) and params.notice_label.text() == "1 value to correct"
+            assert not params.is_expanded()
+            w.set_form_values({"gsi": 50.0})
+            app.processEvents()
+            assert not params.notice_label.isVisibleTo(params)
+            # a residual GSI out of range, with the Residual block folded and Parameters open
+            params.set_expanded(True)
+            w._widgets["set_residual_to_peak"].setChecked(False)
+            w.set_form_values({"gsi_residual": 0.0})
+            app.processEvents()
+            residual = w._residual_section
+            assert not residual.is_expanded()
+            assert residual.notice_label.isVisibleTo(residual) and residual.notice_label.text() == "1 value to correct"
+            w.set_form_values({"gsi_residual": 40.0})
+            app.processEvents()
+            assert not residual.notice_label.isVisibleTo(residual)
+            # unit weight 0 with the stress range folded (spec 031 RF-16)
+            _choose(w._application_combo, "tunnel")
+            app.processEvents()
+            rng.set_expanded(False)
+            w._unit_weight.setValue(0.0)
+            app.processEvents()
+            assert rng.notice_label.isVisibleTo(rng), rng.toggle.toolTip()
+            assert not rng.is_expanded()
+            w._unit_weight.setValue(26.0)
+            app.processEvents()
+            assert not rng.notice_label.isVisibleTo(rng)
+            rng.set_expanded(True)
+
+
+# ------------------------------------------------------------- T19: Spanish and the space
+
+
+def test_sidebar_in_spanish() -> None:
+    """RNF of language, U14: headers, menu, summaries, notices and tooltips in Spanish."""
+
+    from ogr_data.gui.accelerators import plain
+
+    with _collapsed_setting(None):
+        with _window("es") as (w, app):
+            _choose(w._criterion_combo, "generalized_hoek_brown")
+            app.processEvents()
+            sections = w._sidebar_sections()
+            assert [s.title() for s in sections] == [
+                "Materiales", "Material", "Rango de tensiones", "Parámetros", "Residual", "Rigidez (Lineal isótropo)"]
+            assert sections[0].toggle.accessibleName() == "Materiales, desplegada"
+            sections[0].set_expanded(False)
+            assert sections[0].toggle.accessibleName() == "Materiales, plegada"
+            assert sections[0].summary().endswith("· 1 material")
+            sections[0].set_expanded(True)
+            texts = [plain(a.text()) for a in _sections_menu(w).actions() if not a.isSeparator()]
+            assert texts == ["Materiales", "Material", "Rango de tensiones", "Parámetros", "Residual", "Rigidez",
+                             "Desplegar todo", "Plegar todo"], texts
+            assert all(a.statusTip().startswith(("Muestra", "Despliega", "Pliega")) for a in _sections_menu(w).actions()
+                       if not a.isSeparator()), [a.statusTip() for a in _sections_menu(w).actions()]
+            assert w._pick_buttons["sigci"].accessibleName() == "Elegir σci de una tabla…"
+            params = w._sections["parameters"]
+            params.set_expanded(False)
+            w.set_form_values({"gsi": 0.0})
+            app.processEvents()
+            assert params.notice_label.text() == "1 valor que corregir"
+            w.set_form_values({"gsi": 50.0})
+            params.set_expanded(True)
+
+
+_MEASURE = r'''
+import json, sys, tempfile
+sys.path.insert(0, sys.argv[1])
+from PySide6.QtCore import QPoint
+from PySide6.QtWidgets import QApplication, QScrollArea
+app = QApplication([])
+from ogr_data.gui.settings import isolate_for_tests
+isolate_for_tests(tempfile.mkdtemp())
+from ogr_data.gui import i18n
+from ogr_data.gui.main_window import MainWindow
+out = []
+for style in ("Fusion", "windows11"):
+    if style.lower() not in [k.lower() for k in __import__("PySide6.QtWidgets", fromlist=["QStyleFactory"]).QStyleFactory.keys()]:
+        continue
+    app.setStyle(style)
+    for language in ("en", "es"):
+        i18n.set_language(language)
+        w = MainWindow()
+        w.ask_unsaved = lambda: "discard"
+        w.resize(1366, 728)
+        w.show()
+        w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("generalized_hoek_brown"))
+        w._sections["materials"].set_expanded(False)
+        for _ in range(6):
+            app.processEvents()
+        scroll = w.findChild(QScrollArea, "sidebar")
+        inner = scroll.widget()
+        row = w._widgets["mb"].parentWidget().parentWidget()
+        out.append({"style": style, "language": language,
+                    "top": w._sections["material"].mapTo(inner, QPoint(0, 0)).y(),
+                    "bottom": row.mapTo(inner, QPoint(0, row.height())).y(),
+                    "view": scroll.viewport().height(), "scrolled": scroll.verticalScrollBar().value()})
+        w.close()
+        w.deleteLater()
+        app.processEvents()
+print(json.dumps(out))
+'''
+
+
+def test_ghb_fits_without_scrolling() -> None:
+    """RF-18, U1: at 1366x728 (maximized on a 1366x768 screen), GHB and Materials folded:
+    from the Material section down to the row of mb, s and a, in view without scrolling.
+
+    Measured in a process of its own with the Windows fonts: the suite's
+    offscreen fonts (no font folder) are wider and taller than any a user
+    sees, and the font folder can only be given before the application starts.
+    """
+
+    import json
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    fonts = Path("C:/Windows/Fonts")
+    assert fonts.is_dir(), "the measure needs the Windows fonts"
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QPA_FONTDIR=fonts.as_posix())
+    root = Path(__file__).resolve().parents[1]
+    done = subprocess.run([sys.executable, "-c", _MEASURE, str(root)], env=env, capture_output=True, text=True,
+                          timeout=300)
+    assert done.returncode == 0 or done.stdout.strip(), done.stderr[-2000:]
+    results = json.loads(done.stdout.strip().splitlines()[-1])
+    assert {(r["style"], r["language"]) for r in results} >= {("Fusion", "en"), ("Fusion", "es")}, results
+    for r in results:
+        assert r["scrolled"] == 0 and r["top"] < 60, r
+        assert r["bottom"] <= r["view"], r
+
+
+# ------------------------------------------------------------- T20: nothing lost, nothing recomputed
+
+
+def _menu_action(w, top: str, text: str):
+    from ogr_data.gui.accelerators import plain
+
+    menu = next(a.menu() for a in w.menuBar().actions() if plain(a.text()) == top)
+    return next(a for a in menu.actions() if plain(a.text()) == text)
+
+
+def test_nothing_lost() -> None:
+    """RF-19: with every section folded the panel's functions are still reachable from the menus and work."""
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            for section in w._sidebar_sections():
+                section.set_expanded(False)
+            for text in ("Add Material", "Add Rock Template", "Add Soil Template", "Duplicate Material",
+                         "Rename Material", "Color…", "Automatic color", "Delete Material", "Material Database…",
+                         "Soil classifier (USCS)…", "Fit lab data…", "Deduce Equivalent GSI"):
+                assert _menu_action(w, "Materials", text) is not None, text
+            _menu_action(w, "Materials", "Add Rock Template").trigger()
+            app.processEvents()
+            assert len(w._project.materials) == 2
+            _menu_action(w, "Materials", "Duplicate Material").trigger()
+            app.processEvents()
+            assert len(w._project.materials) == 3
+            _menu_action(w, "Materials", "Automatic color").trigger()
+            _menu_action(w, "Materials", "Delete Material").trigger()
+            app.processEvents()
+            assert len(w._project.materials) == 2
+            # Define by and the deduction of the equivalent GSI (spec 028)
+            _choose(w._criterion_combo, "generalized_hoek_brown")
+            app.processEvents()
+            _choose(w._widgets["define_by"], "mb, s, a")
+            app.processEvents()
+            deduce = _menu_action(w, "Materials", "Deduce Equivalent GSI")
+            assert deduce.isEnabled()
+            deduce.trigger()
+            app.processEvents()
+            assert w._widgets["define_by"].currentData() == "GSI"
+            # the pick buttons are still there and wired (they open their tables, modal: not opened here)
+            assert set(w._pick_buttons) == {"sigci", "gsi", "mi", "d", "ei"}
+            assert all(b.isEnabled() for b in w._pick_buttons.values())
+            # the classifier and the fit: the same actions as the buttons, enabled
+            assert _menu_action(w, "Materials", "Soil classifier (USCS)…").isEnabled()
+            assert _menu_action(w, "Materials", "Fit lab data…").isEnabled()
+            for section in w._sidebar_sections():
+                section.set_expanded(True)
+
+
+def test_same_results_collapsed() -> None:
+    """RNF: folding changes no number: the same parameters and the same groups of results."""
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            for criterion in ("generalized_hoek_brown", "mohr_coulomb", "power_curve"):
+                _choose(w._criterion_combo, criterion)
+                app.processEvents()
+                params, groups, text = w._params(), w._results.groups(), w._results.results_text()
+                for section in w._sidebar_sections():
+                    section.set_expanded(False)
+                app.processEvents()
+                assert w._params() == params and w._results.groups() == groups, criterion
+                assert w._results.results_text() == text
+                for section in w._sidebar_sections():
+                    section.set_expanded(True)
+
+
+def test_collapse_is_fast() -> None:
+    """RNF: folding or unfolding takes less than 100 ms and redraws no graph."""
+
+    import time
+
+    with _collapsed_setting(None):
+        with _window() as (w, app):
+            _choose(w._criterion_combo, "generalized_hoek_brown")
+            for _ in range(10):  # the drawing the change of criterion queued is not the fold's
+                app.processEvents()
+            calls = []
+            for canvas in (w._principal, w._shear):
+                original = canvas.redraw
+                canvas.redraw = lambda *a, _o=original, **k: (calls.append(1), _o(*a, **k))[1]
+            try:
+                for section in w._sidebar_sections():
+                    for expanded in (False, True):
+                        start = time.perf_counter()
+                        section.set_expanded(expanded)
+                        app.processEvents()
+                        elapsed = time.perf_counter() - start
+                        assert elapsed < 0.1, (section.key, expanded, elapsed)
+                assert not calls, len(calls)
+            finally:
+                for canvas in (w._principal, w._shear):
+                    del canvas.redraw

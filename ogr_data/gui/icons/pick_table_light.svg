@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- spec 033: a table, the icon of a sidebar button that picks a value from one -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><g fill="none" stroke="#404040" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="11" rx="1"/><line x1="1.5" y1="6" x2="14.5" y2="6"/><line x1="1.5" y1="9.75" x2="14.5" y2="9.75"/><line x1="6" y1="6" x2="6" y2="13.5"/></g><rect x="1.5" y="2.5" width="13" height="3.5" fill="#404040"/></svg>

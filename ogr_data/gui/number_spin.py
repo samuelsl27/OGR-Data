@@ -16,7 +16,7 @@ import re
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QValidator
-from PySide6.QtWidgets import QDoubleSpinBox, QStyle, QStyleOptionSpinBox
+from PySide6.QtWidgets import QAbstractSpinBox, QDoubleSpinBox, QStyle, QStyleOptionSpinBox
 
 from ..core.numbers import format_number
 from .i18n import localize, parse_number
@@ -89,11 +89,15 @@ class NumberSpinBox(QDoubleSpinBox):
         width = max(fm.horizontalAdvance(fixed + text) for text in texts) + 2  # + cursor
         option = QStyleOptionSpinBox()
         self.initStyleOption(option)
+        self._size_option(option)
         contents = QSize(width, self.lineEdit().sizeHint().height())
         return self.style().sizeFromContents(QStyle.ContentsType.CT_SpinBox, option, contents, self)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt)
         return self.sizeHint()
+
+    def _size_option(self, option: QStyleOptionSpinBox) -> None:
+        """How the style is asked for the size; a field with arrows, as drawn."""
 
 
 class PanelSpinBox(NumberSpinBox):
@@ -114,6 +118,12 @@ class PanelSpinBox(NumberSpinBox):
         super().__init__(parent)
         self.setProperty("compact", True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # not WheelFocus: the wheel does not take it
+
+    def _size_option(self, option: QStyleOptionSpinBox) -> None:
+        """Measured as a field without arrows: windows11 otherwise still counts their room (~40 px)."""
+
+        option.buttonSymbols = QAbstractSpinBox.ButtonSymbols.NoButtons
+        option.subControls = QStyle.SubControl.SC_SpinBoxFrame | QStyle.SubControl.SC_SpinBoxEditField
 
     def wheelEvent(self, event) -> None:  # noqa: N802 (Qt)
         if not self.hasFocus():

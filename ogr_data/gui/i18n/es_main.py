@@ -78,7 +78,6 @@ ES = {
     "sig3max (envelope range)": "sig3max (rango de la envolvente)",
     "Computed": "Resultados",
     "envelope not available for this criterion yet": "envolvente aún no disponible para este criterio",
-    "Pick…": "Elegir…",
     "Pick": "Elegir",
     "Duplicate": "Duplicar",
     "Delete": "Eliminar",
@@ -302,4 +301,19 @@ ES = {
     "collapsed": "plegada",
     "1 value to correct": "1 valor que corregir",
     "{0} values to correct": "{0} valores que corregir",
+    "Panel sections": "Secciones del panel",
+    "Expand All": "Desplegar todo",
+    "Collapse All": "Plegar todo",
+    "Residual": "Residual",
+    "Pick {0} from a table…": "Elegir {0} de una tabla…",
+    "1 material": "1 material",
+    "{0} materials": "{0} materiales",
+    "same as peak": "igual al pico",
+    "Show or fold the {0} section of the sidebar.": "Muestra o pliega la sección «{0}» del panel lateral.",
+    "This criterion has no residual parameters.": "Este criterio no tiene parámetros residuales.",
+    "Fold or unfold the sections of the sidebar; remembered for the next session.":
+        "Pliega o despliega las secciones del panel lateral; se recuerda en la próxima sesión.",
+    "Unfold every section of the sidebar.": "Despliega todas las secciones del panel lateral.",
+    "Fold every section of the sidebar, leaving their headers and summaries.":
+        "Pliega todas las secciones del panel lateral y deja sus cabeceras y resúmenes.",
 }

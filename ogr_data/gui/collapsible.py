@@ -152,7 +152,7 @@ class CollapsibleSection(QWidget):
             font = self.toggle.font()
             font.setBold(True)
             self.toggle.setFont(font)
-        header.addWidget(self.toggle)
+        header.addWidget(self.toggle, 0, Qt.AlignmentFlag.AlignLeft)  # the title at the left, as a group box's
         # RF-6: the fields to correct of a folded section
         self.notice_icon = QLabel()
         self.notice_icon.setContentsMargins(6, 0, 0, 0)
@@ -215,10 +215,27 @@ class CollapsibleSection(QWidget):
                 note.installEventFilter(self)
         self._refresh()
 
+    def clear_notes(self) -> None:
+        """Forget the registered notes (the form that held them is being rebuilt)."""
+
+        for note in self._notes:
+            try:
+                note.removeEventFilter(self)
+            except RuntimeError:  # already deleted with its form
+                pass
+        self._notes = []
+        self._refresh()
+
     def problems(self) -> int:
         """How many registered notes are shown (whether the section is folded or not)."""
 
-        return sum(1 for note in self._notes if not note.isHidden() and note.text())
+        count = 0
+        for note in self._notes:
+            try:
+                count += bool(not note.isHidden() and note.text())
+            except RuntimeError:  # deleted with a rebuilt form before clear_notes
+                pass
+        return count
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt)
         if event.type() in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent) and watched in self._notes:

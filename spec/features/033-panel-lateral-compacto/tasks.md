@@ -86,7 +86,7 @@ cabecera SPDX.
   correct»; no se despliega sola — RF-6
   - Hecho cuando: `test_section_error_notice` (0, 1 y 2 notas; plegada lo
     muestra, desplegada no; sigue plegada) en verde.
-- [ ] **T10** Ventana, las cinco secciones: «Materials», «Material»,
+- [x] **T10** Ventana, las cinco secciones: «Materials», «Material»,
   «Stress range», «Parameters» y la rigidez (`StiffnessPanel` como cuerpo,
   con su título en la cabecera) pasan a secciones plegables; las
   cabeceras entran en `_apply_tab_order`;
@@ -98,20 +98,20 @@ cabecera SPDX.
     `test_collapse_all_leaves_headers` (solo cabeceras, sin barra) y
     `test_ux_025b.py`, `test_ux_025f.py` (orden de tabulación) y
     `test_spec_029.py` en verde.
-- [ ] **T11** Ventana, estado recordado: ajuste `sidebar_collapsed` en
+- [x] **T11** Ventana, estado recordado: ajuste `sidebar_collapsed` en
   `app_settings()`, escrito en cada cambio; por defecto solo «residual»;
   no entra en el deshacer ni en el proyecto — RF-4, RF-7
   - Hecho cuando: `test_collapsed_state_is_remembered` (otra ventana y
     tras cambiar de idioma; restaura el ajuste al terminar),
     `test_first_time_all_expanded` y `test_collapse_is_not_an_edit` (ni
     paso de deshacer ni proyecto modificado) en verde.
-- [ ] **T12** Ventana, menú: «View > Panel sections» con una entrada
+- [x] **T12** Ventana, menú: «View > Panel sections» con una entrada
   marcable por sección, separador, «Expand All» y «Collapse All»,
   sincronizadas con las cabeceras; *status tips* — RF-5, U3
   - Hecho cuando: `test_panel_sections_menu` (entradas en orden; marcar
     una mueve la cabecera y al revés; todo / nada) y
     `test_ux_025f.test_every_menu_action_has_a_status_tip` en verde.
-- [ ] **T13** Ventana, botones de tabla: `QToolButton` cuadrado del alto
+- [x] **T13** Ventana, botones de tabla: `QToolButton` cuadrado del alto
   del campo con icono de tabla por tema (SVG nuevos, también
   desactivado), tooltip «Pick σci from a table…» + la tabla y su fuente,
   mismo nombre accesible; iconos de nuevo al cambiar de tema — RF-12,
@@ -121,13 +121,13 @@ cabecera SPDX.
     inglés y español, icono visible en claro y oscuro) y
     `test_ux_025f.test_classifier_is_live_and_pick_buttons_say_what_they_open`
     en verde.
-- [ ] **T14** Ventana, botones del material: «Soil classifier (USCS)…» y
+- [x] **T14** Ventana, botones del material: «Soil classifier (USCS)…» y
   «Fit lab data…» en una `WrapRow` — RF-13
   - Hecho cuando: `test_material_buttons_row` (en una fila a 380 px, en
     columna en el ancho mínimo, textos enteros, en inglés y español) y
     `test_spec_029.test_narrow_sidebar_wraps_rows_instead_of_cutting` en
     verde.
-- [ ] **T15** Ventana, bloques de GHB: «Parameters» como pila de bloques
+- [x] **T15** Ventana, bloques de GHB: «Parameters» como pila de bloques
   con subtítulo y su formulario; mb, s y a en una `WrapRow` con sus
   etiquetas y *buddies*, sus notas debajo — RF-14, RF-15
   - Hecho cuando: `test_ghb_blocks` (cinco bloques con sus campos en
@@ -135,7 +135,7 @@ cabecera SPDX.
     mínimo, cada etiqueta con su *buddy*; en modo GSI siguen mostrando
     los valores calculados) y `test_spec_028.py`, `test_spec_030.py` en
     verde, sin tocarlos.
-- [ ] **T16** Ventana, bloques de los demás criterios y «Residual»
+- [x] **T16** Ventana, bloques de los demás criterios y «Residual»
   plegable: bloques del núcleo para los nueve criterios restantes; el
   bloque «Residual» como sección anidada, plegada la primera vez, con su
   entrada del menú — RF-16, RF-17, RF-5
@@ -144,7 +144,7 @@ cabecera SPDX.
     spec 013b incluidos), `test_residual_block_collapsible` (plegado la
     primera vez; menú y cabecera sincronizados) y `test_ux_025f.py` en
     verde.
-- [ ] **T17** Ventana, resúmenes: los seis resúmenes (Materiales,
+- [x] **T17** Ventana, resúmenes: los seis resúmenes (Materiales,
   Material, Rango, Parámetros, Rigidez, Residual) con números de
   `core.numbers`, coma del idioma y unidad de pantalla; se rehacen en
   cada `refresh`, al cargar un material y al cambiar de criterio —
@@ -152,14 +152,14 @@ cabecera SPDX.
   - Hecho cuando: `test_section_summaries` (los seis, en kPa y MPa, en
     inglés y español), `test_summaries_follow_material_and_criterion` (el
     estado plegado no cambia) y `test_summaries_follow_undo` en verde.
-- [ ] **T18** Ventana, errores en secciones plegadas: las notas de la
+- [x] **T18** Ventana, errores en secciones plegadas: las notas de la
   spec 030 (parámetros y residual) y de la spec 031 (peso específico,
   profundidad) se registran en su sección — RF-6
   - Hecho cuando: `test_collapsed_section_shows_errors` (GSI = 0 con
     «Parámetros» plegada; GSI residual fuera de rango con «Residual»
     plegada; peso específico 0 con «Rango» plegada; al corregir
     desaparece; ninguna se despliega sola) en verde.
-- [ ] **T19** Español y espacio: la ventana en español y la medida de
+- [x] **T19** Español y espacio: la ventana en español y la medida de
   RF-18 — RF-18, RNF de idioma, U1, U14
   - Hecho cuando: `test_sidebar_in_spanish` (cabeceras, menú, resúmenes,
     avisos y tooltips en español) y `test_ghb_fits_without_scrolling`
@@ -167,7 +167,7 @@ cabecera SPDX.
     «Materiales» plegada: desde «Material» hasta la fila de mb, s y a
     dentro del visor del panel) en verde. Si la medida falla, se para y se
     informa con los números.
-- [ ] **T20** Sin pérdidas y rapidez: las funciones de RF-19 siguen
+- [x] **T20** Sin pérdidas y rapidez: las funciones de RF-19 siguen
   respondiendo; plegar no recalcula — RF-19, RNF de rapidez, RNF de
   resultados
   - Hecho cuando: `test_nothing_lost` (añadir, plantillas, color,

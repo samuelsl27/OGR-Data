@@ -177,4 +177,15 @@ ES = {
     "GSI must be between 1 and 100.": "GSI debe estar entre 1 y 100.",
     "mi must be greater than 0.": "mi debe ser mayor que 0.",
     "D must be between 0 and 1.": "D debe estar entre 0 y 1.",
+    # spec 033: the blocks of parameters of the sidebar (glossary of spec 024)
+    "Classification": "Clasificación",
+    "Criterion constants": "Constantes del criterio",
+    "Deformability": "Deformabilidad",
+    "Peak": "Pico",
+    "Critical state": "Estado crítico",
+    "Plasticity": "Plasticidad",
+    "Initial state": "Estado inicial",
+    "Cone": "Cono",
+    "Cap": "Casquete",
+    "Other": "Otros",
 }

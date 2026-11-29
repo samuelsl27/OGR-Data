@@ -675,8 +675,13 @@ def test_window_limits_beside_the_field() -> None:
             w._widgets["set_residual_to_peak"].setChecked(False)
             w.set_form_values({"s_residual": 2.0})
             app.processEvents()
-            assert w._field_notes["s_residual"].isVisible()
-            assert w._field_notes["s_residual"].text() == tr(hoek_brown.LIMIT_REASONS["s"])
+            # spec 033 RF-17: the Residual block starts folded; unfolded, the note is beside its field
+            w._residual_section.set_expanded(True)
+            try:
+                assert w._field_notes["s_residual"].isVisible()
+                assert w._field_notes["s_residual"].text() == tr(hoek_brown.LIMIT_REASONS["s"])
+            finally:
+                w._residual_section.set_expanded(False)  # the setting as it was (rule 5)
 
 
 # ------------------------------------------------------------------ T15: edge cases of the spec

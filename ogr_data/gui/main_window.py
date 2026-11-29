@@ -8,7 +8,7 @@ import math
 import os
 
 import numpy as np
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QDoubleSpinBox,
     QFormLayout,
     QGridLayout,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -59,12 +58,14 @@ from ..core.models import CRITERIA, Criterion, defaults, inactive_fields
 from . import i18n
 from . import accelerators
 from .i18n import tr
-from .forms import SidebarScroll, responsive_form
+from .collapsible import CollapsibleSection
+from .forms import SidebarScroll, WrapRow, responsive_form
 from .number_spin import PanelSpinBox  # spec 033: the sidebar's fields, without arrows
 from .plots import EnvelopeCanvas, PathCanvas
 from .parameter_tooltip import parameter_tooltip
 from .results_panel import PanelGroup, ResultsPanel
 from ..core.numbers import format_number, symbols
+from ..core import parameter_blocks as pb
 from .settings import app_settings
 from .themes import THEMES, apply_theme
 
@@ -101,6 +102,11 @@ def _pick_tooltip(key: str) -> str:
 
 #: Recent Projects kept in the settings (spec 025c).
 RECENT_PROJECTS = 8
+
+#: spec 033 RF-4: the folded sections of the sidebar, a program setting ("materials,residual")
+COLLAPSED_SETTING = "sidebar_collapsed"
+#: RF-4, RF-17: the first time everything is unfolded except the Residual block
+DEFAULT_COLLAPSED = ("residual",)
 
 #: spec 031 RF-8: the unit weight is shown in kN/m3; the project stores MN/m3 (spec 009)
 KN_PER_MN = 1000.0
@@ -209,8 +215,11 @@ class MainWindow(QMainWindow):
         app_form.addRow(self._depth_note)
         self._app_fields.setVisible(False)
 
-        self._form_box = QGroupBox(tr("Parameters"))
-        self._form_layout = responsive_form(QFormLayout(self._form_box))
+        # spec 033: the body of the folding "Parameters" section, a pile of titled blocks (RF-14, RF-16)
+        self._form_box = QWidget()
+        self._blocks_layout = QVBoxLayout(self._form_box)
+        self._block_widgets: list[QWidget] = []
+        self._residual_section: CollapsibleSection | None = None
         self._widgets: dict[str, object] = {}
         # spec 028: form rows by key (to switch them by "Define by") and the
         # mb, s, a, Erm typed by hand, kept while GSI mode shows computed ones
@@ -234,9 +243,12 @@ class MainWindow(QMainWindow):
         # (materials, material, stress range, parameters, stiffness); the
         # results moved to a panel on the right, project and program
         # settings to File > Project Settings and the toolbar.
+        # spec 033: each section folds (RF-1, RF-2); self._sections in reading order.
         sidebar = QVBoxLayout()
-        sidebar.addWidget(self._build_material_panel())
-        material_box = QGroupBox("Material")  # i18n: ignore (same in Spanish)
+        self._sections: dict[str, CollapsibleSection] = {}
+        self._collapsed = self._read_collapsed()  # RF-4: a program setting, not the project's
+        sidebar.addWidget(self._add_section("materials", tr("Materials"), self._build_material_panel()))
+        material_box = QWidget()
         material_layout = QVBoxLayout(material_box)
         material_form = responsive_form(QFormLayout())
         material_form.setContentsMargins(0, 0, 0, 0)
@@ -251,12 +263,16 @@ class MainWindow(QMainWindow):
         material_layout.addLayout(material_form)
         self._classifier_button = QPushButton(tr("Soil classifier (USCS)…"))
         self._classifier_button.clicked.connect(self._open_classifier)
-        material_layout.addWidget(self._classifier_button)
         self._fit_button = QPushButton(tr("Fit lab data…"))
         self._fit_button.clicked.connect(self._open_fit_dialog)
-        material_layout.addWidget(self._fit_button)
-        sidebar.addWidget(material_box)
-        range_box = QGroupBox(tr("Stress range"))
+        # spec 033 RF-13: side by side, or one below the other when both do not fit whole
+        material_buttons = QWidget()
+        material_row = WrapRow(material_buttons)
+        material_row.addWidget(self._classifier_button)
+        material_row.addWidget(self._fit_button)
+        material_layout.addWidget(material_buttons)
+        sidebar.addWidget(self._add_section("material", "Material", material_box))  # i18n: ignore (same in Spanish)
+        range_box = QWidget()
         range_form = responsive_form(QFormLayout(range_box))
         range_form.addRow(symbols(tr("Application (sigma3max range)")), self._application_combo)
         self._sig3max_label = QLabel(symbols(tr("sig3max (envelope range)")))
@@ -269,9 +285,11 @@ class MainWindow(QMainWindow):
         self._sig3max_source.setVisible(False)
         range_form.addRow(self._sig3max_source)
         range_form.addRow(self._app_fields)
-        sidebar.addWidget(range_box)
-        sidebar.addWidget(self._form_box)
-        sidebar.addWidget(self._stiffness_box)
+        sidebar.addWidget(self._add_section("stress_range", tr("Stress range"), range_box))
+        sidebar.addWidget(self._add_section("parameters", tr("Parameters"), self._form_box))
+        stiffness = self._add_section("stiffness", self._stiffness_box.title(), self._stiffness_box)
+        self._stiffness_box.title_changed.connect(stiffness.setTitle)  # "Stiffness (CamClay Isotropic)"
+        sidebar.addWidget(stiffness)
         sidebar.addStretch(1)
         # spec 017: display stress unit, now in the toolbar and Project Settings
         self._unit_combo = QComboBox()
@@ -286,6 +304,7 @@ class MainWindow(QMainWindow):
         scroll.setObjectName("sidebar")
         scroll.setWidget(sidebar_widget)
         self._sidebar_scroll = scroll
+        self._build_sections_menu()
 
         self._principal = EnvelopeCanvas(
             tr("Principal Stresses"), tr("sigma3 ({0})").format(self._stress_unit),
@@ -460,6 +479,9 @@ class MainWindow(QMainWindow):
             act.setChecked(unit_name == self._stress_unit)
             unit_group.addAction(act)
             self._unit_actions[unit_name] = act
+        # spec 033 RF-5: View > Panel sections, filled once the sections exist (rule 3)
+        self._sections_menu = view_menu.addMenu(tr("Panel sections"))
+        self._section_actions: dict[str, QAction] = {}
         view_menu.addSeparator()
         view_menu.addAction(tr("Graph Editor…"), self._open_graph_editor)
         # spec 025b: View > Results panel / Toolbar (added once they exist)
@@ -867,10 +889,126 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------- spec 011: materials
 
+    def _sidebar_sections(self) -> list[CollapsibleSection]:
+        """Every folding section of the sidebar, in reading order, with the Residual block (spec 033)."""
+
+        sections = list(self._sections.values())
+        if getattr(self, "_residual_section", None) is not None:
+            sections.insert(sections.index(self._sections["parameters"]) + 1, self._residual_section)
+        return sections
+
+    def _add_section(self, key: str, title: str, body: QWidget) -> CollapsibleSection:
+        """A folding section of the sidebar around ``body`` (spec 033 RF-1)."""
+
+        section = CollapsibleSection(key, title)
+        section.set_body(body)
+        section.apply_theme(self._theme)
+        section.set_expanded(key not in self._collapsed)
+        section.toggled.connect(lambda expanded, k=key: self._section_toggled(k, expanded))
+        self._sections[key] = section
+        return section
+
+    def _build_sections_menu(self) -> None:
+        """View > Panel sections: one checkable entry per section and the Residual block, Expand / Collapse All (RF-5).
+
+        An entry and its header are one state: checking one moves the other.
+        """
+
+        entries = [(key, section.title()) for key, section in self._sections.items()]
+        entries[-1] = ("stiffness", tr("Stiffness"))  # its header names the model; the entry, the section
+        entries.insert(len(entries) - 1, (pb.RESIDUAL, tr("Residual")))  # RF-17: the block that folds
+        for key, title in entries:
+            act = self._sections_menu.addAction(title)
+            act.setCheckable(True)
+            act.setChecked(key not in self._collapsed)
+            act.setStatusTip(tr("Show or fold the {0} section of the sidebar.").format(title))
+            act.toggled.connect(lambda checked, k=key: self._set_section_expanded(k, checked))
+            self._section_actions[key] = act
+        self._sections_menu.addSeparator()
+        self._sections_menu.addAction(tr("Expand All"), lambda: self._set_all_sections(True))
+        self._sections_menu.addAction(tr("Collapse All"), lambda: self._set_all_sections(False))
+
+    def _set_section_expanded(self, key: str, expanded: bool) -> None:
+        """Fold or unfold section ``key``; a block the criterion lacks keeps the choice for later."""
+
+        section = {s.key: s for s in self._sidebar_sections()}.get(key)
+        if section is not None:
+            section.set_expanded(expanded)  # -> _section_toggled
+        else:
+            self._section_toggled(key, expanded)
+
+    def _set_all_sections(self, expanded: bool) -> None:
+        for key in self._section_actions:
+            self._set_section_expanded(key, expanded)
+
+    def _register_error_notes(self) -> None:
+        """The notes of specs 030 and 031 count in the header of their folded section (spec 033 RF-6)."""
+
+        if "stiffness" not in getattr(self, "_sections", {}):
+            return
+        self._sections["stress_range"].clear_notes()
+        self._sections["stress_range"].register_notes([self._unit_weight_note, self._depth_note])
+        self._sections["parameters"].clear_notes()
+        self._sections["parameters"].register_notes(list(self._field_notes.values()))
+        if self._residual_section is not None:
+            residual = pb.blocks_by_key(self._criterion_combo.currentData())[pb.RESIDUAL].fields
+            self._residual_section.register_notes([n for k, n in self._field_notes.items() if k in residual])
+
+    def _apply_pick_icons(self) -> None:
+        """The table icon of the pick buttons, in the theme's colours (spec 033 RF-12)."""
+
+        from pathlib import Path
+
+        folder = Path(__file__).parent / "icons"
+        theme = "dark" if self._theme == "dark" else "light"
+        icon = QIcon()
+        icon.addFile(str(folder / f"pick_table_{theme}.svg"), QSize(16, 16), QIcon.Mode.Normal)
+        icon.addFile(str(folder / f"pick_table_{theme}_disabled.svg"), QSize(16, 16), QIcon.Mode.Disabled)
+        for button in getattr(self, "_pick_buttons", {}).values():
+            button.setIcon(icon)
+
+    def _update_residual_action(self) -> None:
+        """The Residual entry works only for a criterion with a Residual block (rule 7)."""
+
+        act = self._section_actions.get(pb.RESIDUAL)
+        if act is not None:
+            has = pb.RESIDUAL in pb.blocks_by_key(self._criterion_combo.currentData())
+            act.setEnabled(has)
+            act.setToolTip("" if has else tr("This criterion has no residual parameters."))
+
+    def _read_collapsed(self) -> set[str]:
+        """The folded sections saved in the settings; the first time, only the Residual block (RF-4, RF-17)."""
+
+        value = self._settings.value(COLLAPSED_SETTING)
+        if value is None:
+            return set(DEFAULT_COLLAPSED)
+        if isinstance(value, (list, tuple)):  # QSettings may give a list back for "a,b"
+            return {str(v) for v in value if v}
+        return {key for key in str(value).split(",") if key}
+
+    def collapsed_sections(self) -> set[str]:
+        """Keys of the folded sections, as saved (spec 033 RF-4)."""
+
+        return set(self._collapsed)
+
+    def _section_toggled(self, key: str, expanded: bool) -> None:
+        """A section folded or unfolded: remember it at once (RF-4). Not an edit: no undo step (RF-7)."""
+
+        if expanded:
+            self._collapsed.discard(key)
+        else:
+            self._collapsed.add(key)
+        self._settings.setValue(COLLAPSED_SETTING, ",".join(sorted(self._collapsed)))
+        act = getattr(self, "_section_actions", {}).get(key)
+        if act is not None and act.isChecked() != expanded:
+            act.blockSignals(True)
+            act.setChecked(expanded)
+            act.blockSignals(False)
+
     def _build_material_panel(self) -> QWidget:
         """Materials tree (Visibility panel of the reference program) with its buttons."""
 
-        box = QGroupBox(tr("Materials"))
+        box = QWidget()
         layout = QVBoxLayout(box)
         self._tree = QTreeWidget()
         self._tree.setHeaderHidden(True)
@@ -956,6 +1094,7 @@ class MainWindow(QMainWindow):
         finally:
             self._tree_updating = False
         self._update_action_states()
+        self._update_summaries()  # spec 033: the name and count of the folded "Materials"
 
     def _update_action_states(self) -> None:
         """What cannot run is disabled and says why (spec 025d RF-5)."""
@@ -1510,6 +1649,9 @@ class MainWindow(QMainWindow):
             canvas.apply_theme(name)
         self._populate_tree()  # automatic-color swatches follow the theme
         self._apply_toolbar_icons()
+        for section in self._sidebar_sections():
+            section.apply_theme(name)  # spec 033: the triangles of the theme
+        self._apply_pick_icons()
         self.refresh()
 
     # ---------------------------------------------------------- spec 017: display units
@@ -2249,17 +2391,70 @@ class MainWindow(QMainWindow):
     def _criterion(self) -> Criterion:
         return CRITERIA[self._criterion_combo.currentData()]
 
+    def _build_blocks(self, criterion: str) -> dict[str, QFormLayout]:
+        """The blocks of the criterion's parameters, each with its subtitle and form (spec 033 RF-14, RF-16).
+
+        The core says which (``core.parameter_blocks``). The Residual block
+        folds (RF-17); a criterion with a single block shows it without a
+        subtitle (RF-16 as changed on 2026-11-29). Returns the form of each
+        block by its key.
+        """
+
+        from PySide6.QtWidgets import QApplication
+
+        focus = QApplication.focusWidget()
+        for old in self._block_widgets:
+            if focus is not None and (old is focus or old.isAncestorOf(focus)):
+                self._sections["parameters"].toggle.setFocus()  # not lost with the old form
+            self._blocks_layout.removeWidget(old)
+            old.hide()
+            old.deleteLater()
+        self._block_widgets, self._residual_section = [], None
+        forms: dict[str, QFormLayout] = {}
+        blocks = pb.blocks(criterion)
+        for block in blocks:
+            host = QWidget()
+            form = responsive_form(QFormLayout(host))
+            form.setContentsMargins(0, 0, 0, 0)
+            if block.key == pb.RESIDUAL:
+                container = CollapsibleSection(pb.RESIDUAL, tr(block.title), level=1)  # i18n: registry
+                container.set_body(host)
+                container.apply_theme(self._theme)
+                container.set_expanded(pb.RESIDUAL not in self._collapsed)
+                container.toggled.connect(lambda expanded: self._section_toggled(pb.RESIDUAL, expanded))
+                self._residual_section = container
+            else:
+                container = QWidget()
+                column = QVBoxLayout(container)
+                column.setContentsMargins(0, 0, 0, 2)
+                column.setSpacing(2)
+                if len(blocks) > 1:
+                    title = QLabel(tr(block.title))  # i18n: registry
+                    title.setObjectName("blockTitle")
+                    font = title.font()
+                    font.setBold(True)
+                    title.setFont(font)
+                    column.addWidget(title)
+                column.addWidget(host)
+            self._blocks_layout.addWidget(container)
+            self._block_widgets.append(container)
+            forms[block.key] = form
+        return forms
+
     def _rebuild_form(self) -> None:
-        self._stiffness_box.set_criterion(self._criterion_combo.currentData())
-        while self._form_layout.rowCount():
-            self._form_layout.removeRow(0)
+        criterion_key = self._criterion_combo.currentData()
+        self._stiffness_box.set_criterion(criterion_key)
+        forms = self._build_blocks(criterion_key)
+        # spec 033 RF-15: mb, s and a of Generalized Hoek-Brown in one row (each with its label)
+        constants_row: WrapRow | None = None
         self._widgets = {}
         self._editors, self._field_labels, self._base_tips = {}, {}, {}
         self._field_notes: dict[str, QLabel] = {}  # spec 028 RF-8: why a typed value is refused
         self._typed = {k: v for k, v in defaults(self._criterion_combo.currentData()).items() if k in TYPED_KEYS}
         self._mode = hoek_brown.DEFINE_BY[0]
-        self._pick_buttons: dict[str, QPushButton] = {}
+        self._pick_buttons: dict[str, QToolButton] = {}
         for field in self._criterion().fields:
+            form = forms[pb.block_of(criterion_key, field.key)]
             if field.kind == "bool":
                 widget = QCheckBox()
                 widget.setChecked(bool(field.default))
@@ -2305,10 +2500,17 @@ class MainWindow(QMainWindow):
                 row = QHBoxLayout(editor)
                 row.setContentsMargins(0, 0, 0, 0)
                 row.addWidget(widget, stretch=1)
-                pick_button = QPushButton(tr("Pick…"))
+                # spec 033 RF-12: a square button with a table icon, as tall as its field (>= 24 px, U12)
+                pick_button = QToolButton()
+                pick_button.setObjectName("pickButton")
+                side = max(24, widget.sizeHint().height())
+                pick_button.setFixedSize(side, side)
+                pick_button.setIconSize(QSize(16, 16))
+                pick_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+                name = tr("Pick {0} from a table…").format(pb.symbol(self._criterion_combo.currentData(), field.key))
                 # spec 025f RF-8: which table it opens and where the table comes from
-                pick_button.setToolTip(_pick_tooltip(field.pick))
-                pick_button.setAccessibleName(f"{tr('Pick…')} {tr(field.label)}")  # i18n: registry
+                pick_button.setToolTip(f"{name}\n{_pick_tooltip(field.pick)}")
+                pick_button.setAccessibleName(name)
                 pick_button.clicked.connect(lambda _=False, f=field, w=widget: self._pick(f, w))
                 row.addWidget(pick_button)
                 self._pick_buttons[field.key] = pick_button
@@ -2337,7 +2539,19 @@ class MainWindow(QMainWindow):
                 tip = f"{tip[:-5]}<br><i>{note}</i></qt>" if tip.endswith("</qt>") else note
             label.setToolTip(tip)
             widget.setToolTip(tip)
-            self._form_layout.addRow(label, editor)
+            if criterion_key == "generalized_hoek_brown" and field.key in ("mb", "s", "a"):
+                if constants_row is None:
+                    row_host = QWidget()
+                    constants_row = WrapRow(row_host)
+                    form.addRow(row_host)
+                pair = QWidget()
+                pair_layout = QHBoxLayout(pair)
+                pair_layout.setContentsMargins(0, 0, 0, 0)
+                pair_layout.addWidget(label)
+                pair_layout.addWidget(editor, stretch=1)
+                constants_row.addWidget(pair)
+            else:
+                form.addRow(label, editor)
             self._editors[field.key], self._field_labels[field.key], self._base_tips[field.key] = editor, label, tip
             if field.key in NOTE_KEYS and self._criterion_combo.currentData() == "generalized_hoek_brown":
                 # specs 028 RF-8, 030 RF-4: the range broken, under its field
@@ -2345,16 +2559,19 @@ class MainWindow(QMainWindow):
                 note.setWordWrap(True)
                 note.setStyleSheet("font-style: italic;")
                 note.setVisible(False)
-                self._form_layout.addRow(note)
+                form.addRow(note)
                 self._field_notes[field.key] = note
             if field.key == "define_by":  # why a deduction was refused (RF-6c), right below it
                 self._deduce_note = QLabel()
                 self._deduce_note.setWordWrap(True)
                 self._deduce_note.setVisible(False)
-                self._form_layout.addRow(self._deduce_note)
+                form.addRow(self._deduce_note)
         self._update_mode_fields(self._params())
         self._apply_range_tooltips()
         self._apply_tab_order()
+        self._update_residual_action()
+        self._apply_pick_icons()
+        self._register_error_notes()
         if hasattr(self, "_sidebar_scroll"):
             self._sidebar_scroll.updateGeometry()  # spec 029: new rows, new minimum width
 
@@ -2510,20 +2727,29 @@ class MainWindow(QMainWindow):
         order, which follows creation, jumped around.
         """
 
-        if not hasattr(self, "_tree") or not hasattr(self, "_stiffness_box"):
+        if not hasattr(self, "_tree") or "stiffness" not in getattr(self, "_sections", {}):
             return
+        sections = self._sections
         chain = [
-            self._tree, self._add_button, self._duplicate_button, self._delete_button,
-            self._name_edit, self._criterion_combo, self._classifier_button, self._fit_button,
-            self._application_combo, self._sig3max, self._unit_weight, self._app_depth,
+            sections["materials"].toggle, self._tree, self._add_button, self._duplicate_button, self._delete_button,
+            sections["material"].toggle, self._name_edit, self._criterion_combo, self._classifier_button, self._fit_button,
+            sections["stress_range"].toggle, self._application_combo, self._sig3max, self._unit_weight, self._app_depth,
+            sections["parameters"].toggle,
         ]
-        for key, widget in self._widgets.items():
-            chain.append(widget)
-            if key in self._pick_buttons:
-                chain.append(self._pick_buttons[key])
-            if key == "define_by":
-                chain.append(self._deduce_button)
-        chain += self._stiffness_box.tab_chain()
+        # spec 033: block after block, as they read (the Residual block with its header)
+        for block in pb.blocks(self._criterion_combo.currentData()):
+            if block.key == pb.RESIDUAL and self._residual_section is not None:
+                chain.append(self._residual_section.toggle)
+            for key in block.fields:
+                widget = self._widgets.get(key)
+                if widget is None:
+                    continue
+                chain.append(widget)
+                if key in self._pick_buttons:
+                    chain.append(self._pick_buttons[key])
+                if key == "define_by":
+                    chain.append(self._deduce_button)
+        chain += [sections["stiffness"].toggle, *self._stiffness_box.tab_chain()]
         for first, second in zip(chain, chain[1:]):
             QWidget.setTabOrder(first, second)
 
@@ -2836,7 +3062,45 @@ class MainWindow(QMainWindow):
         """Redraw from the form and record the edit that led here (spec 023)."""
 
         self._redraw()
+        self._update_summaries()
         self._checkpoint()
+
+    # ------------------------------------------------- spec 033: what a folded section says
+
+    def _value_text(self, criterion: str, key: str, value) -> str:
+        """A parameter as a summary writes it: its symbol, the number of the screen and its unit (spec 025e)."""
+
+        unit = {f.key: f.unit for f in CRITERIA[criterion].fields}.get(key, "")
+        number = float(value)
+        if unit == "kPa":
+            text = f"{i18n.localize(format_number(number * self._kpa_scale()))} {self._stress_unit}"
+        elif unit == "deg":
+            text = f"{i18n.localize(format_number(number, 'angle'))}°"
+        else:
+            text = i18n.localize(format_number(number))
+        return f"{symbols(pb.symbol(criterion, key))} {text}"
+
+    def _update_summaries(self) -> None:
+        """The one-line summary of each section, shown while it is folded (RF-3, RF-17)."""
+
+        if not getattr(self, "_sections", None) or not self._widgets or "stiffness" not in self._sections:
+            return
+        sections = self._sections
+        count = len(self._project.materials)
+        materials = tr("1 material") if count == 1 else tr("{0} materials").format(count)
+        sections["materials"].set_summary(f"{self._current_material().name} · {materials}")
+        criterion = self._criterion_combo.currentData()
+        sections["material"].set_summary(tr(CRITERIA[criterion].label))  # i18n: registry
+        sig3max = f"{symbols('sig3max')} {i18n.localize(format_number(self._sig3max.value()))} {self._stress_unit}"
+        sections["stress_range"].set_summary(f"{self._application_combo.currentText()} · {sig3max}")
+        params = self._params()
+        sections["parameters"].set_summary(
+            " · ".join(self._value_text(criterion, key, params[key]) for key in pb.summary_fields(criterion, params)))
+        if self._residual_section is not None:
+            keys = pb.residual_summary_fields(criterion, params)
+            self._residual_section.set_summary(
+                tr("same as peak") if keys is None else " · ".join(self._value_text(criterion, k, params[k]) for k in keys))
+        sections["stiffness"].set_summary(self._stiffness_box.summary())
 
     def _redraw(self) -> None:
         key = self._criterion_combo.currentData()

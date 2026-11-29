@@ -317,9 +317,37 @@ QAbstractSpinBox[compact="true"]::up-arrow, QAbstractSpinBox[compact="true"]::do
     return rules
 
 
+#: folding sections of the sidebar: (title, rule under the header, hover, focus) per theme
+_SECTION_COLORS = {
+    "light": ("#40607a", "#c0c0c0", "#e8f1fb", "#4a90d9"),
+    "dark": ("#9ab6d6", "#555555", "#3f4a5c", "#6aa3d5"),
+}
+
+
+def _section_rules(theme: str) -> str:
+    """Headers of the sidebar's folding sections (spec 033): the title colour of the group boxes
+    they replace, a rule under each, and a visible focus (U13). Checked means unfolded, not pressed.
+    Also the square pick buttons of the fields (RF-12)."""
+
+    title, rule, hover, focus = _SECTION_COLORS[theme]
+    button_border, button = _SPIN_COLORS[theme][:2]  # spec 033 RF-12: the pick buttons look like the fields' buttons
+    return f"""
+QWidget#sectionHeader {{ border-bottom: 1px solid {rule}; margin-top: 4px; }}
+QToolButton#sectionToggle, QToolButton#blockToggle {{
+    color: {title}; background-color: transparent; border: 1px solid transparent; padding: 2px; margin: 0px;
+}}
+QToolButton#sectionToggle:checked, QToolButton#blockToggle:checked {{ background-color: transparent; border-color: transparent; }}
+QToolButton#sectionToggle:hover, QToolButton#blockToggle:hover {{ background-color: {hover}; }}
+QToolButton#sectionToggle:focus, QToolButton#blockToggle:focus {{ border: 1px solid {focus}; }}
+QToolButton#pickButton {{ border: 1px solid {button_border}; background-color: {button}; padding: 1px; margin: 0px; }}
+QToolButton#pickButton:hover {{ background-color: {hover}; }}
+QToolButton#pickButton:focus {{ border: 1px solid {focus}; }}
+"""
+
+
 THEMES: dict[str, str] = {
-    "light": _LIGHT + _spin_rules("light"),
-    "dark": _DARK + _spin_rules("dark"),
+    "light": _LIGHT + _spin_rules("light") + _section_rules("light"),
+    "dark": _DARK + _spin_rules("dark") + _section_rules("dark"),
 }
 
 # Matplotlib series colors per theme (same family as the QSS tokens).

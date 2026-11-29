@@ -180,12 +180,15 @@ def test_panel_and_toolbar_state_is_remembered() -> None:
 def test_sidebar_holds_only_the_material() -> None:
     """RF-5, RF-6: titled sections in order; no unit, title, file or clipboard there."""
 
-    from PySide6.QtWidgets import QGroupBox, QLineEdit, QPushButton, QScrollArea
+    from PySide6.QtWidgets import QLineEdit, QPushButton, QScrollArea
+
+    from ogr_data.gui.collapsible import CollapsibleSection
 
     app, w = _window()
     try:
         sidebar = w.findChild(QScrollArea, "sidebar").widget()
-        boxes = [b.title() for b in sidebar.findChildren(QGroupBox) if b.parentWidget() is sidebar]
+        # spec 033: the titled sections fold; they were QGroupBox until then
+        boxes = [b.title() for b in sidebar.findChildren(CollapsibleSection) if b.parentWidget() is sidebar]
         assert boxes == ["Materials", "Material", "Stress range", "Parameters", w._stiffness_box.title()], boxes
         buttons = {b.text() for b in sidebar.findChildren(QPushButton)}
         assert not buttons & {"Copy material", "Copy data", "Copy plot", "Save…", "Load…", "Import .roc…"}
