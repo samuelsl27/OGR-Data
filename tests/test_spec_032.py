@@ -275,3 +275,66 @@ def test_erm_not_computed_has_its_reason() -> None:
     # every text the interface must translate is listed
     for group in rg.groups(_material("generalized_hoek_brown", params)):
         assert group.title in rg.TEXTS and (not group.origin or group.origin in rg.TEXTS)
+
+# ------------------------------------------------- T5: the text of the groups
+
+
+def test_groups_match_ormas() -> None:
+    """RNF: the values of the groups against ORMAS V2.0 (01_ormas_default.png), 0.5 %."""
+
+    from ogr_data.core import result_groups as rg
+
+    groups = {g.key: g for g in rg.groups(_material("generalized_hoek_brown", _ormas_params()))}
+    values = {row.key: row.value for g in groups.values() for row in g.rows}
+    # the inputs shown again are the ones typed
+    assert (values["sigci"], values["gsi"], values["mi"], values["d"], values["ei"]) == (30.0, 50.0, 10.0, 0.0, 12000.0)
+    for key, expected in (("mb", 1.6768), ("a", 0.5057), ("sigt", -0.0692), ("sigc", 1.8068), ("sigcm", 5.2300),
+                          ("c", 1.4941), ("phi", 30.52), ("erm", 3686.23)):
+        assert _close(values[key], expected), (key, values[key], expected)
+    # ORMAS shows s with 4 decimals (0.0039): 0.5 % of it is less than its rounding
+    assert round(values["s"], 4) == 0.0039
+    assert values["range"] == (values["sigt"], ORMAS_SIG3MAX)
+    # as written in MPa: what ORMAS shows, to its decimals
+    text = {row.key: rg.value_text(row, "MPa") for g in groups.values() for row in g.rows}
+    assert text["c"].startswith("1.4941") and text["c"].endswith(" MPa") and text["phi"].startswith("30.51") and text["phi"].endswith("°")
+    assert text["sigcm"].startswith("5.23") and text["erm"].startswith("3686.23") and text["mb"].startswith("1.6767")
+
+
+def test_group_text_by_unit() -> None:
+    """RF-10 (U8): one text for the panel and the report, in the display unit, with symbols or names."""
+
+    from ogr_data.core import result_groups as rg
+    from ogr_data.core import units
+    from ogr_data.core.numbers import format_number, symbols
+
+    groups = rg.groups(_material("generalized_hoek_brown", _ormas_params(), mode="general"))
+    fit = next(g for g in groups if g.key == "mc_fit")
+    c, phi, stress_range, app = fit.rows
+    for unit in ("kPa", "MPa"):
+        short = dict(rg.text_rows(fit, unit, short=True))
+        assert short["c"] == units.stress_text(c.value, unit) and short["phi"] == f"{format_number(phi.value, 'angle')}°"
+        low, high = stress_range.value
+        assert short["sigma3"] == f"{format_number(units.to_display(low, unit))} to {units.stress_text(high, unit)}"
+        assert short["Application"] == "General"
+        named = dict(rg.text_rows(fit, unit))
+        assert list(named) == ["Equivalent cohesion c", "Equivalent friction angle phi", "Range of sigma3", "Application"]
+        assert list(named.values()) == list(short.values())  # the same values under either label
+    assert dict(rg.text_rows(fit, "kPa", short=True))["sigma3"].endswith(" to 7500 kPa")
+    # the panel's labels become symbols; no internal key is shown (U8)
+    labels = [symbols(label) for g in groups for label, _ in rg.text_rows(g, "kPa", short=True)]
+    assert labels == ["σci", "GSI", "mi", "D", "Ei", "mb", "s", "a", "c", "φ", "σ₃", "Application", "σt", "σc", "σcm", "Erm"]
+    # the flat list of derived results leaves out the inputs and the range
+    listed = [label for g in groups for label, _ in rg.text_rows(g, "kPa", short=True, listed_only=True)]
+    assert listed == ["mb", "s", "a", "c", "phi", "sigt", "sigc", "sigcm", "Erm"]
+    # translated: the range and the fixed texts; numbers stay as they are
+    spanish = {"{0} to {1}": "de {0} a {1}", "General": "General", "Equivalent cohesion c": "Cohesión equivalente c"}
+    es = dict(rg.text_rows(fit, "kPa", lambda t: spanish.get(t, t)))
+    assert es["Cohesión equivalente c"] == units.stress_text(c.value, "kPa") and es["Range of sigma3"].startswith("de ")
+    # the API's values: kPa and degrees
+    api = rg.api_values(fit)
+    assert api["c_kpa"] == c.value * 1000.0 and api["phi_deg"] == phi.value and api["application"] == "General"
+    assert api["range_kpa"] == [low * 1000.0, 7500.0]
+    # Power Curve: the range is in the normal stress
+    (only,) = rg.groups(_material("power_curve"))
+    assert [symbols(label) for label, _ in rg.text_rows(only, "kPa", short=True)] == ["c", "φ", "σn", "Application"]
+    assert dict(rg.text_rows(only, "kPa"))["Range of sigma_n"] == "0 to 7500 kPa"

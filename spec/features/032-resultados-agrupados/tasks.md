@@ -40,7 +40,7 @@ textos que introduce (lo exige `test_i18n`).
     `test_origin_lines` (calculados, escritos, a = 0,5, equivalente,
     mínimos cuadrados) y `test_erm_not_computed_has_its_reason` en verde,
     sin Qt.
-- [ ] **T5** Núcleo, el texto de los grupos: cada fila escrita una vez
+- [x] **T5** Núcleo, el texto de los grupos: cada fila escrita una vez
   en la unidad de pantalla con `core.numbers`, con rótulo de símbolo o de
   nombre — RF-10, RNF de validación
   - Hecho cuando: `test_groups_match_ormas` (los nueve valores de la

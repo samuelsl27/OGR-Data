@@ -21,7 +21,9 @@ Groups, in this order, each left out when it does not apply:
 
 The core knows no languages: titles, names and notes are English texts
 (``TEXTS`` lists them for the interface's dictionaries) and the functions
-that write a text take ``translate``. Values are kept in MPa and degrees.
+that write a text take ``translate``. Values are kept in MPa and degrees;
+:func:`value_text` writes them in the display unit with the screen format
+of spec 025e (``core.numbers``), the same for the panel and the report.
 """
 
 from __future__ import annotations
@@ -32,8 +34,10 @@ from typing import Callable, Mapping
 from . import application
 from . import hoek_brown
 from . import material_results as mr
+from . import units
 from .hoek_brown import ModulusMethod
 from .models import CRITERIA, MODULUS_METHODS
+from .numbers import format_number
 
 Translate = Callable[[str], str]
 
@@ -71,6 +75,8 @@ ORIGINS = {
 }
 #: spec 028 RF-6: the value of an Erm that was neither computed nor typed
 NOT_COMPUTED = "not computed"
+#: a stress range as it is written, the unit once at the end: "-69.17 to 7500 kPa"
+RANGE_TEXT = "{0} to {1}"
 #: names of the rows that are not registry fields (the report's labels; the panel shows the symbol)
 NAMES = {
     "sigt": "Tensile strength sigt",
@@ -92,7 +98,7 @@ APPLICATION_LABELS = {
     application.SLOPE: "Slope",
 }
 #: Every English text of this module that the interface translates (spec 024).
-TEXTS = tuple(dict.fromkeys([*TITLES.values(), *ORIGINS.values(), NOT_COMPUTED, *NAMES.values(),
+TEXTS = tuple(dict.fromkeys([*TITLES.values(), *ORIGINS.values(), NOT_COMPUTED, RANGE_TEXT, *NAMES.values(),
                              *APPLICATION_LABELS.values()]))
 
 
@@ -258,3 +264,49 @@ def label_text(row: Row, translate: Translate | None = None, short: bool = False
     """The row's label: its symbol in the panel (``short``), its name in the report."""
 
     return row.symbol if short and row.symbol else _t(row.name, translate)
+
+
+def value_text(row: Row, unit: str, translate: Translate | None = None) -> str:
+    """The row's value as the screen writes it (spec 025e), stresses in the display ``unit``.
+
+    One writing for the panel and the report (RF-10); each puts the decimal
+    separator of its language afterwards, as it already does.
+    """
+
+    if row.kind == STRESS:
+        return units.stress_text(row.value, unit)
+    if row.kind == ANGLE:
+        return f"{format_number(row.value, 'angle')}°"
+    if row.kind == NUMBER:
+        return format_number(row.value)
+    if row.kind == RANGE:
+        low, high = row.value
+        return _t(RANGE_TEXT, translate).format(format_number(units.to_display(low, unit)), units.stress_text(high, unit))
+    return _t(str(row.value), translate)
+
+
+def text_rows(group: Group, unit: str, translate: Translate | None = None, short: bool = False,
+              listed_only: bool = False) -> list[tuple[str, str]]:
+    """(label, value) of the rows of a group; ``listed_only`` leaves out the inputs and the range of the fit."""
+
+    return [(label_text(row, translate, short), value_text(row, unit, translate))
+            for row in group.rows if row.listed or not listed_only]
+
+
+def api_values(group: Group) -> dict:
+    """The rows of a group as the API gives them: stresses in kPa, angles in degrees, texts as they are."""
+
+    out: dict = {}
+    for row in group.rows:
+        if row.kind == STRESS:
+            out[f"{row.key}_kpa"] = float(row.value) * 1000.0
+        elif row.kind == ANGLE:
+            out[f"{row.key}_deg"] = float(row.value)
+        elif row.kind == RANGE:
+            low, high = row.value
+            out[f"{row.key}_kpa"] = [float(low) * 1000.0, float(high) * 1000.0]
+        elif row.kind == NUMBER:
+            out[row.key] = float(row.value)
+        else:
+            out[row.key] = str(row.value)
+    return out

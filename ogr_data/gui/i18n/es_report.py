@@ -70,6 +70,7 @@ ES = {
     "Erm entered by the user": "Erm escrito por el usuario",
     "Range of sigma3": "Rango de sigma3",
     "Range of sigma_n": "Rango de sigma_n",
+    "{0} to {1}": "de {0} a {1}",  # a stress range: "de -69,17 a 7500 kPa"
     "Computation": "Cálculo",
     "not available ({0})": "no disponible ({0})",
     # failure states and stress paths

@@ -172,7 +172,8 @@ def registry_labels() -> set[str]:
     labels.update({fitting.TRIAXIAL, fitting.DIRECT} - {"triaxial", "direct"})
     labels.add(rpt.ERM_NOT_COMPUTED)  # spec 028
     labels.update(rg.TEXTS)  # spec 032: titles, names and origin lines of the groups of results
-    return {x for x in labels if _needs_translation(x)}
+    # "{0} to {1}" has no word of three letters, but it is translated ("de {0} a {1}")
+    return {x for x in labels if _needs_translation(x)} | {rg.RANGE_TEXT}
 
 
 def history_labels() -> set[str]:
