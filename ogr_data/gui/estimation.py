@@ -19,7 +19,8 @@ from __future__ import annotations
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -125,13 +126,20 @@ class QuantifiedGsiChart(FigureCanvasQTAgg):
 CHART_LANGUAGES = (("en", "English (original)"), ("es", "Español"))  # codes; names shown with tr() below
 
 
+def gsi_dialog_size(available: QSize) -> QSize:
+    """The GSI dialog's first size: 1000 × 860, or the available screen area if that is smaller (spec 034, RF-11)."""
+
+    return QSize(min(1000, available.width()), min(860, available.height()))
+
+
 class GsiDialog(QDialog):
     """GSI: 2000 selector, digitized charts (2000 / flysch / heterogeneous), quantified chart and calculator (2013)."""
 
     def __init__(self, parent=None, theme: str = "light", lang: str | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("Pick GSI"))
-        self.resize(1000, 860)
+        screen = (parent.screen() if parent is not None else None) or QGuiApplication.primaryScreen()
+        self.resize(gsi_dialog_size(screen.availableGeometry().size()) if screen is not None else QSize(1000, 860))
         self.value: float | None = None
         if lang is None:  # spec 024: the charts start in the interface language
             lang = current_language()
@@ -139,7 +147,7 @@ class GsiDialog(QDialog):
         self._tabs = QTabWidget()
 
         # 1. Hoek & Marinos (2000) selector (spec 003)
-        self._chart2000 = GsiPickerDialog(self)
+        self._chart2000 = GsiPickerDialog(self, lang=self._lang)
         self._chart2000.setWindowFlags(Qt.WindowType.Widget)  # embedded as a tab page
         for box in self._chart2000.findChildren(QDialogButtonBox):
             box.hide()
@@ -371,6 +379,7 @@ class GsiDialog(QDialog):
             self._language.setCurrentIndex(self._language.findData(lang))
         for page in self._digitized.values():
             page.set_language(lang)
+        self._chart2000.set_language(lang)  # spec 034, U14: the selector names things as the chart does
         self._update_result()
 
     def _language_chosen(self) -> None:

@@ -14,7 +14,7 @@ Todo archivo nuevo lleva la cabecera SPDX.
   aprobación»); roadmap con la 034 en curso — RF-2, RF-4, RF-11, RF-12
   - Hecho cuando: la propietaria aprueba el diff y `test_spec_027` está en
     verde.
-- [ ] **T2** Datos: en los tres `gsi_digitized_*.json`, `texts.footnotes`
+- [x] **T2** Datos: en los tres `gsi_digitized_*.json`, `texts.footnotes`
   pasa a `texts.legend` (símbolo `arrow` / `na` + texto, sin las marcas
   «(flecha)» ni «(leyenda de la flecha)») y se añade `i18n.<idioma>.source`
   (en español, con «Traducción al español propia, no oficial»);
@@ -23,7 +23,7 @@ Todo archivo nuevo lleva la cabecera SPDX.
     marca; el texto de cada entrada es el de la nota anterior sin la marca,
     letra por letra), `test_source_per_language` (mismas claves en los dos
     idiomas; el aviso solo en español) y `test_gsi_charts` en verde.
-- [ ] **T3** Disposición de la carta general: sección `sheet` medida sobre
+- [x] **T3** Disposición de la carta general: sección `sheet` medida sobre
   el PDF de Marinos y Hoek (2000), p. 4 (proporción de la rejilla, extensión
   de la hoja, cajas de título, instrucciones, rótulos de eje, flechas,
   cinco columnas, seis filas con su croquis y fuente); `core/gsi_chart_sheet.py`
@@ -31,17 +31,17 @@ Todo archivo nuevo lleva la cabecera SPDX.
   - Hecho cuando: `test_sheet_boxes` (general: todas dentro de la hoja,
     ninguna pisa la rejilla ni a otra; una caja de croquis por fila: 6) en
     verde.
-- [ ] **T4** Disposición de flysch: sección `sheet` medida sobre
+- [x] **T4** Disposición de flysch: sección `sheet` medida sobre
   `flysch_ch11_p14_rotada.png` (filas A · B–E · nota + F · G → H, flechas
   C→F, D→F, E→F, G→H, leyenda) — RF-1, RF-2, RF-4
   - Hecho cuando: `test_sheet_boxes` cubre flysch (8 croquis, la nota, la
     leyenda, sin flecha de calidad de superficie) y está en verde.
-- [ ] **T5** Disposición de la heterogénea: sección `sheet` medida sobre
+- [x] **T5** Disposición de la heterogénea: sección `sheet` medida sobre
   `heterogeneous_gr3_rotada.png` (cinco filas, 11 tipos, siete flechas,
   nota lateral con su flecha, leyenda N/A y flecha) — RF-1, RF-2, RF-4
   - Hecho cuando: `test_sheet_boxes` cubre la heterogénea (11 croquis) y
     está en verde.
-- [ ] **T6** Núcleo, textos: `gsi_chart_sheet` da, por carta e idioma,
+- [x] **T6** Núcleo, textos: `gsi_chart_sheet` da, por carta e idioma,
   cada texto con su caja, papel, giro y tramos con énfasis (subrayado en
   la general, negrita en la heterogénea); tipos partidos por « | » con su
   prefijo en negrita; columnas como en su original — RF-1 a RF-6, RNF de
@@ -49,7 +49,7 @@ Todo archivo nuevo lleva la cabecera SPDX.
   - Hecho cuando: `test_sheet_texts_come_from_the_data` (las tres cartas,
     EN y ES: todo texto de la carta aparece una vez y ninguno sale de
     fuera de los datos) y `test_sheet_emphasis` en verde.
-- [ ] **T7** Núcleo, recetas de croquis: `core/gsi_sketches.py` con las 25
+- [x] **T7** Núcleo, recetas de croquis: `core/gsi_sketches.py` con las 25
   recetas de la tabla del plan (familias de juntas, persistencia, forma,
   trabazón, proporción de arenisca, espesor, plegado, fragmentos) — RF-7
   - Hecho cuando: `test_sketch_recipes` (25, una por estructura o tipo) y
@@ -57,14 +57,14 @@ Todo archivo nuevo lleva la cabecera SPDX.
     intact ≤ 2 trazas; arenisca B > C ≈ 0,5 > D > E > G, I > III, IV ≈ 0,5;
     plegado ninguno / suave / intenso / caótico según el plan; fragmentos
     sueltos en disintegrated, H, IX, XI) en verde.
-- [ ] **T8** Núcleo, generador de macizos fracturados: primitivas para
+- [x] **T8** Núcleo, generador de macizos fracturados: primitivas para
   las recetas de familias de juntas, bloques, fragmentos y láminas (los
   seis de la carta general e IX), deterministas y dentro del cuadrado
   unidad — RF-7
   - Hecho cuando: `test_sketch_primitives` (las siete: dentro de [0, 1]²,
     iguales al generar dos veces, número de orientaciones de traza según la
     receta) en verde.
-- [ ] **T9** Núcleo, generador de macizos estratificados: bancos de
+- [x] **T9** Núcleo, generador de macizos estratificados: bancos de
   arenisca y limolita/lutita con su proporción y espesor, ondulación,
   pliegues, caos, lentes de arcilla y trozos de arenisca (los 18 restantes)
   — RF-7
@@ -77,10 +77,12 @@ Todo archivo nuevo lleva la cabecera SPDX.
   finalización
   - Hecho cuando: la lámina está entregada y sus correcciones apuntadas en
     esta tarea (la aprobación final de los croquis va en T20).
+  - Entregada el 2026-11-29 (EN y ES, claro y oscuro). Correcciones de la
+    propietaria: pendientes.
 
 **Ventana**
 
-- [ ] **T11** Vista nueva sobre `QGraphicsView`: rejilla con su proporción
+- [x] **T11** Vista nueva sobre `QGraphicsView`: rejilla con su proporción
   real, isolíneas con su valor, bandas de tipo, celdas N/A, contorno
   discontinuo, marcador y clic → `set_point` (misma API que
   `DigitizedGsiChart`); se quitan Matplotlib de esta vista y las flechas de
@@ -89,38 +91,44 @@ Todo archivo nuevo lleva la cabecera SPDX.
     cada punto de control → mismo GSI que `gsi_at`, ±0,1),
     `test_chart_has_no_images`, `test_no_arrows_on_the_grid` y
     `test_gsi_charts` en verde.
-- [ ] **T12** Textos en la escena: cada caja de `gsi_chart_sheet` con su
+- [x] **T12** Textos en la escena: cada caja de `gsi_chart_sheet` con su
   texto partido por palabras al ancho medido, girado si toca y con su
   énfasis; tamaño por papel buscado por bisección con suelo del 70 % —
   RF-1 a RF-6, caso límite del castellano
   - Hecho cuando: `test_texts_fit_their_boxes` (tres cartas, EN y ES:
     ninguna se sale, ningún papel bajo el suelo) en verde.
-- [ ] **T13** Croquis, flechas entre tipos, nota lateral y leyenda en la
+  - Nota: con las fuentes sin pantalla de la suite casi nada cabe (son más
+    anchas que las de cualquier usuario); se mide en un proceso propio con
+    las fuentes de Windows, como RF-18 de la spec 033 (lo preveía el plan).
+    Para que «intercalaciones» (B, en castellano) quepa en su caja, los
+    cuatro croquis de la fila B–E de flysch se estrecharon de 112 a 90 px
+    del original y sus textos se ensancharon lo mismo, dentro de su hueco.
+- [x] **T13** Croquis, flechas entre tipos, nota lateral y leyenda en la
   escena, con el color de texto del tema — RF-4, RF-7, RF-8
   - Hecho cuando: `test_sketches_in_the_chart` (6, 8 y 11 croquis en su
     caja; flechas de flysch y de la heterogénea entre sus croquis) y
     `test_chart_ink_follows_theme` (trazo y texto del color del tema,
     contraste ≥ 4,5:1, claro y oscuro) en verde.
-- [ ] **T14** Resaltado al pasar el ratón: bandas de fila y columna y
+- [x] **T14** Resaltado al pasar el ratón: bandas de fila y columna y
   contorno del tipo, sin reconstruir la escena — RF-10
   - Hecho cuando: `test_hover_highlights_row_and_column` (general y
     flysch; nada fuera de la rejilla) en verde.
-- [ ] **T15** Zoom: ajuste al abrir y al cambiar de tamaño, Ctrl + rueda
+- [x] **T15** Zoom: ajuste al abrir y al cambiar de tamaño, Ctrl + rueda
   bajo el cursor, `ZoomIn` / `ZoomOut`, Ctrl+0 y botón «Fit» / «Ajustar»
   con su tooltip, límites de 1 a 6 veces el ajuste, barras al ampliar —
   RF-11, RF-12, U4, U13
   - Hecho cuando: `test_chart_opens_fitted`, `test_zoom_keys_wheel_and_fit`
     y `test_click_reads_when_zoomed` en verde.
-- [ ] **T16** Cambio de idioma: solo se rehacen los textos (tamaños por
+- [x] **T16** Cambio de idioma: solo se rehacen los textos (tamaños por
   carta e idioma guardados); se conservan GSI, punto y zoom — RF-13, U17
   - Hecho cuando: `test_language_switch_keeps_pick_and_zoom` (todos los
     textos cambian; GSI, punto y escala iguales) y
     `test_open_and_switch_under_400_ms` en verde.
-- [ ] **T17** El diálogo abre dentro del área disponible de la pantalla —
+- [x] **T17** El diálogo abre dentro del área disponible de la pantalla —
   RF-11, U1
   - Hecho cuando: `test_gsi_dialog_fits_the_screen` (con un área de
     1366 × 728, el diálogo cabe y la carta abre entera) en verde.
-- [ ] **T18** Selector de 2000: nombres y descripciones de estructura y
+- [x] **T18** Selector de 2000: nombres y descripciones de estructura y
   superficie desde los textos de la carta general, en el idioma de las
   cartas — U14
   - Hecho cuando: `test_selector_names_match_the_chart` (EN y ES, cada
@@ -128,7 +136,7 @@ Todo archivo nuevo lleva la cabecera SPDX.
 
 **Cierre**
 
-- [ ] **T19** Capturas para la propietaria: las tres cartas en EN y ES,
+- [x] **T19** Capturas para la propietaria: las tres cartas en EN y ES,
   claro y oscuro, a 1366 × 768 ajustadas y ampliadas, junto a la original;
   `/ux-review` de la página — RF-1 a RF-8, lista UX
   - Hecho cuando: capturas entregadas y hallazgos P0–P1 corregidos o

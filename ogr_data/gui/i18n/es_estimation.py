@@ -23,6 +23,8 @@ ES = {
         "JRMGE 6(3), fig. 3; {0} Cartas digitalizadas: redibujadas a partir de las isolíneas digitalizadas de las "
         "fuentes (error máximo de 1.3 GSI en los puntos de control).",
     "English (original)": "Inglés (original)",
+    "Show the whole chart (Ctrl+0). Zoom with Ctrl + wheel or Ctrl + + / Ctrl + −.":
+        "Ver la carta entera (Ctrl+0). Ampliar o reducir con Ctrl + rueda o Ctrl + + / Ctrl + −.",
     "Chart text / Texto de las cartas:": "Texto de las cartas:",
     "RQD from core logging": "RQD de la testificación de sondeos",
     "From discontinuities per metre, lambda (eq. 4)": "A partir de las discontinuidades por metro, lambda (ec. 4)",

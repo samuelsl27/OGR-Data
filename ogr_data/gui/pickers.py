@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ..core import tables
-from .i18n import localize, tr
+from ..core import gsi_charts, tables
+from .i18n import current_language, localize, tr
 from .number_spin import NumberSpinBox
 
 
@@ -122,18 +122,22 @@ def mi_picker(parent=None) -> float | None:
 class GsiPickerDialog(QDialog):
     """Structure x surface selector over the Hoek & Marinos (2000) chart."""
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent=None, lang: str = "en") -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("Pick GSI — Hoek & Marinos (2000) chart"))
         self.resize(560, 320)
         data = tables.gsi_chart()
+        self.lang = lang
 
+        # spec 034, U14: names and descriptions are those of the general chart (spec 022 texts), by key,
+        # in the language of the charts; the GSI ranges still come from gsi_chart.json
         self._structure = QComboBox()
         for s in data["structures"]:
-            self._structure.addItem(s["label"], s["key"])
+            self._structure.addItem("", s["key"])
         self._surface = QComboBox()
         for s in data["surfaces"]:
-            self._surface.addItem(s["label"], s["key"])
+            self._surface.addItem("", s["key"])
+        self._name_items()
 
         self._structure_desc = QLabel()
         self._structure_desc.setWordWrap(True)
@@ -166,14 +170,30 @@ class GsiPickerDialog(QDialog):
         layout.addWidget(buttons)
         self._update()
 
+    def _name_items(self) -> None:
+        t = gsi_charts.texts("general_2000", self.lang)
+        for combo, names in ((self._structure, t["rows"]), (self._surface, t["columns"])):
+            for i in range(combo.count()):
+                combo.setItemText(i, names[combo.itemData(i)]["label"])
+
+    def set_language(self, lang: str) -> None:
+        """The language of the charts ('en' literal, 'es'); the choice and the value are kept."""
+
+        if lang == self.lang:
+            return
+        self.lang = lang
+        value = self._value.value()
+        self._name_items()
+        self._update()
+        if self._value.isEnabled():
+            self._value.setValue(value)
+
     def _update(self) -> None:
-        data = tables.gsi_chart()
         s_key = self._structure.currentData()
         f_key = self._surface.currentData()
-        s = next(x for x in data["structures"] if x["key"] == s_key)
-        f = next(x for x in data["surfaces"] if x["key"] == f_key)
-        self._structure_desc.setText(s["description"])
-        self._surface_desc.setText(f["description"])
+        t = gsi_charts.texts("general_2000", self.lang)
+        self._structure_desc.setText(_sentence(t["rows"][s_key]["description"]))
+        self._surface_desc.setText(_sentence(t["columns"][f_key]["description"]))
         rng = tables.gsi_range(s_key, f_key)
         if rng is None:
             self._range_label.setText(tr("Combination not present on the published chart (N/A)."))
@@ -190,8 +210,14 @@ class GsiPickerDialog(QDialog):
         return self._value.value()
 
 
+def _sentence(text: str) -> str:
+    """The chart writes «BLOCKY - well interlocked…»; alone, the description starts with a capital."""
+
+    return text[:1].upper() + text[1:]
+
+
 def gsi_picker(parent=None) -> float | None:
-    dlg = GsiPickerDialog(parent)
+    dlg = GsiPickerDialog(parent, lang="es" if current_language() == "es" else "en")
     if dlg.exec() == QDialog.DialogCode.Accepted:
         return dlg.gsi()
     return None

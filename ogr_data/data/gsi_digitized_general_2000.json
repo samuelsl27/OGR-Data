@@ -403,7 +403,7 @@
       "rows_header": "STRUCTURE",
       "rows_arrow": "DECREASING INTERLOCKING OF ROCK PIECES"
     },
-    "footnotes": []
+    "legend": []
   },
   "quality": {
     "control_points": [
@@ -555,6 +555,57 @@
     },
     "notes": "Isolíneas rectas tomadas directamente de los trazos vectoriales del PDF (sin error de digitalización apreciable, < 0.05 pt). Valores 90..10 leídos de los rótulos; 95, 85, ..., 5 deducidos (líneas sin rótulo a medio camino). La línea 95 (esquina superior izquierda) y la 5 (esquina inferior derecha) no llevan rótulo: dudosas en valor, aunque coherentes con la secuencia. Los huecos de los rótulos se han salvado uniendo los dos tramos colineales."
   },
+  "sheet": {
+    "measured_on": "Marinos and Hoek (2000), p. 4, rendered at 300 dpi; boxes in the (u, v) frame of the grid",
+    "grid_aspect": 0.6104,
+    "extent": [-1.0115, -0.7374, 1.0, 1.085],
+    "boxes": {
+      "title": [-0.9853, -0.7294, -0.0941, -0.6496],
+      "instructions": [-0.9853, -0.6474, -0.1119, -0.0569],
+      "columns_header": [-0.0881, -0.646, -0.0073, -0.0569],
+      "column.very_good": [0.0071, -0.7316, 0.1937, -0.0569],
+      "column.good": [0.2079, -0.7316, 0.3981, -0.0569],
+      "column.fair": [0.4123, -0.7316, 0.5984, -0.0569],
+      "column.poor": [0.6126, -0.7316, 0.7962, -0.0569],
+      "column.very_poor": [0.8104, -0.7316, 0.9929, -0.0569],
+      "columns_arrow": [0.0069, -0.0526, 0.9933, -0.0033],
+      "rows_header": [-0.9853, -0.0526, -0.1, -0.0033],
+      "rows_arrow": [-0.0881, 0.0069, -0.0073, 0.9935],
+      "sketch.intact_massive": [-0.9853, 0.0131, -0.8166, 0.153],
+      "row.intact_massive": [-0.7893, 0.0073, -0.106, 0.1588],
+      "sketch.blocky": [-0.9853, 0.1792, -0.8166, 0.3213],
+      "row.blocky": [-0.7893, 0.1734, -0.106, 0.3271],
+      "sketch.very_blocky": [-0.9853, 0.3475, -0.8166, 0.4865],
+      "row.very_blocky": [-0.7893, 0.3417, -0.106, 0.4923],
+      "sketch.blocky_disturbed_seamy": [-0.9853, 0.5127, -0.8166, 0.6547],
+      "row.blocky_disturbed_seamy": [-0.7893, 0.5069, -0.106, 0.6605],
+      "sketch.disintegrated": [-0.9853, 0.6809, -0.8166, 0.8208],
+      "row.disintegrated": [-0.7893, 0.6751, -0.106, 0.8266],
+      "sketch.laminated_sheared": [-0.9853, 0.847, -0.8166, 0.9869],
+      "row.laminated_sheared": [-0.7893, 0.8412, -0.106, 0.9927],
+      "source": [-1.0115, 1.012, 1.0, 1.085]
+    },
+    "vertical": ["columns_header", "column.very_good", "column.good", "column.fair", "column.poor", "column.very_poor", "rows_arrow"],
+    "framed": [],
+    "rules": [
+      [-1.0115, -0.7374, 0.9992, -0.7374],
+      [-1.0115, -0.7374, -1.0115, 0.9993],
+      [-1.0115, 0.9993, 0.9992, 0.9993],
+      [-1.0115, -0.0, 0.0, -0.0],
+      [-1.0115, 0.1661, -0.0965, 0.1661],
+      [-1.0115, 0.3344, -0.0965, 0.3344],
+      [-1.0115, 0.4996, -0.0965, 0.4996],
+      [-1.0115, 0.6678, -0.0965, 0.6678],
+      [-1.0115, 0.8339, -0.0965, 0.8339],
+      [0.0, -0.7374, 0.0, -0.0],
+      [0.2008, -0.7374, 0.2008, -0.054],
+      [0.4052, -0.7374, 0.4052, -0.054],
+      [0.6055, -0.7374, 0.6055, -0.054],
+      [0.8033, -0.7374, 0.8033, -0.054],
+      [1.0, -0.7374, 1.0, -0.0]
+    ],
+    "arrows": []
+  },
   "i18n": {
     "default": "en",
     "languages": [
@@ -565,6 +616,7 @@
     "en": {
       "title": "GEOLOGICAL STRENGTH INDEX FOR JOINTED ROCKS (Hoek and Marinos, 2000)",
       "caption": "Table 3: Geological strength index for jointed rock masses.",
+      "source": "Source: Marinos, P. and Hoek, E. (2000). GSI: a geologically friendly tool for rock mass strength estimation. Proc. GeoEng2000, Melbourne, pp. 1422-1440.",
       "columns": {
         "very_good": {
           "label": "VERY GOOD",
@@ -626,7 +678,7 @@
         },
         "box_note": "",
         "side_note": "",
-        "footnotes": []
+        "legend": []
       },
       "arrow_meaning": "",
       "na_label": "N/A",
@@ -635,6 +687,7 @@
     "es": {
       "title": "ÍNDICE DE RESISTENCIA GEOLÓGICA PARA ROCAS DIACLASADAS (Hoek y Marinos, 2000)",
       "caption": "Tabla 3: Índice de resistencia geológica para macizos rocosos diaclasados.",
+      "source": "Fuente: Marinos, P. y Hoek, E. (2000). GSI: a geologically friendly tool for rock mass strength estimation. Proc. GeoEng2000, Melbourne, pp. 1422-1440. Traducción al español propia, no oficial.",
       "columns": {
         "very_good": {
           "label": "MUY BUENA",
@@ -670,7 +723,7 @@
         },
         "box_note": "",
         "side_note": "",
-        "footnotes": []
+        "legend": []
       },
       "arrow_meaning": "",
       "na_label": "N/A",

@@ -611,8 +611,11 @@
       "rows_header": "COMPOSITION AND STRUCTURE"
     },
     "box_note": "C,D, E and G - may be more or less folded than llustrated but this does not change the strength. Tectonic deformation, faulting and loss of continuity moves these categories to F and H.",
-    "footnotes": [
-      ": Means deformation after tectonic disturbance (leyenda de la flecha)"
+    "legend": [
+      {
+        "symbol": "arrow",
+        "text": ": Means deformation after tectonic disturbance"
+      }
     ],
     "caption_in_source": "Table 6: Estimate of Geological Strength Index GSI for heterogeneous rock masses such as flysch. (After Marinos and Hoek, 2001)"
   },
@@ -769,6 +772,64 @@
     },
     "notes": "Las isolíneas son rectas que atraviesan toda la carta (comprobado: residuo del ajuste ~1.25 px en todas, igual al semiancho del trazo). Dentro de los núcleos muy oscuros el trazo no se ve y se ha continuado en línea recta. La 70 termina en su rótulo (no llega al borde). Las celdas G/H x VERY GOOD-GOOD no tienen isolíneas ni N/A: tratadas como no aplicables (dudoso). Valores 65, 55, ..., 5 deducidos por la secuencia; la 5 (esquina inferior derecha) no tiene rótulo. El reparto de la banda B-C-D-E y de G-H en tipos es inferido (el original no dibuja el límite entre tipos)."
   },
+  "sheet": {
+    "measured_on": "fuentes/flysch_ch11_p14_rotada.png (1528 x 1127 px); boxes in the (u, v) frame of the grid",
+    "grid_aspect": 0.7844,
+    "extent": [-1.7055, -0.522, 1.0, 1.13],
+    "boxes": {
+      "title": [-1.6699, -0.5178, -0.1842, -0.4341],
+      "instructions": [-1.6699, -0.4313, -0.1806, -0.0447],
+      "rows_header": [-1.6699, -0.0419, -0.1806, -0.0028],
+      "columns_header": [-0.1699, -0.5178, -0.0098, -0.007],
+      "column.very_good": [0.0089, -0.5178, 0.1936, -0.007],
+      "column.good": [0.2114, -0.5178, 0.3964, -0.007],
+      "column.fair": [0.4142, -0.5178, 0.5979, -0.007],
+      "column.poor": [0.6157, -0.5178, 0.7945, -0.007],
+      "column.very_poor": [0.8123, -0.5178, 0.9911, -0.007],
+      "sketch.A": [-1.6931, 0.0126, -1.4938, 0.2331],
+      "type.A": [-1.4867, 0.0112, -0.024, 0.2345],
+      "sketch.B": [-1.6931, 0.2582, -1.5329, 0.4815],
+      "type.B": [-1.5276, 0.2554, -1.3016, 0.4843],
+      "sketch.C": [-1.2909, 0.2582, -1.1308, 0.4815],
+      "type.C": [-1.1254, 0.2554, -0.8923, 0.4843],
+      "sketch.D": [-0.8852, 0.2582, -0.7251, 0.4815],
+      "type.D": [-0.7198, 0.2554, -0.4528, 0.4843],
+      "sketch.E": [-0.4457, 0.2582, -0.2856, 0.4815],
+      "type.E": [-0.2802, 0.2554, -0.0151, 0.4843],
+      "box_note": [-1.7002, 0.515, -1.0649, 0.7299],
+      "sketch.F": [-0.8852, 0.515, -0.6859, 0.7327],
+      "type.F": [-0.6788, 0.5094, -0.0151, 0.7369],
+      "sketch.G": [-1.6931, 0.7634, -1.4938, 0.9867],
+      "type.G": [-1.4867, 0.7718, -1.0952, 0.9812],
+      "sketch.H": [-0.8852, 0.7634, -0.6859, 0.9867],
+      "type.H": [-0.6681, 0.7718, -0.0151, 0.9812],
+      "legend": [-1.7002, 1.0063, -0.0098, 1.0468],
+      "source": [-1.7002, 1.055, 1.0, 1.125]
+    },
+    "vertical": ["columns_header", "column.very_good", "column.good", "column.fair", "column.poor", "column.very_poor"],
+    "framed": ["box_note"],
+    "rules": [
+      [-1.7055, -0.522, 1.0, -0.522],
+      [-1.7055, -0.522, -1.7055, 1.0],
+      [-1.7055, 1.0, 1.0, 1.0],
+      [-1.7055, 0.0, 0.0, 0.0],
+      [-1.7055, 0.2447, 0.0, 0.2447],
+      [-1.7055, 0.4952, 0.0, 0.4952],
+      [-1.7055, 0.746, 0.0, 0.746],
+      [0.0, -0.522, 0.0, 0.0],
+      [0.2025, -0.522, 0.2025, 0.0],
+      [0.4053, -0.522, 0.4053, 0.0],
+      [0.6068, -0.522, 0.6068, 0.0],
+      [0.8034, -0.522, 0.8034, 0.0],
+      [1.0, -0.522, 1.0, 0.0]
+    ],
+    "arrows": [
+      {"from": "sketch.C", "to": "sketch.F", "path": [[-1.1539, 0.4815], [-0.8852, 0.5401]]},
+      {"from": "sketch.D", "to": "sketch.F", "path": [[-0.7856, 0.4815], [-0.7856, 0.515]]},
+      {"from": "sketch.E", "to": "sketch.F", "path": [[-0.3835, 0.4815], [-0.6859, 0.5401]]},
+      {"from": "sketch.G", "to": "sketch.H", "path": [[-1.0827, 0.8528], [-0.8923, 0.8528]]}
+    ]
+  },
   "i18n": {
     "default": "en",
     "languages": [
@@ -779,6 +840,7 @@
     "en": {
       "title": "GSI FOR HETEROGENEOUS ROCK MASSES SUCH AS FLYSCH (Marinos.P and Hoek. E, 2000)",
       "caption": "Table 6: Estimate of Geological Strength Index GSI for heterogeneous rock masses such as flysch. (After Marinos and Hoek, 2001)",
+      "source": "Source: Marinos, P. and Hoek, E. (2001). Estimating the geotechnical properties of heterogeneous rock masses such as flysch. Bulletin of Engineering Geology and the Environment, 60, 85-92; chart as reproduced in Hoek, E., Practical Rock Engineering, ch. 11, Table 6.",
       "columns": {
         "very_good": {
           "label": "VERY GOOD",
@@ -839,8 +901,11 @@
         },
         "box_note": "C,D, E and G - may be more or less folded than llustrated but this does not change the strength. Tectonic deformation, faulting and loss of continuity moves these categories to F and H.",
         "side_note": "",
-        "footnotes": [
-          ": Means deformation after tectonic disturbance (leyenda de la flecha)"
+        "legend": [
+          {
+            "symbol": "arrow",
+            "text": ": Means deformation after tectonic disturbance"
+          }
         ]
       },
       "arrow_meaning": "Means deformation after tectonic disturbance",
@@ -850,6 +915,7 @@
     "es": {
       "title": "GSI PARA MACIZOS ROCOSOS HETEROGÉNEOS COMO EL FLYSCH (Marinos, P. y Hoek, E., 2000)",
       "caption": "Tabla 6: Estimación del índice de resistencia geológica GSI para macizos rocosos heterogéneos como el flysch (según Marinos y Hoek, 2001).",
+      "source": "Fuente: Marinos, P. y Hoek, E. (2001). Estimating the geotechnical properties of heterogeneous rock masses such as flysch. Bulletin of Engineering Geology and the Environment, 60, 85-92; carta tal como se reproduce en Hoek, E., Practical Rock Engineering, cap. 11, tabla 6. Traducción al español propia, no oficial.",
       "columns": {
         "very_good": {
           "label": "MUY BUENA",
@@ -892,8 +958,11 @@
         },
         "box_note": "C, D, E y G pueden estar más o menos plegados de lo representado, sin que ello cambie su resistencia. La deformación tectónica, la fracturación por fallas y la pérdida de continuidad llevan estas categorías a F y H.",
         "side_note": "",
-        "footnotes": [
-          "(flecha): indica deformación tras una perturbación tectónica"
+        "legend": [
+          {
+            "symbol": "arrow",
+            "text": ": indica deformación tras una perturbación tectónica"
+          }
         ]
       },
       "arrow_meaning": "Indica deformación tras una perturbación tectónica",
