@@ -15,15 +15,22 @@ folded or not, so the sidebar does not jump when a section unfolds (spec
 The triangles are drawn for this repository (``icons/section_*.svg``),
 one per theme; the title stays plain translated text (no ▸ character
 mixed into it, which without the right font shows as a box).
+
+A folded section with a field to correct says so in its header, with the
+style's warning icon and how many (RF-6): it counts the error notes of
+its body (those of specs 030 and 031, registered with
+:meth:`CollapsibleSection.register_notes`) that are shown, and does not
+unfold by itself.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, Signal
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QSizePolicy, QStyle, QToolButton, QVBoxLayout,
+                               QWidget)
 
 from .i18n import tr
 
@@ -80,6 +87,13 @@ class ElidedLabel(QLabel):
 
     def sizeHint(self) -> QSize:  # noqa: N802 (Qt)
         return QSize(0, super().sizeHint().height())
+
+
+class _ShrinkLabel(QLabel):
+    """Its whole text when there is room; it may shrink to nothing rather than widen the section."""
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt)
+        return QSize(0, super().minimumSizeHint().height())
 
 
 class _HeaderRow(QWidget):
@@ -139,6 +153,18 @@ class CollapsibleSection(QWidget):
             font.setBold(True)
             self.toggle.setFont(font)
         header.addWidget(self.toggle)
+        # RF-6: the fields to correct of a folded section
+        self.notice_icon = QLabel()
+        self.notice_icon.setContentsMargins(6, 0, 0, 0)
+        self.notice_icon.setVisible(False)
+        header.addWidget(self.notice_icon)
+        self.notice_label = _ShrinkLabel()
+        self.notice_label.setObjectName("sectionNotice")
+        self.notice_label.setContentsMargins(3, 0, 0, 0)
+        self.notice_label.setVisible(False)
+        header.addWidget(self.notice_label)
+        self._notes: list[QLabel] = []
+        self._problems = 0
         self.summary_label = ElidedLabel()
         self.summary_label.setObjectName("sectionSummary")
         self.summary_label.setContentsMargins(6, 0, 0, 0)
@@ -180,6 +206,25 @@ class CollapsibleSection(QWidget):
     def summary(self) -> str:
         return self._summary
 
+    def register_notes(self, notes) -> None:
+        """The error notes of the body (RF-6): shown, each is a field to correct."""
+
+        for note in notes:
+            if note not in self._notes:
+                self._notes.append(note)
+                note.installEventFilter(self)
+        self._refresh()
+
+    def problems(self) -> int:
+        """How many registered notes are shown (whether the section is folded or not)."""
+
+        return sum(1 for note in self._notes if not note.isHidden() and note.text())
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt)
+        if event.type() in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent) and watched in self._notes:
+            self._refresh()
+        return False
+
     # --------------------------------------------------------------- state
 
     def is_expanded(self) -> bool:
@@ -209,22 +254,39 @@ class CollapsibleSection(QWidget):
         self.summary_label.setVisible(not expanded and bool(self._summary))
         state = tr("expanded") if expanded else tr("collapsed")
         self.toggle.setAccessibleName(f"{self._title}, {state}")
-        self.toggle.setAccessibleDescription(self._summary)
-        self.toggle.setToolTip(f"{self._title}: {self._summary}" if self._summary else self._title)
+        problems = self.problems()
+        notice = ""
+        if problems:
+            notice = tr("1 value to correct") if problems == 1 else tr("{0} values to correct").format(problems)
+            self.notice_icon.setPixmap(self.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning).pixmap(14, 14))
+        self.notice_label.setText(notice)
+        self.notice_icon.setVisible(not expanded and bool(notice))
+        self.notice_label.setVisible(not expanded and bool(notice))
+        said = " · ".join(text for text in (notice, self._summary) if text)
+        self.toggle.setAccessibleDescription(said)
+        self.toggle.setToolTip(f"{self._title}: {said}" if said else self._title)
 
     # --------------------------------------------------------------- sizes
 
-    def _with_body(self, hint: QSize, body: QSize) -> QSize:
-        """``hint`` at least as wide as the body, folded or not (spec 029 RF-5)."""
+    def _width(self, toggle: QSize, body: QSize | None) -> int:
+        """The header's button or the body, whichever is wider, folded or not (spec 029 RF-5).
 
-        margins = self._body_layout.contentsMargins()
-        hint.setWidth(max(hint.width(), body.width() + margins.left() + margins.right()))
-        return hint
+        The summary and the notice take what is left and never widen it.
+        """
+
+        head = self._header.layout().contentsMargins()
+        width = toggle.width() + head.left() + head.right()
+        if body is not None:
+            margins = self._body_layout.contentsMargins()
+            width = max(width, body.width() + margins.left() + margins.right())
+        return width
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt)
         hint = super().minimumSizeHint()
-        return self._with_body(hint, self._body.minimumSizeHint()) if self._body is not None else hint
+        hint.setWidth(self._width(self.toggle.minimumSizeHint(), self._body.minimumSizeHint() if self._body else None))
+        return hint
 
     def sizeHint(self) -> QSize:  # noqa: N802 (Qt)
         hint = super().sizeHint()
-        return self._with_body(hint, self._body.sizeHint()) if self._body is not None else hint
+        hint.setWidth(self._width(self.toggle.sizeHint(), self._body.sizeHint() if self._body else None))
+        return hint

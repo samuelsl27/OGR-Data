@@ -663,3 +663,63 @@ def test_section_icons_by_theme() -> None:
     finally:
         section.deleteLater()
         app.processEvents()
+
+
+# ------------------------------------------------------------- T9: errors in a folded section
+
+
+def test_section_error_notice() -> None:
+    """RF-6: a folded section with marked fields says how many, with an icon, and stays folded."""
+
+    from PySide6.QtWidgets import QLabel
+
+    from ogr_data.gui import i18n
+
+    app = _app()
+    section, _ = _section()
+    notes = [QLabel(), QLabel()]
+    for note in notes:
+        section.body().layout().addRow(note)
+        note.setVisible(False)
+    section.register_notes(notes)
+    host = _host(section)
+    try:
+        section.set_expanded(False)
+        app.processEvents()
+        assert not section.notice_label.isVisibleTo(section) and not section.notice_icon.isVisibleTo(section)
+        notes[0].setText("GSI must be between 1 and 100.")
+        notes[0].setVisible(True)
+        app.processEvents()
+        assert section.notice_label.isVisibleTo(section) and section.notice_icon.isVisibleTo(section)
+        assert section.notice_label.text() == "1 value to correct"
+        assert not section.notice_icon.pixmap().isNull()
+        assert not section.is_expanded()  # it does not unfold by itself
+        notes[1].setText("mi must be positive.")
+        notes[1].setVisible(True)
+        app.processEvents()
+        assert section.notice_label.text() == "2 values to correct"
+        assert "2 values to correct" in section.toggle.toolTip()
+        # unfolded the notes themselves are in view: no notice
+        section.set_expanded(True)
+        app.processEvents()
+        assert not section.notice_label.isVisibleTo(section)
+        section.set_expanded(False)
+        for note in notes:
+            note.setVisible(False)
+        app.processEvents()
+        assert not section.notice_label.isVisibleTo(section)
+        # in Spanish
+        i18n.set_language("es")
+        try:
+            notes[0].setVisible(True)
+            app.processEvents()
+            assert section.notice_label.text() == "1 valor que corregir"
+            notes[1].setVisible(True)
+            app.processEvents()
+            assert section.notice_label.text() == "2 valores que corregir"
+        finally:
+            i18n.set_language("en")
+    finally:
+        host.close()
+        host.deleteLater()
+        app.processEvents()

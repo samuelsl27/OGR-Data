@@ -81,7 +81,7 @@ cabecera SPDX.
     sube el ancho mínimo), `test_section_width_does_not_jump` y
     `test_section_icons_by_theme` (triángulo visible con contraste en
     claro y oscuro) en verde.
-- [ ] **T9** Aviso de error en la sección: cuenta las notas de error de
+- [x] **T9** Aviso de error en la sección: cuenta las notas de error de
   su cuerpo no ocultas; icono y «1 value to correct» / «{0} values to
   correct»; no se despliega sola — RF-6
   - Hecho cuando: `test_section_error_notice` (0, 1 y 2 notas; plegada lo

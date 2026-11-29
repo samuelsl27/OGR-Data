@@ -300,4 +300,6 @@ ES = {
     # ------------------------------------------------ spec 033: compact sidebar
     "expanded": "desplegada",
     "collapsed": "plegada",
+    "1 value to correct": "1 valor que corregir",
+    "{0} values to correct": "{0} valores que corregir",
 }
