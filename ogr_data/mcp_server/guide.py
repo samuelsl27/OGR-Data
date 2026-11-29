@@ -64,6 +64,10 @@ default unit of pictures and reports.
   sigcm, equivalent c and phi over the range, Erm (method of the
   'modulus_method' parameter); classic HB sigcm and equivalent MC; Power
   Curve and Barton-Bandis the best-fit MC. Also the sampled envelope.
+  'groups' holds the same values under the titles of the window's panel
+  (Hoek-Brown Classification, Hoek-Brown Criterion, Mohr-Coulomb Fit, Rock
+  Mass Parameters); the fit's group adds 'range_kpa', the stresses in
+  which c and phi hold, and each group says where its values come from.
 * material_equivalent_mc adds, after a Hoek-Brown, Generalized Hoek-Brown,
   Power Curve or Barton-Bandis material, the Mohr-Coulomb material with
   the c and phi of its fit (Hoek 2002 eqs. 12-13 over sigt < sigma3 <

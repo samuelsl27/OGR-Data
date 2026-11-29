@@ -980,3 +980,34 @@ def test_api_equivalent_mc() -> None:
     root = Path(__file__).resolve().parent.parent / "ogr_data" / "mcp_server"
     assert '@tool("material_equivalent_mc", _EDIT)' in (root / "server.py").read_text(encoding="utf-8")
     assert "material_equivalent_mc" in (root / "guide.py").read_text(encoding="utf-8")
+
+
+# ----------------------------------------------- T12: the groups through the API
+
+
+def test_api_compute_groups() -> None:
+    """U14: material_compute gives the groups of the panel, with the core's titles; 'computed' stays as it was."""
+
+    from ogr_data.api import call
+    from ogr_data.core import result_groups as rg
+
+    ws, pid = _api_rock()
+    out = call(ws, "material_compute", project_id=pid)
+    assert set(out["computed"]) == {"mb", "s", "a", "sigt_kpa", "sigc_kpa", "sigcm_kpa", "c_kpa", "phi_deg", "erm_kpa"}
+    groups = out["groups"]
+    assert [g["title"] for g in groups] == _TITLES and [g["key"] for g in groups] == list(rg.GROUP_KEYS)
+    by_key = {g["key"]: g for g in groups}
+    fit = by_key["mc_fit"]
+    assert fit["values"]["c_kpa"] == out["computed"]["c_kpa"] and fit["values"]["phi_deg"] == out["computed"]["phi_deg"]
+    assert fit["values"]["range_kpa"] == [out["computed"]["sigt_kpa"], 7500.0] and fit["values"]["application"] == "Custom"
+    assert fit["origin"].startswith("Equivalent over sigt < sigma3 < sig3max")
+    assert by_key["classification"]["values"] == {"sigci_kpa": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0, "ei_kpa": 12000000.0}
+    assert by_key["criterion"]["values"]["mb"] == out["computed"]["mb"]
+    assert by_key["rock_mass"]["values"]["erm_kpa"] == out["computed"]["erm_kpa"]
+    assert by_key["rock_mass"]["origin"] == "Erm: Generalized Hoek & Diederichs (2006)"
+    # the same as the core's groups of that material
+    core = rg.groups(ws.get(pid).project.materials[0])
+    assert [g["values"] for g in groups] == [rg.api_values(g) for g in core]
+    # a criterion without derived results: no groups
+    call(ws, "material_add", project_id=pid, template="soil")
+    assert call(ws, "material_compute", project_id=pid, material="Soil")["groups"] == []

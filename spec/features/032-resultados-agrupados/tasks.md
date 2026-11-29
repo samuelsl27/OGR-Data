@@ -96,7 +96,7 @@ textos que introduce (lo exige `test_i18n`).
     `name` opcional; un paso en `project_history` que se deshace;
     `Conflict` con el motivo para Mohr-Coulomb) en verde y
     `test_mcp_server.py` en verde.
-- [ ] **T12** API: `groups` en `material_compute`, con los títulos del
+- [x] **T12** API: `groups` en `material_compute`, con los títulos del
   núcleo y los valores en kPa y grados; `computed` no cambia (duda 3 del
   plan: se quita si la propietaria no lo quiere) — U14
   - Hecho cuando: `test_api_compute_groups` (mismos títulos y números que

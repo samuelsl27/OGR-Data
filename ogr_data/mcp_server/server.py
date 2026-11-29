@@ -215,7 +215,8 @@ def build_server(ws) -> MCPServer:
     @tool("material_compute", _READ)
     def material_compute(project_id: ProjectId = None, material: MaterialRef = None,
                          points: Annotated[int, Field(description="Envelope points returned (2-500).")] = 11) -> dict[str, Any]:
-        """Derived values (GHB mb, s, a, sigt, sigc, sigcm, equivalent c/phi, Erm; best-fit MC...) and the envelope, kPa."""
+        """Derived values (GHB mb, s, a, sigt, sigc, sigcm, equivalent c/phi, Erm; best-fit MC...) and the envelope, kPa.
+        'groups' gives them as the window groups them, with the stress range in which c and phi hold."""
         return run("material_compute", project_id=project_id, material=material, points=points)
 
     @tool("material_copy", _READ)

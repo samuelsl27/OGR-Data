@@ -8,6 +8,7 @@ from ...core import hoek_brown
 from ...core import criteria_envelopes as ce
 from ...core import material_factory as factory
 from ...core import material_results as mr
+from ...core import result_groups as rg
 from ...core import roc_import
 from ...core import simulation as sm
 from ...core.models import defaults
@@ -200,7 +201,12 @@ def material_duplicate(ws, project_id: str | None = None, material: str | None =
 
 @operation("material_compute", toolset="material")
 def material_compute(ws, project_id: str | None = None, material: str | None = None, points: int = 11) -> dict:
-    """Derived values (mb, s, a, sigt, sigc, sigcm, equivalent c/phi, Erm...) and the envelope, in kPa."""
+    """Derived values (mb, s, a, sigt, sigc, sigcm, equivalent c/phi, Erm...) and the envelope, in kPa.
+
+    'computed' is the flat dictionary; 'groups' gives the same values as the
+    window's panel and the report group them (spec 032), with the range of
+    the Mohr-Coulomb fit and where each group's values come from.
+    """
 
     p = ws.get(project_id).project
     index, m = get_material(p, material)
@@ -208,10 +214,14 @@ def material_compute(ws, project_id: str | None = None, material: str | None = N
     try:
         computed = kpa_dict(mr.computed(m.criterion, m.parameters, m.sig3max_mpa))
         principal, shear = ce.envelopes(m.criterion, m.parameters, m.sig3max_mpa)
+        groups = rg.groups(m)
     except (ValueError, ZeroDivisionError, FloatingPointError) as exc:
         raise InvalidArgument(f"{m.name}: cannot compute with these parameters ({exc}).") from None
     out = {"index": index, "name": m.name, "criterion": m.criterion, "sig3max_kpa": m.sig3max_mpa * MPA_TO_KPA,
-           "application": m.application.mode, "computed": computed}
+           "application": m.application.mode, "computed": computed,
+           # spec 032 (U14): the titles of the window and the report, in English as every text of the API
+           "groups": [{"key": g.key, "title": g.title, "origin": rg.origin_text(g), "values": rg.api_values(g)}
+                      for g in groups]}
     if principal is not None:
         s3, s1 = sample(*principal, points)
         out["principal_envelope"] = {"sigma3_kpa": s3, "sigma1_kpa": s1}
