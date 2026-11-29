@@ -26,8 +26,8 @@ Objetivo: los resultados en bloques con título, en el mismo orden en el
 panel y en el informe, y una acción que crea el material Mohr-Coulomb
 equivalente.
 
-Referencias: Hoek, E., Carranza-Torres, C. y Corkum, B. (2002), ec. 1–5
-(mb, s, a), 7–8 (σc, σt), 12–13 (c, φ), 17 (σcm); Hoek, E. y
+Referencias: Hoek, E., Carranza-Torres, C. y Corkum, B. (2002), ec. 3–5
+(mb, s, a), 6–7 (σc, σt), 12–13 (c, φ), 17 (σcm); Hoek, E. y
 Diederichs, M. S. (2006) (Erm). Capturas: ORMAS en
 `../Referencias/Ejemplos/ORMAS_analisis/capturas/`, programa de
 referencia en `../Referencias/Doc_Guia/`.
@@ -173,8 +173,9 @@ existente).
 
 - Erm sin calcular (definido por mb, s, a sin Erm escrito): la fila dice
   «sin calcular» y por qué; el resto de grupos sigue.
-- Un dato fuera de rango (spec 030): los grupos muestran el último
-  resultado válido como hoy, y la acción de RF-11 se desactiva (RF-12).
+- Un dato fuera de rango (spec 030): el panel dice que falta corregir los
+  valores señalados (spec 030 RF-5), sin grupos, y la acción de RF-11 se
+  desactiva (RF-12).
 - σ3max muy pequeño frente a σci (túnel somero, spec 031): el ajuste puede
   dar φ alto (≈ 57°); se muestra tal cual con su rango.
 - Crear el equivalente dos veces: el segundo nombre no repite el del
@@ -214,3 +215,14 @@ Mohr-Coulomb equivalente (RF-11 a RF-17).
   rango σt < σ3 < σ3max; poner |σt| de Hoek-Brown mezclaría dos criterios
   y añadiría un corte a tracción que el ajuste no contiene. La barra de
   estado lo dice (RF-16) y el usuario puede escribir otro valor.
+
+## Cambios tras la aprobación
+
+- **Caso límite del dato fuera de rango** (2026-11-29, aprobado por la
+  propietaria con el plan): decía «los grupos muestran el último
+  resultado válido como hoy». No es lo que hace el programa ni lo que
+  manda la spec 030 RF-5 («nunca los resultados de antes»): el panel dice
+  que falta corregir los valores señalados y no muestra grupos.
+- **Numeración de ecuaciones del contexto** (2026-11-29, ídem): decía
+  «ec. 1–5 (mb, s, a), 7–8 (σc, σt)». En Hoek, Carranza-Torres y Corkum
+  (2002) son las ec. 3–5 y las ec. 6 y 7. Sin efecto en los RF.
