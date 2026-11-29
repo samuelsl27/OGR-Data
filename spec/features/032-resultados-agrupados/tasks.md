@@ -55,7 +55,7 @@ textos que introduce (lo exige `test_i18n`).
     solo grupo; Mohr-Coulomb sin ninguno) y `test_report_view_groups` en
     verde; `test_report.py` en verde. Si algún test de `test_spec_028.py`
     falla por el texto de Erm, se informa con su salida antes de tocarlo.
-- [ ] **T7** Panel: `ResultsPanel` pinta grupos (título, línea de origen,
+- [x] **T7** Panel: `ResultsPanel` pinta grupos (título, línea de origen,
   filas reutilizadas, sitio para el botón del ajuste) dentro de un área
   de desplazamiento vertical; conserva la lista plana `rows()`, el texto
   y el mensaje — RF-1, RF-9

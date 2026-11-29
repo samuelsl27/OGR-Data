@@ -466,3 +466,86 @@ def test_report_view_groups() -> None:
         written = Path(out["saved_to"]).read_text(encoding="utf-8")
     api_views = written[written.index('id="views"'):written.index('id="material_models"')]
     assert _in_order(api_views, [f"<h4>{title}</h4>" for title in _TITLES]) and "<td>1.49414 MPa</td>" in api_views
+
+# --------------------------------------------------------------- T7: the panel
+
+
+def test_panel_shows_groups() -> None:
+    """RF-1, RF-9: the panel lays out titled groups, reusing its labels, and still gives the flat list."""
+
+    from PySide6.QtGui import QAction
+    from PySide6.QtWidgets import QApplication, QScrollArea
+
+    from ogr_data.gui.results_panel import PanelGroup, ResultsPanel, two_lines
+
+    app = QApplication.instance() or QApplication([])
+    action = QAction("Create Equivalent Mohr-Coulomb Material")
+    action.setToolTip("why")
+    panel = ResultsPanel(fit_action=action)
+    try:
+        panel.resize(240, 700)
+        panel.show()
+        four = [
+            PanelGroup("classification", "Hoek-Brown Classification", "", [("sigci", "30 MPa", "tip sigci"), ("GSI", "50", "")]),
+            PanelGroup("criterion", "Hoek-Brown Criterion", "Calculated from GSI, mi and D", [("mb", "1.67677", "tip mb")]),
+            PanelGroup("mc_fit", "Mohr-Coulomb Fit", "Equivalent over sigt < sigma3 < sig3max",
+                       [("c", "1.49414 MPa", ""), ("phi", "30.5151 deg", ""), ("sigma3", "-0.0691672 to 7.5 MPa", "")]),
+            PanelGroup("rock_mass", "Rock Mass Parameters", "Erm: method", [("sigt", "-0.0691672 MPa", ""), ("Erm", "3686.23 MPa", "")]),
+        ]
+        panel.set_groups("Rock (Generalized Hoek Brown)", four)
+        app.processEvents()
+        # titles in order, each above its rows; symbols written as the screen shows them (spec 025e)
+        assert [title for title, _ in panel.groups()] == [g.title for g in four]
+        assert panel.groups()[2][1] == [("c", "1.49414 MPa"), ("φ", "30.5151°"), ("σ₃", "-0.0691672 to 7.5 MPa")]
+        assert panel.origin("mc_fit") == "Equivalent over σt < σ₃ < σ₃max" and panel.origin("classification") == ""
+        assert panel.rows() == [("σci", "30 MPa"), ("GSI", "50"), ("mb", "1.67677"), ("c", "1.49414 MPa"), ("φ", "30.5151°"),
+                                ("σ₃", "-0.0691672 to 7.5 MPa"), ("σt", "-0.0691672 MPa"), ("Erm", "3686.23 MPa")]
+        sections = [panel._sections[key] for key in ("classification", "criterion", "mc_fit", "rock_mass")]
+        assert all(s.isVisibleTo(panel) and s.title.isVisibleTo(panel) for s in sections)
+        tops = [s.mapTo(panel, s.rect().topLeft()).y() for s in sections]
+        assert tops == sorted(tops) and len(set(tops)) == 4
+        assert not sections[0].origin.isVisibleTo(panel) and sections[1].origin.isVisibleTo(panel)
+        assert sections[0].shown_rows() == [("σci", "30 MPa"), ("GSI", "50")] and sections[0].tooltips() == ["tip sigci", ""]
+        text = panel.results_text()
+        assert "Mohr-Coulomb Fit" in text and "c = 1.49414 MPa" in text and "Erm = 3686.23 MPa" in text
+        # the button of the fit is its action: text (whole, on two lines), state, reason; it sits in the fit's group
+        button = panel.fit_button
+        assert sections[2].isAncestorOf(button) and button.isVisibleTo(panel)
+        assert button.text().replace("\n", " ") == "Create Equivalent Mohr-Coulomb Material" and button.text().count("\n") == 1
+        assert button.isEnabled() and button.toolTip() == "why"
+        action.setEnabled(False)
+        action.setToolTip("no fit")
+        assert not button.isEnabled() and button.toolTip() == "no fit"
+        fired = []
+        action.setEnabled(True)
+        action.triggered.connect(lambda: fired.append(1))
+        button.click()
+        assert fired == [1]
+        # from four groups to one: nothing of the others is left on screen
+        panel.set_groups("Joint (Power Curve)", [PanelGroup("mc_fit", "Mohr-Coulomb Fit", "Least-squares best fit over the range",
+                                                            [("c", "0.1 MPa", ""), ("phi", "35 deg", "")])])
+        app.processEvents()
+        assert [s.isVisibleTo(panel) for s in sections] == [False, False, True, False]
+        assert sections[2].shown_rows() == [("c", "0.1 MPa"), ("φ", "35°")] and panel.rows() == [("c", "0.1 MPa"), ("φ", "35°")]
+        # a message instead of groups (RF-8): no group stays
+        panel.set_message("Soil (Mohr Coulomb)", "This criterion has no derived parameters.")
+        app.processEvents()
+        assert not any(s.isVisibleTo(panel) for s in sections) and panel.rows() == [] and panel.groups() == []
+        assert panel.results_text() == "This criterion has no derived parameters." and panel._note.isVisibleTo(panel)
+        # and back, the note is gone
+        panel.set_groups("Rock", four)
+        app.processEvents()
+        assert not panel._note.isVisibleTo(panel) and len(panel.groups()) == 4
+        # everything lives in a vertical scroll area: a low window scrolls instead of growing (U1 keeps the bar off when it fits)
+        scroll = panel.findChild(QScrollArea)
+        assert scroll is not None and scroll.widgetResizable() and scroll.isAncestorOf(panel.copy_button)
+        assert not scroll.verticalScrollBar().isVisible()
+        panel.resize(240, 150)
+        app.processEvents()
+        assert scroll.verticalScrollBar().isVisible() and panel.minimumSizeHint().height() < 150
+        assert two_lines("Crear material Mohr-Coulomb equivalente") == "Crear material\nMohr-Coulomb equivalente"
+        assert two_lines("Copy") == "Copy"
+    finally:
+        panel.close()
+        panel.deleteLater()
+        app.processEvents()
