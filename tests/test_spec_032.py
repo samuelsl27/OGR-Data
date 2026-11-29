@@ -1158,3 +1158,69 @@ def test_window_equivalent_is_one_undo_step() -> None:
         w.set_form_values({"gsi": 70.0})
         app.processEvents()
         assert w._project.materials[1].parameters["peak_cohesion"] == cohesion
+
+
+# ------------------------------------------------- T14: Spanish and the space
+
+
+def test_window_in_spanish() -> None:
+    """RNF: titles, origin lines, button, reason and message in Spanish (spec 024)."""
+
+    from ogr_data.gui.accelerators import plain
+
+    with _window("MPa", "es") as (w, app):
+        action = w._equivalent_mc_act
+        assert plain(action.text()) == "Crear material Mohr-Coulomb equivalente"
+        assert action.toolTip().startswith("Este criterio no tiene ajuste de Mohr-Coulomb")
+        _ormas_window(w, app)
+        w._name_edit.setText("Roca")
+        app.processEvents()
+        assert [title for title, _ in w._results.groups()] == _TITLES_ES
+        assert w._results.origin("criterion") == "Calculados con GSI, mi y D (Hoek et al. 2002, ec. 3-5)"
+        assert w._results.origin("mc_fit") == "Equivalente en σt < σ₃ < σ₃max (Hoek et al. 2002, ec. 12-13)"
+        assert w._results.origin("rock_mass").startswith("Erm: ")
+        values = dict(w._results.rows())
+        assert values["c"].startswith("1,4941") and values["σ₃"] == "de -0,0691672 a 7,5 MPa"
+        assert values["Aplicación"] == "Personalizada"
+        assert w._results.fit_button.text().replace("\n", " ") == "Crear material Mohr-Coulomb equivalente"
+        w.set_form_values({"gsi": 0.0})
+        app.processEvents()
+        assert action.toolTip() == "Sin ajuste de Mohr-Coulomb: corrija los valores señalados en los parámetros."
+        w.set_form_values({"gsi": 50.0})
+        app.processEvents()
+        action.trigger()
+        app.processEvents()
+        assert w._current_material().name == "Roca (MC equivalente)"
+        message = w.statusBar().currentMessage()
+        assert message.startswith("Creado") and "Roca (MC equivalente)" in message and "1,4941" in message
+        assert "tracción" in message and "de -0,0691672 a 7,5 MPa" in message
+        # Power Curve: the least-squares fit says so in Spanish
+        _choose(w, w._criterion_combo, "power_curve")
+        app.processEvents()
+        assert w._results.origin("mc_fit") == "Mejor ajuste por mínimos cuadrados sobre el rango"
+
+
+def test_groups_fit_without_scrolling() -> None:
+    """U1: at 1366x768 the four groups and both buttons are in view, nothing to scroll to, in both languages."""
+
+    from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QScrollArea
+
+    for language in ("en", "es"):
+        with _window("kPa", language, size=(1366, 768)) as (w, app):
+            _ormas_window(w, app)
+            app.processEvents()
+            panel = w._results
+            assert len(panel.groups()) == 4
+            scroll = panel.findChild(QScrollArea)
+            assert not scroll.verticalScrollBar().isVisible(), language
+            viewport_bottom = scroll.viewport().mapTo(w, QPoint(0, scroll.viewport().height())).y()
+            for widget in (panel._sections["rock_mass"], panel.fit_button, panel.copy_button):
+                assert widget.isVisibleTo(w)
+                bottom = widget.mapTo(w, QPoint(0, widget.height())).y()
+                assert bottom <= viewport_bottom <= w.height(), (language, bottom, viewport_bottom)
+            # the button shows its whole text: as wide as its two lines need, inside the panel
+            button = panel.fit_button
+            lines = button.text().split("\n")
+            assert len(lines) == 2 and max(button.fontMetrics().horizontalAdvance(line) for line in lines) < button.width()
+            assert button.mapTo(panel, QPoint(button.width(), 0)).x() <= panel.width()

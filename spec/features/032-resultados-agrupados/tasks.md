@@ -112,7 +112,7 @@ textos que introduce (lo exige `test_i18n`).
     φ, rango y tracción 0; dos veces, dos nombres) y
     `test_window_equivalent_is_one_undo_step` (Ctrl+Z lo quita y vuelve
     al original sin cambios; rehacer lo devuelve) en verde.
-- [ ] **T14** Español y espacio: la ventana en español y la medida de U1
+- [x] **T14** Español y espacio: la ventana en español y la medida de U1
   — RNF de idioma, U1, U14
   - Hecho cuando: `test_window_in_spanish` (los cuatro títulos, las
     líneas de origen, el botón, el motivo y el aviso en español) y

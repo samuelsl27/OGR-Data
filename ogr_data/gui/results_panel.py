@@ -14,14 +14,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QGroupBox, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtWidgets import QFrame, QGridLayout, QGroupBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ..core.numbers import symbols
 from ..core.result_groups import GROUP_KEYS, MC_FIT
+from .forms import SidebarScroll
 from .i18n import tr
 
 _VALUE_STYLE = "font-family: Consolas, monospace;"
+#: The panel is never narrower than this, and as wide as its content needs beyond it.
+MIN_WIDTH = 220
 
 
 @dataclass
@@ -124,13 +127,13 @@ class ResultsPanel(QWidget):
         self._fit_action = fit_action
 
         # spec 032: the four groups fit at 1366x768; a lower window or the sampler
-        # scroll the panel instead of forcing the window taller than the screen
+        # scroll the panel instead of forcing the window taller than the screen.
+        # Sideways it never scrolls nor cuts: the area is as wide as its content
+        # needs (the scroll area of the sidebar, spec 029).
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        self._scroll = QScrollArea()
-        self._scroll.setWidgetResizable(True)
+        self._scroll = SidebarScroll()
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         outer.addWidget(self._scroll)
         content = QWidget()
@@ -181,6 +184,13 @@ class ResultsPanel(QWidget):
         layout.addWidget(self._sampler_box)
         layout.addStretch(1)
 
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt)
+        """At least MIN_WIDTH wide; wider when a row or a button needs it, so nothing is cut."""
+
+        hint = super().minimumSizeHint()
+        hint.setWidth(max(MIN_WIDTH, hint.width()))
+        return hint
+
     def _sync_fit_button(self) -> None:
         """The button follows its action: same text (on two lines), state and reason (RF-12)."""
 
@@ -212,6 +222,7 @@ class ResultsPanel(QWidget):
             section.setVisible(group is not None)
         self._note.setText("")
         self._note.setVisible(False)
+        self._content_changed()
 
     def set_message(self, heading: str, message: str) -> None:
         """No values to show: say why (a panel never stays silently empty)."""
@@ -223,6 +234,13 @@ class ResultsPanel(QWidget):
             section.setVisible(False)
         self._note.setText(message)
         self._note.setVisible(bool(message))
+        self._content_changed()
+
+    def _content_changed(self) -> None:
+        """The width the content needs may have grown: the dock must ask again (a scroll area does not tell)."""
+
+        self._scroll.updateGeometry()
+        self.updateGeometry()
 
     def rows(self) -> list[tuple[str, str]]:
         """Every (label, value) shown, group after group."""

@@ -656,8 +656,7 @@ class MainWindow(QMainWindow):
         self._results_dock = QDockWidget(tr("Results"), self)
         self._results_dock.setObjectName("results_dock")  # saveState / restoreState
         self._results_dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
-        self._results_dock.setWidget(self._results)
-        self._results.setMinimumWidth(220)
+        self._results_dock.setWidget(self._results)  # its width: results_panel.MIN_WIDTH, or what its content needs
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self._results_dock)
         toggle = self._results_dock.toggleViewAction()
         toggle.setText(tr("Results panel"))
