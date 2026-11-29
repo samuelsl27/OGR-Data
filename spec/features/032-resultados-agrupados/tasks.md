@@ -29,7 +29,7 @@ textos que introduce (lo exige `test_i18n`).
     `test_no_fit_says_why` (Mohr-Coulomb; GSI = 0) en verde;
     `test_hoek_brown.py`, `test_samplers.py` y `test_application.py`, sin
     tocar, en verde.
-- [ ] **T4** Núcleo, grupos y filas: `core/result_groups.py` con los
+- [x] **T4** Núcleo, grupos y filas: `core/result_groups.py` con los
   grupos de cada criterio y modo, sus filas (clave, símbolo, nombre,
   valor, clave de ayuda) y su línea de origen; la regla de qué métodos de
   Erm usan Ei — RF-1 a RF-8

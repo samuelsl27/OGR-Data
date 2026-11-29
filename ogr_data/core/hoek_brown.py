@@ -393,6 +393,18 @@ def rock_mass_modulus(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_D
     return 1000.0 * (1.0 - d / 2.0) * strength_term * 10.0 ** ((inp.gsi - 10.0) / 40.0)
 
 
+#: spec 032 RF-2: the Erm methods that read the intact modulus Ei. Only the
+#: generalized equation of Hoek & Diederichs (2006) does; their simplified
+#: one and eq. 11 of Hoek et al. (2002) do not (see :func:`rock_mass_modulus`).
+METHODS_USING_EI = (ModulusMethod.HOEK_DIEDERICHS_2006,)
+
+
+def uses_ei(method: ModulusMethod) -> bool:
+    """True if the Erm ``method`` reads Ei, so that a change of Ei moves Erm (spec 032 RF-2)."""
+
+    return method in METHODS_USING_EI
+
+
 def compute(inp: HbInput, method: ModulusMethod = ModulusMethod.HOEK_DIEDERICHS_2006,
             constants: HbConstants | None = None, erm: float | None | str = "method") -> HbResult:
     """Full Hoek-Brown rock mass parameter set.

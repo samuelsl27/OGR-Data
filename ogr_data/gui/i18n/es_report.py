@@ -55,6 +55,21 @@ ES = {
     "Rock mass modulus Erm": "Módulo del macizo rocoso Erm",
     "Best-fit MC cohesion c": "Cohesión c del MC de mejor ajuste",
     "Best-fit MC friction angle phi": "Ángulo de rozamiento phi del MC de mejor ajuste",
+    # spec 032: the groups of results (core.result_groups), the same in the panel and the report
+    "Hoek-Brown Classification": "Clasificación de Hoek-Brown",
+    "Hoek-Brown Criterion": "Criterio de Hoek-Brown",
+    "Mohr-Coulomb Fit": "Ajuste de Mohr-Coulomb",
+    "Rock Mass Parameters": "Parámetros del macizo rocoso",
+    "Calculated from GSI, mi and D (Hoek et al. 2002, eqs. 3-5)": "Calculados con GSI, mi y D (Hoek et al. 2002, ec. 3-5)",
+    "Entered by the user (Define by mb, s, a)": "Escritos por el usuario (Definir por mb, s, a)",
+    "mb and s entered by the user; a = 0.5 (Hoek et al. 2002, eq. 1)":
+        "mb y s escritos por el usuario; a = 0,5 (Hoek et al. 2002, ec. 1)",
+    "Equivalent over sigt < sigma3 < sig3max (Hoek et al. 2002, eqs. 12-13)":
+        "Equivalente en sigt < sigma3 < sig3max (Hoek et al. 2002, ec. 12-13)",
+    "Least-squares best fit over the range": "Mejor ajuste por mínimos cuadrados sobre el rango",
+    "Erm entered by the user": "Erm escrito por el usuario",
+    "Range of sigma3": "Rango de sigma3",
+    "Range of sigma_n": "Rango de sigma_n",
     "Computation": "Cálculo",
     "not available ({0})": "no disponible ({0})",
     # failure states and stress paths

@@ -137,3 +137,141 @@ def test_no_fit_says_why() -> None:
     hb["compressive_strength"] = 0.0
     assert mr.no_fit_reason("hoek_brown", hb, ORMAS_SIG3MAX) == mr.NO_FIT_REASONS["envelope"]
     assert len(set(mr.NO_FIT_REASONS.values())) == 3 and all("Mohr-Coulomb" in r for r in mr.NO_FIT_REASONS.values())
+
+# ------------------------------------------------------- T4: groups and rows
+
+
+def _material(criterion: str, parameters: dict | None = None, sig3max_mpa: float = ORMAS_SIG3MAX, mode: str = "custom"):
+    from ogr_data.core import project
+    from ogr_data.core.models import defaults
+
+    params = defaults(criterion)
+    params.update(parameters or {})
+    m = project.Material(name="Rock", criterion=criterion, parameters=params, sig3max_mpa=sig3max_mpa)
+    m.application.mode = mode
+    return m
+
+
+def _shape(groups) -> list[tuple[str, list[str]]]:
+    return [(g.title, [row.key for row in g.rows]) for g in groups]
+
+
+def test_groups_by_criterion() -> None:
+    """RF-1 to RF-8: which groups a material has, in which order, with which rows."""
+
+    from ogr_data.core import result_groups as rg
+    from ogr_data.core.models import CRITERIA
+
+    fit = ("Mohr-Coulomb Fit", ["c", "phi", "range", "application"])
+    # RF-2: Generalized Hoek-Brown by GSI, the four groups (Ei with the default method, which reads it)
+    by_gsi = rg.groups(_material("generalized_hoek_brown", _ormas_params()))
+    assert _shape(by_gsi) == [
+        ("Hoek-Brown Classification", ["sigci", "gsi", "mi", "d", "ei"]),
+        ("Hoek-Brown Criterion", ["mb", "s", "a"]),
+        fit,
+        ("Rock Mass Parameters", ["sigt", "sigc", "sigcm", "erm"]),
+    ]
+    assert [g.key for g in by_gsi] == list(rg.GROUP_KEYS)
+    # RF-3: by mb, s, a there is no classification and sigci goes with the criterion
+    direct = rg.groups(_material("generalized_hoek_brown", _ormas_params(define_by="mb, s, a", mb=1.6768, s=0.0039, a=0.5057)))
+    assert _shape(direct) == [
+        ("Hoek-Brown Criterion", ["sigci", "mb", "s", "a"]),
+        fit,
+        ("Rock Mass Parameters", ["sigt", "sigc", "sigcm", "erm"]),
+    ]
+    # RF-3, RF-7: classic Hoek-Brown, sigci with the criterion (a = 0.5) and sigcm alone
+    hb = rg.groups(_material("hoek_brown"))
+    assert _shape(hb) == [
+        ("Hoek-Brown Criterion", ["compressive_strength", "mb", "s", "a"]),
+        fit,
+        ("Rock Mass Parameters", ["sigcm"]),
+    ]
+    assert dict((r.key, r.value) for r in hb[0].rows)["a"] == 0.5
+    # RF-6: Power Curve and Barton-Bandis, the fit alone
+    for criterion in ("power_curve", "barton_bandis"):
+        assert _shape(rg.groups(_material(criterion))) == [fit], criterion
+    # RF-8: the other criteria have no groups (the window keeps its message)
+    for criterion in CRITERIA:
+        if criterion not in ("generalized_hoek_brown", "hoek_brown", "power_curve", "barton_bandis"):
+            assert rg.groups(_material(criterion)) == [], criterion
+    # U2: no group above 7 +- 2 rows
+    assert max(len(g.rows) for g in by_gsi + direct + hb) <= 5
+    # panel labels: every row has a distinct one inside its material
+    for groups in (by_gsi, direct, hb):
+        labels = [rg.label_text(row, short=True) for g in groups for row in g.rows]
+        assert len(labels) == len(set(labels)), labels
+    # spec 030 RF-5: inputs out of range give no groups but an error the caller reports
+    try:
+        rg.groups(_material("generalized_hoek_brown", _ormas_params(gsi=0.0)))
+        raise AssertionError("expected ValueError")
+    except ValueError:
+        pass
+
+
+def test_ei_only_when_the_method_uses_it() -> None:
+    """RF-2: Ei is listed only with the Erm method that reads it (generalized Hoek & Diederichs 2006)."""
+
+    from ogr_data.core import hoek_brown as hb
+    from ogr_data.core import result_groups as rg
+    from ogr_data.core.models import MODULUS_METHODS
+
+    inp = hb.HbInput(sigci=30.0, gsi=50.0, mi=10.0)
+    other = hb.HbInput(sigci=30.0, gsi=50.0, mi=10.0, ei=24000.0)
+    for method, label in zip(hb.ModulusMethod, MODULUS_METHODS):
+        moves = hb.rock_mass_modulus(inp, method) != hb.rock_mass_modulus(other, method)
+        assert hb.uses_ei(method) == moves, method  # the rule is what the formulas do
+        keys = [r.key for r in rg.groups(_material("generalized_hoek_brown", _ormas_params(modulus_method=label)))[0].rows]
+        assert ("ei" in keys) == moves, label
+    assert [hb.uses_ei(m) for m in hb.ModulusMethod] == [True, False, False]
+
+
+def test_origin_lines() -> None:
+    """RF-4, RF-5, RF-6: each group says where its values come from."""
+
+    from ogr_data.core import result_groups as rg
+
+    by_gsi = {g.key: g for g in rg.groups(_material("generalized_hoek_brown", _ormas_params(), mode="general"))}
+    assert by_gsi["classification"].origin == ""
+    assert rg.origin_text(by_gsi["criterion"]) == "Calculated from GSI, mi and D (Hoek et al. 2002, eqs. 3-5)"
+    assert rg.origin_text(by_gsi["mc_fit"]) == "Equivalent over sigt < sigma3 < sig3max (Hoek et al. 2002, eqs. 12-13)"
+    assert rg.origin_text(by_gsi["rock_mass"]) == "Erm: Generalized Hoek & Diederichs (2006)"  # RF-7: Erm with its method
+    simplified = {g.key: g for g in rg.groups(_material("generalized_hoek_brown", _ormas_params(
+        modulus_method="Simplified Hoek & Diederichs (2006)")))}
+    assert rg.origin_text(simplified["rock_mass"]) == "Erm: Simplified Hoek & Diederichs (2006)"
+    direct = {g.key: g for g in rg.groups(_material("generalized_hoek_brown", _ormas_params(
+        define_by="mb, s, a", mb=1.6768, s=0.0039, a=0.5057, erm=4000000.0)))}
+    assert rg.origin_text(direct["criterion"]) == "Entered by the user (Define by mb, s, a)"
+    assert rg.origin_text(direct["rock_mass"]) == "Erm entered by the user"
+    hb = {g.key: g for g in rg.groups(_material("hoek_brown"))}
+    assert rg.origin_text(hb["criterion"]) == "mb and s entered by the user; a = 0.5 (Hoek et al. 2002, eq. 1)"
+    assert hb["rock_mass"].origin == ""
+    for criterion in ("power_curve", "barton_bandis"):
+        (only,) = rg.groups(_material(criterion))
+        assert rg.origin_text(only) == "Least-squares best fit over the range"
+    # RF-5: the application that sets sig3max, and the range in the stress of the fit
+    rows = {r.key: r for r in by_gsi["mc_fit"].rows}
+    assert rows["application"].value == "General" and rows["range"].symbol == "sigma3"
+    assert rows["range"].value == (by_gsi["rock_mass"].rows[0].value, ORMAS_SIG3MAX)  # from sigt to sig3max
+    (only,) = rg.groups(_material("power_curve"))
+    rows = {r.key: r for r in only.rows}
+    assert rows["application"].value == "Custom" and rows["range"].symbol == "sigma_n" and rows["range"].value == (0.0, ORMAS_SIG3MAX)
+    # the origin translates the labels it names
+    spanish = {"Erm: {0}": "Erm: {0}", "Generalized Hoek & Diederichs (2006)": "Hoek y Diederichs generalizado (2006)"}
+    assert rg.origin_text(by_gsi["rock_mass"], lambda t: spanish.get(t, t)) == "Erm: Hoek y Diederichs generalizado (2006)"
+
+
+def test_erm_not_computed_has_its_reason() -> None:
+    """RF-7: by mb, s, a without an Erm typed, the row says so and the group gives the reason (spec 028 RF-6)."""
+
+    from ogr_data.core import result_groups as rg
+
+    params = _ormas_params(define_by="mb, s, a", mb=1.6768, s=0.0039, a=0.5057)  # erm = 0: not given
+    rock = rg.groups(_material("generalized_hoek_brown", params))[-1]
+    erm = rock.rows[-1]
+    assert erm.key == "erm" and erm.kind == rg.TEXT and erm.value == rg.NOT_COMPUTED == "not computed"
+    assert rg.origin_text(rock).startswith("No Erm:") and "mb, s, a" in rg.origin_text(rock)
+    # the other groups and rows are there as always
+    assert [r.key for r in rock.rows] == ["sigt", "sigc", "sigcm", "erm"] and rock.rows[2].kind == rg.STRESS
+    # every text the interface must translate is listed
+    for group in rg.groups(_material("generalized_hoek_brown", params)):
+        assert group.title in rg.TEXTS and (not group.origin or group.origin in rg.TEXTS)

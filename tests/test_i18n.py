@@ -147,6 +147,7 @@ def registry_labels() -> set[str]:
     from ogr_data.core import application as ap
     from ogr_data.core import hoek_brown as hb
     from ogr_data.core import report as rpt
+    from ogr_data.core import result_groups as rg
     from ogr_data.core import simulation as sm
     from ogr_data.core import states as st
     from ogr_data.core.models import CRITERIA
@@ -170,6 +171,7 @@ def registry_labels() -> set[str]:
         labels.update(seq)
     labels.update({fitting.TRIAXIAL, fitting.DIRECT} - {"triaxial", "direct"})
     labels.add(rpt.ERM_NOT_COMPUTED)  # spec 028
+    labels.update(rg.TEXTS)  # spec 032: titles, names and origin lines of the groups of results
     return {x for x in labels if _needs_translation(x)}
 
 
