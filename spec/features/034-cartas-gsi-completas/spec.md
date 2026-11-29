@@ -1,6 +1,7 @@
 # Spec 034 — Cartas GSI completas: textos, cabeceras y croquis dibujados
 
-> Estado: aprobada (2026-11-28)
+> Estado: aprobada (2026-11-28); plan el 2026-11-29. Cambios tras la
+> aprobación, al final.
 
 ## Contexto y objetivo
 
@@ -63,9 +64,13 @@ ya están en los datos de cada carta.
   carta original (instrucciones arriba a la izquierda, sobre la columna de
   estructura).
 - **RF-2** (ubicuo): EL SISTEMA dibujará sobre cada columna de la rejilla
-  su rótulo y la descripción de la condición de superficie, y la flecha
-  rotulada «DECREASING SURFACE QUALITY» / «CALIDAD DE LA SUPERFICIE
-  DECRECIENTE».
+  su rótulo y la descripción de la condición de superficie, el título del
+  eje de columnas («SURFACE CONDITIONS…») y, donde la carta original la
+  tenga, la flecha de calidad de superficie con su rótulo original (la
+  general, «DECREASING SURFACE QUALITY»; la heterogénea, «DECREASE OF THE
+  QUALITY OF DISCONTINUITIES»; la de flysch no tiene), y su traducción.
+  Sobre la columna izquierda dibujará su título («STRUCTURE», «COMPOSITION
+  AND STRUCTURE» o «STRUCTURE AND COMPOSITION»).
 - **RF-3** (ubicuo): EL SISTEMA dibujará a la izquierda de cada fila de la
   carta general su croquis, su nombre y su descripción, y la flecha
   vertical rotulada «DECREASING INTERLOCKING OF ROCK PIECES» / su
@@ -73,8 +78,11 @@ ya están en los datos de cada carta.
 - **RF-4** (ubicuo): EL SISTEMA dibujará en las cartas de flysch (2000) y
   heterogénea (2007) la columna de composición y estructura: el croquis,
   la letra o número y la descripción de cada tipo (A–H en flysch, I–XI en
-  la heterogénea), las flechas entre tipos con su significado y el
-  recuadro de nota de la carta.
+  la heterogénea), las flechas entre tipos dentro de esa columna (como en
+  el original; la rejilla ya no las lleva), el recuadro de nota (flysch),
+  la nota lateral «WHEN THICKNESS OF SANDSTONE BEDS ~50cm» con su flecha
+  (heterogénea) y, debajo de la carta, la leyenda de símbolos (la flecha y,
+  en la heterogénea, «N/A»), cada uno con su significado.
 - **RF-5** (ubicuo): EL SISTEMA mostrará la fuente completa de cada carta
   en la propia carta, debajo de ella, y dirá que la traducción al español
   es propia y no oficial cuando se muestre en español.
@@ -103,10 +111,12 @@ ya están en los datos de cada carta.
   rejilla, EL SISTEMA resaltará la fila de estructura (o tipo) y la
   columna de superficie que le corresponden.
 - **RF-11** (evento): CUANDO se abra una carta, EL SISTEMA la mostrará
-  entera ajustada al espacio del diálogo.
+  entera ajustada al espacio del diálogo, y el diálogo abrirá dentro del
+  área disponible de la pantalla.
 - **RF-12** (ubicuo): EL SISTEMA permitirá ampliar y reducir la carta
-  (Ctrl + rueda, Ctrl + «+» / «−», y un botón «Fit» / «Ajustar») y
-  desplazarse por ella cuando esté ampliada.
+  (Ctrl + rueda, Ctrl + «+» / «−», y Ctrl+0 o un botón «Fit» / «Ajustar»
+  para volver a verla entera) y desplazarse por ella cuando esté
+  ampliada.
 - **RF-13** (evento): CUANDO el usuario cambie el idioma del texto de las
   cartas, EL SISTEMA redibujará todos los textos de RF-1 a RF-5 en ese
   idioma sin cambiar el GSI elegido.
@@ -118,7 +128,8 @@ ya están en los datos de cada carta.
   máximo 1,3 GSI contra las cartas publicadas) siguen en verde sin
   tocarlos.
 - **Fidelidad del texto**: el texto en inglés coincide con la
-  transcripción de la carta original guardada en la spec 022; un test
+  transcripción de la carta original guardada en la spec 022 (con las
+  dos correcciones de datos de «Cambios tras la aprobación»); un test
   comprueba que cada texto de la carta que se dibuja sale de esos datos y
   que no falta ninguno.
 - **Croquis**: no tienen referencia numérica; los aprueba la propietaria
@@ -193,3 +204,33 @@ Resueltas con la propietaria el 2026-11-28: texto original citado (con
 la traducción propia al español), croquis propios, las tres cartas.
 
 - Ninguna abierta.
+
+## Cambios tras la aprobación
+
+Aprobados por la propietaria con el plan (2026-11-29):
+
+- **RF-2**: la flecha «DECREASING SURFACE QUALITY» solo está en la carta
+  general; la heterogénea dice «DECREASE OF THE QUALITY OF
+  DISCONTINUITIES» y la de flysch no tiene flecha. Cada carta dibuja la
+  suya, y ninguna la de flysch (inventarla rompería la fidelidad). Se
+  añaden el título del eje de columnas y el de la columna izquierda, que
+  las tres cartas tienen.
+- **RF-4**: las flechas entre tipos van solo en la columna de
+  composición, como en el original; se quitan de la rejilla, donde las
+  puso la spec 022 y el original no las tiene. Se nombran la nota lateral
+  de la heterogénea y la leyenda de símbolos de debajo de la carta.
+- **RF-11**: el diálogo abría a 1000 × 860, más alto que una pantalla de
+  768 px; ahora abre dentro del área disponible.
+- **RF-12**: Ctrl+0 vuelve a ver la carta entera (atajo de la plataforma,
+  U4).
+- **Datos de la spec 022** (regla 6, reportado en el plan):
+  - las notas al pie de flysch y de la heterogénea llevaban marcas de la
+    transcripción en castellano dentro del texto inglés («(flecha)»,
+    «(leyenda de la flecha)»), donde el original tiene una flecha
+    dibujada; pasan a una leyenda con su símbolo, sin cambiar ninguna otra
+    palabra;
+  - la cita mezclaba notas en castellano; se añade un texto de fuente por
+    idioma, que es el que se dibuja (en español, con el aviso de
+    traducción propia y no oficial). La cita que usa la API no cambia.
+- Fuera de alcance, apuntado: `data/gsi_chart.json` (selector de la spec
+  003) cita la carta general como «Table 5»; en el PDF es la «Table 3».
