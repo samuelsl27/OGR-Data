@@ -115,8 +115,7 @@ programa de referencia; en este orden):
     Parámetros del macizo, en el panel, en el informe y en la API, con el
     rango en que vale el ajuste; crear el material Mohr-Coulomb
     equivalente (también por la API y el MCP).
-23. **033 — Panel lateral compacto** (en curso: spec aprobada el 2026-11-28, plan y
-    tareas el 2026-11-29): secciones plegables,
+23. **033 — Panel lateral compacto** (hecha, 2026-11-29): secciones plegables,
     campos del panel lateral sin flechas, entradas reagrupadas.
 24. **034 — Cartas GSI completas vectorizadas** (spec aprobada el 2026-11-28): textos,
     cabeceras y croquis propios de las tres cartas, con su fuente citada.

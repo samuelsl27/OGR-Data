@@ -176,7 +176,7 @@ cabecera SPDX.
     `test_same_results_collapsed` (mismo `_params()` y mismos grupos de
     resultados con todo plegado) y `test_collapse_is_fast` (< 100 ms,
     ninguna llamada a redibujar las gráficas) en verde.
-- [ ] **T21** Validación final — todos los RF
+- [x] **T21** Validación final — todos los RF
   - Hecho cuando:
     - tabla RF → test → resultado;
     - lista UX de la spec marcada y `/ux-review` del panel sin
@@ -208,3 +208,91 @@ Cobertura: los 19 RF aparecen en alguna tarea.
 - RF-17: T4, T16, T17
 - RF-18: T19
 - RF-19: T10, T20
+
+## Validación (2026-11-29)
+
+Suite entera en `0b39b48`: **403 tests, 0 fallos** (40 de ellos en
+`tests/test_spec_033.py`). Salió con el código 127 de AGENTS.md (aborto
+al cerrar el intérprete, con `Failed: 0`). Tardó unos 95 minutos porque la
+suite de OGR Slip2D corría a la vez en el mismo PC; ningún test se colgó
+(comprobado archivo a archivo).
+
+| RF | Test | Resultado |
+|---|---|---|
+| RF-1 | `test_sidebar_sections_in_order`, `test_section_icons_by_theme`, `test_ux_025b.test_sidebar_holds_only_the_material` | ok |
+| RF-2 | `test_section_toggles` (clic, Espacio, Intro, clic en la fila) | ok |
+| RF-3 | `test_summary_fields`, `test_section_summary_only_collapsed`, `test_section_summaries`, `test_summaries_follow_material_and_criterion`, `test_summaries_follow_undo` | ok |
+| RF-4 | `test_first_time_all_expanded`, `test_collapsed_state_is_remembered` (otra ventana y cambio de idioma) | ok |
+| RF-5 | `test_panel_sections_menu`, `test_ux_025f.test_every_menu_action_has_a_status_tip` | ok |
+| RF-6 | `test_section_error_notice`, `test_collapsed_section_shows_errors` | ok |
+| RF-7 | `test_collapse_is_not_an_edit` | ok |
+| RF-8 | `test_panel_spin_has_no_arrows`, `test_sidebar_numbers_without_arrows` | ok |
+| RF-9 | `test_dialogs_keep_arrows`, `test_spec_029.test_arrows_are_drawn_by_the_theme` | ok |
+| RF-10 | `test_panel_spin_keys_step` | ok |
+| RF-11 | `test_panel_spin_wheel_needs_focus`, `test_wheel_scrolls_the_sidebar` | ok (1) |
+| RF-12 | `test_pick_buttons_are_icons`, `test_symbols_for_summaries_and_picks`, `test_ux_025f.test_classifier_is_live_and_pick_buttons_say_what_they_open` | ok |
+| RF-13 | `test_wrap_row`, `test_material_buttons_row` | ok |
+| RF-14 | `test_blocks_by_criterion`, `test_ghb_blocks` | ok |
+| RF-15 | `test_wrap_row`, `test_mb_s_a_in_one_row` | ok |
+| RF-16 | `test_every_field_in_one_block`, `test_blocks_at_most_nine`, `test_blocks_for_every_criterion` | ok |
+| RF-17 | `test_residual_summary`, `test_residual_block_collapsible`, `test_first_time_all_expanded` | ok |
+| RF-18 | `test_ghb_fits_without_scrolling` (1366×728, EN/ES, Fusion y `windows11`) | ok (2) |
+| RF-19 | `test_nothing_lost`, `test_same_results_collapsed`, `test_ux_025f.test_tab_goes_down_the_sidebar` | ok |
+
+(1) Una rueda enviada por código no pasa a los padres cuando el campo la
+ignora (Qt solo propaga las del sistema): el test comprueba por separado
+que el campo la deja sin tomar y que el área de desplazamiento se mueve
+con ella.
+
+(2) Se mide en un proceso propio con las fuentes de Windows: las fuentes
+sin pantalla de la suite son más anchas que las de cualquier usuario y la
+carpeta de fuentes solo se puede dar antes de crear la aplicación. Con las
+de Windows la fila de mb, s y a acaba en 538 px (Fusion) y 612 px
+(`windows11`) de un visor de 636 px.
+
+Requisitos no funcionales:
+
+- Sin cambios en el cálculo, en `.ogrdata` ni en el portapapeles; los
+  tests de resultados (`test_hoek_brown`, `test_criteria`,
+  `test_spec_030`, `test_spec_031`, `test_spec_032`…) en verde sin
+  tocarlos; `test_same_results_collapsed`.
+- Inglés y español, `windows11` y Fusion, claro y oscuro:
+  `test_sidebar_in_spanish`, `test_i18n`, los tests de iconos por tema.
+- Plegar < 100 ms sin redibujar las gráficas: `test_collapse_is_fast`
+  (medido: 5–14 ms).
+
+Capturas a 1366×768 (`windows11`, con las fuentes de Windows), antes
+(`6ca4351`) y después, en EN/ES y claro/oscuro, con Hoek-Brown
+generalizado y Mohr-Coulomb, más todo plegado con un error y el panel en
+su ancho mínimo: revisadas. Antes, con Hoek-Brown generalizado, se veía
+hasta mi; después, con «Materiales» plegada, hasta Ei.
+
+`/ux-review` del panel: sin hallazgos P0. P2–P3 apuntados para una spec
+futura si se quieren:
+
+- P2 (U13, fuera de alcance de RF-11): la rueda sobre un desplegable del
+  panel sin foco (criterio, aplicación, «Define by») cambia su valor al
+  desplazar.
+- P3 (U2): con mb, s y a en columna, sus campos no se alinean con los del
+  resto del formulario (cada uno empieza tras su etiqueta).
+- P3: el bloque «Residual» se ve con cabecera plegable (triángulo, color
+  del título) y los demás con subtítulo en negrita; es intencionado (es el
+  único que se pliega), pero se nota.
+
+Notas de implementación (desviaciones del plan, ya contadas en los
+commits):
+
+- RF-8: los botones de flecha siguen existiendo con 0 px de ancho; Qt 6.12
+  deja el campo de texto de 1 px con `NoButtons` (nota de T5). Con
+  `windows11`, `PanelSpinBox` se mide como un campo sin flechas: el estilo
+  seguía contando unos 40 px.
+- RF-5: el menú es «Vista» en español (nombre del programa, spec 024); la
+  spec decía «Ver».
+- Tests adaptados, ninguno de validación numérica: `test_spec_029`
+  (flechas de un diálogo), `test_ux_025b` (secciones en vez de
+  `QGroupBox`), `test_spec_028` (despliega «Residual» para ver su nota),
+  `test_i18n` (títulos de bloque del núcleo; textos iguales en español).
+- Corregido por el camino: al reconstruir el formulario, quitar los
+  bloques viejos con `setParent(None)` se llevaba el foco de la ventana.
+
+Cobertura: los 19 RF con test en verde. Nada pendiente.

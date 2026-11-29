@@ -164,7 +164,6 @@ class CollapsibleSection(QWidget):
         self.notice_label.setVisible(False)
         header.addWidget(self.notice_label)
         self._notes: list[QLabel] = []
-        self._problems = 0
         self.summary_label = ElidedLabel()
         self.summary_label.setObjectName("sectionSummary")
         self.summary_label.setContentsMargins(6, 0, 0, 0)

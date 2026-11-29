@@ -1,7 +1,7 @@
 # Spec 033 — Panel lateral compacto: secciones plegables, campos sin flechas y entradas reagrupadas
 
-> Estado: aprobada (2026-11-28); en curso. Cambios tras la aprobación,
-> al final.
+> Estado: hecha (2026-11-29). Aprobada el 2026-11-28; cambios tras la
+> aprobación, al final. Validación en `tasks.md`.
 
 ## Contexto y objetivo
 
@@ -159,24 +159,24 @@ tooltip), U12 (botones de icono ≥ 24 px), U13 (cabeceras con teclado y
 foco, nombre accesible con el estado plegado/desplegado, *buddies*,
 contraste en los dos temas), U3 (el submenú va dentro de «Ver»).
 
-- [ ] U1 El resultado principal se ve sin desplazar a 1366×768.
-- [ ] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material.
-- [ ] U3 No añade un menú de una sola entrada.
-- [ ] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro.
-- [ ] U5 Lo destructivo se deshace; solo se confirma lo irreversible.
-- [ ] U6 Cada vista vacía dice cómo llenarla.
-- [ ] U7 Validación en línea, tras actuar, con cómo arreglarlo.
-- [ ] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla.
-- [ ] U9 Valores por defecto con fuente; cada ajuste mueve el número (test).
-- [ ] U10 Lo avanzado plegado, lo frecuente expuesto.
-- [ ] U11 Tooltips con definición, unidad y fuente.
-- [ ] U12 Acción frecuente en sitio fijo y visible.
-- [ ] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo.
-- [ ] U14 Términos iguales en EN/ES, menús, informe y API.
-- [ ] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda.
-- [ ] U16 Mensaje final de qué se hizo.
-- [ ] U17 Respuesta < 400 ms o indicador de trabajo.
-- [ ] Ningún patrón prohibido.
+- [x] U1 El resultado principal se ve sin desplazar a 1366×768. (`test_ghb_fits_without_scrolling`: de «Material» a mb, s, a, a 1366×728; el panel de resultados, `test_spec_032`)
+- [x] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material. (bloques del núcleo, ≤ 7 campos; `test_blocks_at_most_nine`, `test_ux_025b`)
+- [x] U3 No añade un menú de una sola entrada. (submenú dentro de «Vista», el nombre del programa desde la spec 024; la spec decía «Ver»)
+- [x] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro. (sin diálogos nuevos; Espacio e Intro en las cabeceras)
+- [x] U5 Lo destructivo se deshace; solo se confirma lo irreversible. (plegar no destruye ni pregunta)
+- [x] U6 Cada vista vacía dice cómo llenarla. (todo plegado: cada cabecera con su resumen)
+- [x] U7 Validación en línea, tras actuar, con cómo arreglarlo. (aviso en la cabecera plegada; `test_collapsed_section_shows_errors`)
+- [x] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla. (`test_symbols_for_summaries_and_picks`, `test_section_summaries`)
+- [x] U9 Valores por defecto con fuente; cada ajuste mueve el número (test). (ningún ajuste de cálculo nuevo; la entrada «Residual» se desactiva con motivo donde no hay bloque)
+- [x] U10 Lo avanzado plegado, lo frecuente expuesto. (Residual plegado la primera vez; `test_first_time_all_expanded`)
+- [x] U11 Tooltips con definición, unidad y fuente. (botones de tabla: qué tabla y su fuente; `test_pick_buttons_are_icons`)
+- [x] U12 Acción frecuente en sitio fijo y visible. (botones de tabla ≥ 24 × 24 px junto a su campo)
+- [x] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo. (`test_section_toggles`, `test_section_accessible_name`, `test_tab_goes_down_the_sidebar`, `test_text_contrast_reaches_wcag_aa`, iconos por tema)
+- [x] U14 Términos iguales en EN/ES, menús, informe y API. (glosario de la spec 024; `test_sidebar_in_spanish`)
+- [x] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda.
+- [x] U16 Mensaje final de qué se hizo. (no aplica: plegar no es una acción sobre el proyecto)
+- [x] U17 Respuesta < 400 ms o indicador de trabajo. (plegar < 100 ms; `test_collapse_is_fast`)
+- [x] Ningún patrón prohibido. (lo plegado dice sus valores y sus errores)
 
 ## Casos límite
 
