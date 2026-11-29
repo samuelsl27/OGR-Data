@@ -338,3 +338,131 @@ def test_group_text_by_unit() -> None:
     (only,) = rg.groups(_material("power_curve"))
     assert [symbols(label) for label, _ in rg.text_rows(only, "kPa", short=True)] == ["c", "φ", "σn", "Application"]
     assert dict(rg.text_rows(only, "kPa"))["Range of sigma_n"] == "0 to 7500 kPa"
+
+# -------------------------------------------------------------- T6: report
+
+_TITLES = ["Hoek-Brown Classification", "Hoek-Brown Criterion", "Mohr-Coulomb Fit", "Rock Mass Parameters"]
+_TITLES_ES = ["Clasificación de Hoek-Brown", "Criterio de Hoek-Brown", "Ajuste de Mohr-Coulomb", "Parámetros del macizo rocoso"]
+
+
+def _project_of(*materials, unit: str = "MPa"):
+    from ogr_data.core import project
+
+    proj = project.Project.new()
+    proj.materials[:] = list(materials)
+    proj.stress_unit = unit
+    return proj
+
+
+def _in_order(text: str, pieces) -> bool:
+    positions = [text.find(piece) for piece in pieces]
+    return -1 not in positions and positions == sorted(positions)
+
+
+def _named(criterion: str, name: str, parameters: dict | None = None):
+    material = _material(criterion, parameters)
+    material.name = name
+    return material
+
+
+def test_report_groups() -> None:
+    """RF-10: the report shows the groups of the panel: same titles, order and values."""
+
+    import html
+    import re
+
+    from ogr_data.core import report
+    from ogr_data.core import result_groups as rg
+    from ogr_data.core.numbers import symbols
+    from ogr_data.gui.i18n import translator
+
+    rock = _named("generalized_hoek_brown", "Rock", _ormas_params())
+    proj = _project_of(rock, _named("power_curve", "Joint"), _named("mohr_coulomb", "Soil"),
+                       _named("generalized_hoek_brown", "Wrong", _ormas_params(gsi=0.0)))
+    document = report.build_html(proj, report.ReportViews())
+    models = document[document.index('id="material_models"'):]
+    ghb, curve, soil, wrong = models.split("<h3>")[1:]  # one block per material
+    headings = [f"<h4>{title}</h4>" for title in _TITLES]
+    assert _in_order(ghb, headings) and "<h4>Computed</h4>" not in ghb
+    # every row of the core's groups, written as the core writes it (the panel does the same)
+    for group in rg.groups(rock):
+        for label, value in rg.text_rows(group, "MPa"):
+            cell = f"<th>{html.escape(symbols(label))}</th><td>{html.escape(symbols(value))}</td>"
+            assert cell in ghb, cell
+        if group.origin:
+            assert html.escape(symbols(rg.origin_text(group))) in ghb, group.key
+    # the ORMAS case, as the report reads (01_ormas_default.png)
+    for label, shown in (("mb", r"1\.6767\d*"), ("s", r"0\.0038\d*"), ("a", r"0\.5057\d*"),
+                         ("Tensile strength σt", r"-0\.0691\d* MPa"), ("Uniaxial compressive strength σc", r"1\.8068\d* MPa"),
+                         ("Global strength σcm", r"5\.23\d* MPa"), ("Equivalent cohesion c", r"1\.4941\d* MPa"),
+                         ("Equivalent friction angle φ", r"30\.51\d*°"), ("Rock mass modulus Erm", r"3686\.23 MPa")):
+        assert re.search(f"<th>{re.escape(label)}</th><td>{shown}</td>", ghb), label
+    assert "<th>Range of σ₃</th><td>-0.0691672 to 7.5 MPa</td>" in ghb and "<th>Application</th><td>Custom</td>" in ghb
+    # RF-6: Power Curve, the fit alone and said to be a least-squares one
+    assert headings[2] in curve and not any(h in curve for h in (headings[0], headings[1], headings[3]))
+    assert "Best-fit MC cohesion c" in curve and "Least-squares best fit over the range" in curve
+    assert "<th>Range of σn</th><td>0 to 7.5 MPa</td>" in curve
+    # RF-8: no groups for a criterion without derived results
+    assert not any(h in soil for h in headings) and "<h4>Computed</h4>" not in soil
+    # inputs out of range: no groups, and the report says the computation is not available
+    assert not any(h in wrong for h in headings) and "not available (" in wrong
+    # Spanish (spec 024): the same groups, translated, with the decimal comma
+    es = report.build_html(proj, report.ReportViews(), translate=translator("es"), lang="es", decimal=",")
+    ghb_es = es[es.index('id="material_models"'):].split("<h3>")[1]
+    assert _in_order(ghb_es, [f"<h4>{title}</h4>" for title in _TITLES_ES])
+    assert re.search(r"<th>Cohesión equivalente c</th><td>1,4941\d* MPa</td>", ghb_es)
+    assert "<td>de -0,0691672 a 7,5 MPa</td>" in ghb_es and "Calculados con GSI, mi y D" in ghb_es
+    # the flat list of derived results is the same rows, without the inputs and the range
+    flat = report.computed_rows(rock, "MPa")
+    assert [label for label, _ in flat] == ["mb", "s", "a", "Equivalent cohesion c", "Equivalent friction angle phi",
+                                           "Tensile strength sigt", "Uniaxial compressive strength sigc",
+                                           "Global strength sigcm", "Rock mass modulus Erm"]
+    listed = [row for g in rg.groups(rock) for row in rg.text_rows(g, "MPa", listed_only=True)]
+    assert flat == listed
+    # Erm not computed: one text for the panel and the report (it was a longer one in the report)
+    direct = _named("generalized_hoek_brown", "Direct", _ormas_params(define_by="mb, s, a", mb=1.6768, s=0.0039, a=0.5057))
+    assert dict(report.computed_rows(direct, "MPa"))["Rock mass modulus Erm"] == "not computed" == report.ERM_NOT_COMPUTED
+
+
+def test_report_view_groups() -> None:
+    """RF-10: a graph view keeps the groups of its material; a view without them is written as before."""
+
+    import tempfile
+    from pathlib import Path
+
+    from ogr_data.api import Workspace, call
+    from ogr_data.core import report
+    from ogr_data.core import result_groups as rg
+    from ogr_data.gui.i18n import translator
+
+    rock = _named("generalized_hoek_brown", "Rock", _ormas_params())
+    view = report.ReportView(title="Rock - Strength Graphs", material="Rock", criterion="Generalized Hoek Brown",
+                             stress_unit="MPa", parameters=report.parameter_rows(rock, "MPa"),
+                             result_groups=rg.groups(rock))
+    legacy = report.ReportView(title="Old view", results=[("mb", "7.6")])
+    proj = _project_of(rock)
+    document = report.build_html(proj, [view, legacy])
+    views = document[document.index('id="views"'):document.index('id="material_models"')]
+    first, second = views.split('<div class="view"')[1:]
+    assert _in_order(first, [f"<h4>{title}</h4>" for title in _TITLES]) and "<h4>Computed</h4>" not in first
+    assert "<td>1.49414 MPa</td>" in first and "Erm: Generalized Hoek &amp; Diederichs (2006)" in first
+    assert "<h4>Computed</h4>" in second and "<td>7.6</td>" in second
+    # the view is a snapshot: editing the material later does not change it
+    rock.parameters["gsi"] = 70.0
+    again = report.build_html(proj, [view])
+    assert "<td>1.49414 MPa</td>" in again[again.index('id="views"'):again.index('id="material_models"')]
+    # translated when the report is written, with its decimal separator
+    es = report.build_html(proj, [view], translate=translator("es"), lang="es", decimal=",")
+    es_views = es[es.index('id="views"'):es.index('id="material_models"')]
+    assert _in_order(es_views, [f"<h4>{title}</h4>" for title in _TITLES_ES]) and "<td>1,49414 MPa</td>" in es_views
+    # the API's views bring the groups too
+    ws = Workspace(database_path=Path(tempfile.gettempdir()) / "ogr_data_test_no_db.json")
+    call(ws, "project_new", title="032")
+    call(ws, "material_set", criterion="generalized_hoek_brown", parameters={"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0},
+         application_mode="custom", sig3max_kpa=7500.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        ws.workdir = Path(tmp)
+        out = call(ws, "report_generate", path="report", views=["0"], unit="MPa")
+        written = Path(out["saved_to"]).read_text(encoding="utf-8")
+    api_views = written[written.index('id="views"'):written.index('id="material_models"')]
+    assert _in_order(api_views, [f"<h4>{title}</h4>" for title in _TITLES]) and "<td>1.49414 MPa</td>" in api_views

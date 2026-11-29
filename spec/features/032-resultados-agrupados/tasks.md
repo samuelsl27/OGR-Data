@@ -46,7 +46,7 @@ textos que introduce (lo exige `test_i18n`).
   - Hecho cuando: `test_groups_match_ormas` (los nueve valores de la
     spec, ±0,5 %; s redondeado a 4 decimales) y `test_group_text_by_unit`
     (kPa y MPa; rango «… to …»; símbolos sin claves internas) en verde.
-- [ ] **T6** Informe: los grupos con título en «Defined Material Models»
+- [x] **T6** Informe: los grupos con título en «Defined Material Models»
   y en las vistas (`ReportView` con grupos; la API las rellena);
   `computed_rows` sobre los grupos; Erm sin calcular con el mismo texto
   que el panel — RF-10

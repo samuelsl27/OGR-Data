@@ -32,12 +32,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
-from . import criteria_envelopes as ce
-from . import material_results
-from . import samplers
+from . import result_groups as rg
 from . import simulation as sm
 from . import units
-from .hoek_brown import HbInput, equivalent_mc, global_strength
 from .models import CRITERIA, inactive_fields
 from .numbers import format_number, symbols
 from .project import SYMBOLS, Material, Project
@@ -85,7 +82,11 @@ class ReportView:
     """Snapshot of a graph view (Add View To Report).
 
     A copy taken when the view is added: editing the material later does
-    not change it. images: (caption, PNG bytes).
+    not change it. images: (caption, PNG bytes). ``result_groups`` are the
+    groups of results of the material then (spec 032; ``core.result_groups``
+    objects, written in the report's language when it is built);
+    ``results`` is the flat list of derived results, which a view without
+    groups shows instead.
     """
 
     title: str
@@ -94,6 +95,7 @@ class ReportView:
     stress_unit: str = units.DEFAULT_STRESS_UNIT
     parameters: Rows = field(default_factory=list)
     results: Rows = field(default_factory=list)
+    result_groups: list = field(default_factory=list)
     images: list[tuple[str, bytes]] = field(default_factory=list)
     sample: str = ""  # sampler reading when the view was added (Samples section)
     created: str = ""
@@ -164,8 +166,9 @@ def _kpa(value: float, unit: str) -> float:
     return float(value) * units.stress_factor(unit) / 1000.0
 
 
-#: spec 028 RF-6: Erm with "mb, s, a" and none typed
-ERM_NOT_COMPUTED = "not computed (Define by mb, s, a without Erm)"
+#: spec 028 RF-6: Erm with "mb, s, a" and none typed. Since spec 032 (RF-10) the
+#: text of the panel; the reason is the line under the group's title.
+ERM_NOT_COMPUTED = rg.NOT_COMPUTED
 
 
 def _mpa_text(value: float, unit: str) -> str:
@@ -253,54 +256,44 @@ def range_rows(material: Material, unit: str, translate: Translate | None = None
     return rows
 
 
-def computed_rows(material: Material, unit: str, translate: Translate | None = None) -> Rows:
-    """Derived results of a material, as the window's Computed panel.
+#: what the formulas raise when the inputs of a material give no result
+_NOT_COMPUTABLE = (ValueError, ZeroDivisionError, FloatingPointError)
 
-    Generalized Hoek-Brown: mb, s, a, sigt, sigc, sigcm, equivalent MC and
-    Erm. Hoek-Brown (a = 0.5): sigcm and equivalent MC (Hoek 2002).
-    Power Curve and Barton-Bandis: best-fit MC over the range (as in the
-    earlier reference program). Other criteria have no derived results.
+
+def _not_available(exc: Exception, translate: Translate | None) -> Rows:
+    return [(_t("Computation", translate), _t("not available ({0})", translate).format(exc))]
+
+
+def computed_rows(material: Material, unit: str, translate: Translate | None = None) -> Rows:
+    """The derived results of a material in one list: the listed rows of its groups (spec 032).
+
+    Generalized Hoek-Brown: mb, s, a, the Mohr-Coulomb fit, sigt, sigc,
+    sigcm and Erm. Hoek-Brown (a = 0.5): the fit and sigcm. Power Curve and
+    Barton-Bandis: the best-fit Mohr-Coulomb over the range. Other criteria
+    have no derived results. The groups themselves (with the inputs and the
+    range of the fit) are what the report and the panel show.
     """
 
-    p = material.parameters
-    sig3max = float(material.sig3max_mpa)
-    deg = lambda value: f"{format_number(value, 'angle')}°"  # noqa: E731
     try:
-        if material.criterion == "generalized_hoek_brown":
-            r = material_results.ghb_result(p, sig3max)  # spec 028: single source
-            return [
-                ("mb", f"{r.mb:.4f}"),
-                ("s", f"{r.s:.6g}"),
-                ("a", f"{r.a:.4f}"),
-                (_t("Tensile strength sigt", translate), _mpa_text(r.sigt, unit)),
-                (_t("Uniaxial compressive strength sigc", translate), _mpa_text(r.sigc, unit)),
-                (_t("Global strength sigcm", translate), _mpa_text(r.sigcm, unit)),
-                (_t("Equivalent cohesion c", translate), _mpa_text(r.mc.cohesion, unit)),
-                (_t("Equivalent friction angle phi", translate), deg(r.mc.friction_deg)),
-                (_t("Rock mass modulus Erm", translate), _mpa_text(r.erm, unit) if r.erm is not None else _t(ERM_NOT_COMPUTED, translate)),
-            ]
-        if material.criterion == "hoek_brown":
-            sigci = float(p["compressive_strength"]) / 1000.0
-            mb, s, a = float(p["mb"]), float(p["s"]), 0.5
-            inp = HbInput(sigci=sigci, gsi=50.0, mi=10.0, disturbance=0.0, sig3max=sig3max)
-            mc = equivalent_mc(inp, mb, s, a)
-            return [
-                (_t("Global strength sigcm", translate), _mpa_text(global_strength(inp, mb, s, a), unit)),
-                (_t("Equivalent cohesion c", translate), _mpa_text(mc.cohesion, unit)),
-                (_t("Equivalent friction angle phi", translate), deg(mc.friction_deg)),
-            ]
-        if material.criterion in ("power_curve", "barton_bandis"):
-            curve = ce.shear_curve(material.criterion, p, sig3max)
-            if curve is None:
-                return []
-            fit = samplers.best_fit_mc(*curve)
-            return [
-                (_t("Best-fit MC cohesion c", translate), _mpa_text(fit.cohesion_mpa, unit)),
-                (_t("Best-fit MC friction angle phi", translate), deg(fit.friction_deg)),
-            ]
-    except (ValueError, ZeroDivisionError, FloatingPointError) as exc:
-        return [(_t("Computation", translate), _t("not available ({0})", translate).format(exc))]
-    return []
+        groups = rg.groups(material)
+    except _NOT_COMPUTABLE as exc:
+        return _not_available(exc, translate)
+    return [row for group in groups for row in rg.text_rows(group, unit, translate, listed_only=True)]
+
+
+def result_snapshot(material: Material, unit: str) -> tuple[Rows, list]:
+    """(results, result_groups) of a :class:`ReportView` of ``material``, as it computes now.
+
+    The flat list of derived results, as always (spec 015), and the groups
+    the report writes instead when there are any (spec 032). With inputs
+    that give no result there are no groups and the list says so.
+    """
+
+    try:
+        groups = rg.groups(material)
+    except _NOT_COMPUTABLE:
+        groups = []
+    return computed_rows(material, unit), groups
 
 
 # ------------------------------------------------------------------- HTML
@@ -321,6 +314,7 @@ th, td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; vert
 th { background: var(--head); font-weight: 600; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .kv th { width: 260px; }
+.origin { margin: 0 0 4px; font-size: 12px; font-style: italic; color: var(--muted); }
 .cover { min-height: 90vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .cover .brand { font-size: 15px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 40px; }
 .cover h1 { font-size: 34px; }
@@ -444,6 +438,17 @@ class _Builder:
     def _yes_no(self, value: bool) -> str:
         return self._t("Yes") if value else self._t("No")
 
+    def _groups_html(self, groups: Sequence, unit: str) -> str:
+        """The groups of results as titled tables: the titles, order and values of the window's panel (spec 032 RF-10)."""
+
+        parts = []
+        for group in groups:
+            origin = rg.origin_text(group, self.translate)
+            note = f'<p class="origin">{_e(symbols(origin))}</p>' if origin else ""
+            rows = rg.text_rows(group, unit, self.translate)
+            parts.append(f"<h4>{_e(rg.title_text(group, self.translate))}</h4>{note}{_kv_table(rows)}")
+        return "".join(parts)
+
     # ------------------------------------------------------------ sections
 
     def project_summary(self) -> str:
@@ -495,7 +500,9 @@ class _Builder:
             if v.parameters:
                 rows = [(tr(k), value) for k, value in v.parameters]
                 tables += f"<div><h4>{_e(self._t('Parameters ({0})').format(v.stress_unit))}</h4>{_kv_table(rows)}</div>"
-            if v.results:
+            if v.result_groups:  # spec 032: the groups the panel showed, in the view's unit
+                tables += f"<div>{self._groups_html(v.result_groups, v.stress_unit)}</div>"
+            elif v.results:
                 rows = [(tr(k), value) for k, value in v.results]
                 tables += f"<div><h4>{_e(self._t('Computed'))}</h4>{_kv_table(rows)}</div>"
             parts.append(
@@ -524,13 +531,15 @@ class _Builder:
                 [(self._t("Criterion"), self._t(crit.label)), ("Color", m.color or self._t("theme default")),
                  (self._t("Symbol"), self._t(SYMBOLS.get(m.symbol, m.symbol))), ("Visible", self._yes_no(m.visible))]
             )
-            computed = computed_rows(m, self.unit, tr)
+            try:
+                results = self._groups_html(rg.groups(m), self.unit)
+            except _NOT_COMPUTABLE as exc:
+                results = f"<h4>{_e(self._t('Computed'))}</h4>{_kv_table(_not_available(exc, tr))}"
             parts.append(
                 f"<h3>{_swatch(m.color)}{_e(m.name)}</h3>{display}"
                 f'<div class="pair"><div><h4>{_e(self._t("Parameters"))}</h4>{_kv_table(parameter_rows(m, self.unit, tr))}</div>'
                 f"<div><h4>{_e(self._t('Envelope range'))}</h4>{_kv_table(range_rows(m, self.unit, tr))}"
-                + (f"<h4>{_e(self._t('Computed'))}</h4>{_kv_table(computed)}" if computed else "")
-                + "</div></div>"
+                f"{results}</div></div>"
             )
         return "".join(parts)
 

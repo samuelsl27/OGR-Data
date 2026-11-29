@@ -65,9 +65,10 @@ def report_generate(ws, path: str, project_id: str | None = None, title: str | N
         visibility = {k: k in sections for k in keys}
     report_views = []
     for m in _materials(p, views) if views is not None else []:
+        results, groups = rpt.result_snapshot(m, unit)  # spec 032: the groups the window's panel shows
         report_views.append(rpt.ReportView(
             title=m.name, material=m.name, criterion=m.criterion, stress_unit=unit,
-            parameters=rpt.parameter_rows(m, unit), results=rpt.computed_rows(m, unit),
+            parameters=rpt.parameter_rows(m, unit), results=results, result_groups=groups,
             images=[("sigma1 - sigma3", envelope_png([m], "principal", unit)),
                     ("shear - normal stress", envelope_png([m], "shear", unit))]))
     old_unit = p.stress_unit

@@ -1727,13 +1727,15 @@ class MainWindow(QMainWindow):
             kind = tr("Stress Path Graphs")
             canvases = [(c.title, c) for c in self._path_canvases.values()]
         sample = self.statusBar().currentMessage() if self._sampler_mode else ""
+        results, groups = report.result_snapshot(material, self._stress_unit)  # spec 032: the groups of the panel
         view = report.ReportView(
             title=f"{material.name} - {kind}",
             material=material.name,
             criterion=CRITERIA[material.criterion].label,
             stress_unit=self._stress_unit,
             parameters=report.parameter_rows(material, self._stress_unit),
-            results=report.computed_rows(material, self._stress_unit),
+            results=results,
+            result_groups=groups,
             images=[(caption, self._canvas_png(canvas)) for caption, canvas in canvases],
             sample=sample,
         )
