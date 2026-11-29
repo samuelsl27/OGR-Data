@@ -64,7 +64,7 @@ cabecera SPDX.
     clasificador), `test_wheel_scrolls_the_sidebar` (rueda sobre un campo
     sin foco: el panel se desplaza y el valor no cambia) y
     `test_spec_029.py` en verde.
-- [ ] **T7** `WrapRow` en `gui/forms.py`: en fila si caben a su ancho
+- [x] **T7** `WrapRow` en `gui/forms.py`: en fila si caben a su ancho
   preferido, si no todos en columna; mínimo = el más ancho;
   `heightForWidth` — RF-13, RF-15
   - Hecho cuando: `test_wrap_row` (tres campos: en fila a su ancho, en

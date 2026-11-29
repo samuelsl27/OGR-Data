@@ -453,3 +453,57 @@ def test_wheel_scrolls_the_sidebar() -> None:
         app.processEvents()
         _wheel(spin, 1)
         assert spin.value() != before
+
+
+# ------------------------------------------------------------- T7: a row that wraps whole
+
+
+def test_wrap_row() -> None:
+    """RF-13, RF-15: in one row when the items fit at their preferred width, else all in a column."""
+
+    from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
+
+    from ogr_data.gui.forms import WrapRow
+
+    app = _app()
+    outer = QWidget()
+    outer_layout = QVBoxLayout(outer)
+    outer_layout.setContentsMargins(0, 0, 0, 0)
+    host = QWidget()
+    row = WrapRow(host)
+    buttons = [QPushButton(text) for text in ("Soil classifier (USCS)…", "Fit lab data…", "s")]
+    for button in buttons:
+        row.addWidget(button)
+    outer_layout.addWidget(host)
+    outer_layout.addStretch(1)
+    outer.show()
+    try:
+        spacing = row.spacing()
+        preferred = sum(b.sizeHint().width() for b in buttons) + spacing * (len(buttons) - 1)
+        assert host.sizeHint().width() == preferred
+        # the minimum is the widest item: the row never widens the sidebar's minimum (spec 029 RF-5)
+        assert host.minimumSizeHint().width() == max(b.minimumSizeHint().width() for b in buttons)
+
+        def laid_out(width: int):
+            outer.resize(width, 400)
+            for _ in range(3):
+                app.processEvents()
+            return [b.geometry() for b in buttons]
+
+        rects = laid_out(preferred)
+        assert len({r.top() for r in rects}) == 1, rects  # one row
+        assert all(a.right() < b.left() for a, b in zip(rects, rects[1:])), rects
+        assert host.height() == max(b.sizeHint().height() for b in buttons)
+        rects = laid_out(preferred - 1)
+        assert len({r.left() for r in rects}) == 1, rects  # one column
+        assert all(a.bottom() < b.top() for a, b in zip(rects, rects[1:])), rects
+        assert host.height() >= sum(b.sizeHint().height() for b in buttons)
+        for button, rect in zip(buttons, rects):
+            assert rect.width() >= button.minimumSizeHint().width(), button.text()  # nothing cut
+        # wider than needed: the row spreads over the width, nothing beyond it
+        rects = laid_out(preferred + 90)
+        assert len({r.top() for r in rects}) == 1 and rects[-1].right() <= host.width()
+    finally:
+        outer.close()
+        outer.deleteLater()
+        app.processEvents()
