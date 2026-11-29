@@ -14,13 +14,14 @@ convention); unit weight in MN/m3, depth in m.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Mapping, Union
 
 from . import application
 from . import hoek_brown
 from . import criteria_envelopes as ce
 from . import samplers
-from .hoek_brown import HbInput, HbResult, ModulusMethod, compute, equivalent_mc, global_strength
+from .hoek_brown import HbInput, HbResult, ModulusMethod, compute, equivalent_mc, global_strength, tensile_strength
 from .models import MODULUS_METHODS
 from .units import power_curve_a_to_kpa
 
@@ -28,6 +29,37 @@ Params = Mapping[str, Union[float, bool, str, list]]
 
 HB_FAMILY = application.HOEK_BROWN_FAMILY  # spec 031: defined once, in core.application
 DEFAULT_EI_KPA = 12000000.0
+
+# spec 032: the two kinds of Mohr-Coulomb fit and the criteria that have one
+EQUIVALENT = "equivalent"  # Hoek, Carranza-Torres & Corkum (2002), eqs. 12-13
+BEST_FIT = "best_fit"  # least squares over the shear curve of the range
+BEST_FIT_CRITERIA = ("power_curve", "barton_bandis")
+FIT_CRITERIA = HB_FAMILY + BEST_FIT_CRITERIA
+
+#: spec 032 RF-12: why a material has no Mohr-Coulomb fit (fixed texts, so the window can translate them)
+NO_FIT_REASONS = {
+    "criterion": "No Mohr-Coulomb fit for this criterion: only Hoek-Brown, Generalized Hoek-Brown, Power Curve and "
+                 "Barton-Bandis have one.",
+    "inputs": "No Mohr-Coulomb fit: correct the values marked in the parameters.",
+    "envelope": "No Mohr-Coulomb fit: these parameters give no envelope.",
+}
+
+
+@dataclass(frozen=True)
+class McFit:
+    """Mohr-Coulomb fit of a curved criterion over its stress range (MPa, degrees; spec 032).
+
+    ``kind`` is EQUIVALENT or BEST_FIT. ``variable`` is the stress the range
+    is given in: "sigma3" (Hoek-Brown family, from sigt to sig3max) or
+    "sigma_n" (the ends of the shear curve the line was fitted to).
+    """
+
+    cohesion_mpa: float
+    friction_deg: float
+    kind: str
+    variable: str
+    low_mpa: float
+    high_mpa: float
 
 
 def modulus_method(params: Params) -> ModulusMethod:
@@ -69,14 +101,20 @@ def ghb_result(params: Params, sig3max_mpa: float) -> HbResult:
     return compute(inp, modulus_method(params), constants)
 
 
-def hb_terms(criterion: str, params: Params, sig3max_mpa: float) -> tuple[float, float, float, float]:
-    """(sigci_mpa, mb, s, a) of a Hoek-Brown criterion; classic HB is a = 0.5."""
+def hb_terms(criterion: str, params: Params, sig3max_mpa: float, residual: bool = False) -> tuple[float, float, float, float]:
+    """(sigci_mpa, mb, s, a) of a Hoek-Brown criterion; classic HB is a = 0.5.
+
+    ``residual`` gives the residual constants (the peak ones while "Set
+    Residual to Peak" is on), for the residual fit of spec 032.
+    """
 
     if criterion == "generalized_hoek_brown":
-        k = hoek_brown.ghb_constants(params)  # spec 028: single source
+        k = hoek_brown.ghb_constants(params, residual=residual)  # spec 028: single source
         return float(params["sigci"]) / 1000.0, k.mb, k.s, k.a
     if criterion == "hoek_brown":
-        return float(params["compressive_strength"]) / 1000.0, float(params["mb"]), float(params["s"]), 0.5
+        own = residual and not bool(params.get("set_residual_to_peak", True))
+        mb, s = ("residual_mb", "residual_s") if own else ("mb", "s")
+        return float(params["compressive_strength"]) / 1000.0, float(params[mb]), float(params[s]), 0.5
     raise ValueError(f"{criterion} is not a Hoek-Brown criterion")
 
 
@@ -160,22 +198,63 @@ def ghb_computed(criterion: str, params: Params, sig3max_mpa: float) -> dict[str
     return out
 
 
-def overlay_mc(criterion: str, params: Params, sig3max_mpa: float, shear_curve=None) -> samplers.InstantaneousMC | None:
-    """Equivalent MC (HB family, Hoek 2002) or best-fit MC (Power Curve, Barton-Bandis; as in the earlier reference program)."""
+def mc_fit(criterion: str, params: Params, sig3max_mpa: float, residual: bool = False, shear_curve=None) -> McFit | None:
+    """The Mohr-Coulomb fit of a material over its stress range, or None if its criterion has none (spec 032).
+
+    Hoek-Brown family: the equivalent c and phi of Hoek, Carranza-Torres &
+    Corkum (2002), eqs. 12 and 13, over sigt < sigma3 < sig3max (sigt of
+    eq. 7). Power Curve and Barton-Bandis: the least-squares line through
+    the shear curve of the range (``samplers.best_fit_mc``; no published
+    source, as in the earlier reference program).
+
+    ``residual``: the fit of the residual constants over the same range;
+    None for the least-squares criteria, whose residual fields enter no
+    calculation (spec 026). ``shear_curve``: the curve already drawn, to
+    fit that one. The single source of c and phi for the results, the
+    report, the overlay and the equivalent material (RF-18).
+    """
 
     if criterion in HB_FAMILY:
-        sigci, mb, s, a = hb_terms(criterion, params, sig3max_mpa)
-        # Hoek (2002) closed form over sigt < sigma3 < sig3max; only sigci and
-        # sig3max of the input are used by the formulation.
+        sigci, mb, s, a = hb_terms(criterion, params, sig3max_mpa, residual)
+        # closed form over sigt < sigma3 < sig3max; only sigci and sig3max of
+        # the input are used by the formulation
         inp = HbInput(sigci=sigci, gsi=50.0, mi=10.0, disturbance=0.0, sig3max=sig3max_mpa)
         mc = equivalent_mc(inp, mb, s, a)
-        return samplers.InstantaneousMC(mc.cohesion, mc.friction_deg, 0.0, 0.0, 0.0)
-    if criterion in ("power_curve", "barton_bandis"):
+        return McFit(mc.cohesion, mc.friction_deg, EQUIVALENT, "sigma3", tensile_strength(inp, mb, s), float(sig3max_mpa))
+    if criterion in BEST_FIT_CRITERIA:
+        if residual:
+            return None
         curve = shear_curve if shear_curve is not None else ce.shear_curve(criterion, params, sig3max_mpa)
         if curve is None:
             return None
-        return samplers.best_fit_mc(*curve)
+        fit = samplers.best_fit_mc(*curve)
+        return McFit(fit.cohesion_mpa, fit.friction_deg, BEST_FIT, "sigma_n", float(curve[0][0]), float(curve[0][-1]))
     return None
+
+
+def no_fit_reason(criterion: str, params: Params, sig3max_mpa: float) -> str | None:
+    """Why a material has no Mohr-Coulomb fit (a text of NO_FIT_REASONS), or None when it has one (spec 032 RF-12)."""
+
+    if criterion not in FIT_CRITERIA:
+        return NO_FIT_REASONS["criterion"]
+    if criterion == "generalized_hoek_brown" and hoek_brown.ghb_problems(params):
+        return NO_FIT_REASONS["inputs"]  # spec 030: the fields say which
+    try:
+        fit = mc_fit(criterion, params, sig3max_mpa)
+    except (ValueError, ZeroDivisionError, FloatingPointError, OverflowError):
+        return NO_FIT_REASONS["envelope"]
+    if fit is None or not (math.isfinite(fit.cohesion_mpa) and math.isfinite(fit.friction_deg)):
+        return NO_FIT_REASONS["envelope"]
+    return None
+
+
+def overlay_mc(criterion: str, params: Params, sig3max_mpa: float, shear_curve=None) -> samplers.InstantaneousMC | None:
+    """The Mohr-Coulomb line drawn over a curved envelope: the fit of :func:`mc_fit`, or None."""
+
+    fit = mc_fit(criterion, params, sig3max_mpa, shear_curve=shear_curve)
+    if fit is None:
+        return None
+    return samplers.InstantaneousMC(fit.cohesion_mpa, fit.friction_deg, 0.0, 0.0, 0.0)
 
 
 def computed(criterion: str, params: Params, sig3max_mpa: float) -> dict[str, float]:
@@ -188,10 +267,10 @@ def computed(criterion: str, params: Params, sig3max_mpa: float) -> dict[str, fl
     if criterion == "generalized_hoek_brown":
         return ghb_computed(criterion, params, sig3max_mpa)
     if criterion == "hoek_brown":
-        mc = overlay_mc(criterion, params, sig3max_mpa)
+        mc = mc_fit(criterion, params, sig3max_mpa)
         return {"sigcm_mpa": rock_mass_strength_mpa(criterion, params, sig3max_mpa), "c_mpa": mc.cohesion_mpa, "phi_deg": mc.friction_deg}
-    if criterion in ("power_curve", "barton_bandis"):
-        mc = overlay_mc(criterion, params, sig3max_mpa)
+    if criterion in BEST_FIT_CRITERIA:
+        mc = mc_fit(criterion, params, sig3max_mpa)
         return {} if mc is None else {"c_mpa": mc.cohesion_mpa, "phi_deg": mc.friction_deg}
     return {}
 

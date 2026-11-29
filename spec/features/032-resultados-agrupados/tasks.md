@@ -17,7 +17,7 @@ textos que introduce (lo exige `test_i18n`).
   glosario de la spec 024, como añadido posterior — RNF de idioma (U14)
   - Hecho cuando: el glosario tiene las cinco entradas y `test_spec_027`
     está en verde.
-- [ ] **T3** Núcleo, un solo ajuste: `mc_fit` (c, φ, tipo y rango; pico y
+- [x] **T3** Núcleo, un solo ajuste: `mc_fit` (c, φ, tipo y rango; pico y
   residual), el motivo de que no haya ajuste, `hb_terms` con el juego
   residual; `overlay_mc` y `computed` pasan a usarlo — RF-5, RF-6, RF-12,
   RF-14, RF-18
