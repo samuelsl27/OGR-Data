@@ -74,6 +74,14 @@
 | material / template | material / plantilla |
 | Copy / Paste / Undo / Redo | Copiar / Pegar / Deshacer / Rehacer |
 | Mohr-Coulomb, Hoek-Brown, Barton-Bandis, Drucker-Prager, Cam-Clay, NorSand | se mantienen (nombres propios); «Generalized Hoek-Brown» = «Hoek-Brown generalizado», «Power Curve» = «Curva potencial», «Softening-Hardening» = «Ablandamiento-endurecimiento» |
+| Hoek-Brown Classification | Clasificación de Hoek-Brown |
+| Hoek-Brown Criterion | Criterio de Hoek-Brown |
+| Mohr-Coulomb Fit | Ajuste de Mohr-Coulomb |
+| Rock Mass Parameters | Parámetros del macizo rocoso |
+| equivalent Mohr-Coulomb material | material Mohr-Coulomb equivalente |
+
+Añadido el 2026-11-29 (spec 032): las cinco últimas filas, los títulos de
+los grupos de resultados y el material Mohr-Coulomb equivalente.
 
 ## Comprobaciones (tests)
 

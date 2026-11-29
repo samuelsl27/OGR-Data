@@ -12,7 +12,7 @@ textos que introduce (lo exige `test_i18n`).
   6 y 7) — RF-8, RF-12
   - Hecho cuando: la propietaria aprueba el diff, `spec.md` lo recoge y
     `test_spec_027` está en verde.
-- [ ] **T2** Glosario: los cuatro títulos de grupo y «equivalent
+- [x] **T2** Glosario: los cuatro títulos de grupo y «equivalent
   Mohr-Coulomb material» / «material Mohr-Coulomb equivalente» en el
   glosario de la spec 024, como añadido posterior — RNF de idioma (U14)
   - Hecho cuando: el glosario tiene las cinco entradas y `test_spec_027`
