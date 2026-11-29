@@ -86,3 +86,74 @@ def test_blocks_by_criterion() -> None:
     assert [b.key for b in pb.blocks("power_curve")] == ["peak", "residual", "other"]
     assert [b.key for b in pb.blocks("barton_bandis")] == ["peak", "residual"]
     assert pb.RESIDUAL == "residual"
+
+
+# ------------------------------------------------------------- T4: summaries and symbols
+
+
+def test_summary_fields() -> None:
+    """RF-3 (as changed on 2026-11-29): the main data of each criterion, by "Define by" in GHB."""
+
+    from ogr_data.core import parameter_blocks as pb
+    from ogr_data.core.models import CRITERIA, defaults
+
+    ghb = defaults("generalized_hoek_brown")
+    assert pb.summary_fields("generalized_hoek_brown", ghb) == ("sigci", "gsi", "mi", "d")
+    direct = dict(ghb, define_by="mb, s, a")
+    assert pb.summary_fields("generalized_hoek_brown", direct) == ("sigci", "mb", "s", "a")
+    assert pb.summary_fields("mohr_coulomb", defaults("mohr_coulomb")) == ("peak_cohesion", "peak_friction")
+    for key in CRITERIA:
+        fields = pb.summary_fields(key, defaults(key))
+        assert 1 <= len(fields) <= 4, key
+        numeric = {f.key for f in CRITERIA[key].fields if f.kind == "float"}
+        assert set(fields) <= numeric, (key, fields)
+
+
+def test_residual_summary() -> None:
+    """RF-17: "same as peak" while Set Residual to Peak is ticked, else the residual values."""
+
+    from ogr_data.core import parameter_blocks as pb
+    from ogr_data.core.models import CRITERIA, defaults
+
+    for key in ("mohr_coulomb", "hoek_brown", "drucker_prager", "generalized_hoek_brown"):
+        params = defaults(key)
+        assert pb.residual_summary_fields(key, dict(params, set_residual_to_peak=True)) is None, key
+        fields = pb.residual_summary_fields(key, dict(params, set_residual_to_peak=False))
+        assert fields and all(f in pb.blocks_by_key(key)[pb.RESIDUAL].fields for f in fields), (key, fields)
+    ghb = dict(defaults("generalized_hoek_brown"), set_residual_to_peak=False)
+    assert pb.residual_summary_fields("generalized_hoek_brown", ghb) == ("gsi_residual", "mi_residual", "d_residual")
+    direct = dict(ghb, define_by="mb, s, a")
+    assert pb.residual_summary_fields("generalized_hoek_brown", direct) == ("mb_residual", "s_residual", "a_residual")
+    # no "Set Residual to Peak": always its values
+    assert pb.residual_summary_fields("power_curve", defaults("power_curve")) == (
+        "residual_a", "residual_b", "residual_c", "residual_d")
+    # a criterion without a residual block has no residual summary
+    for key in CRITERIA:
+        if pb.RESIDUAL not in pb.blocks_by_key(key):
+            assert pb.residual_summary_fields(key, defaults(key)) is None, key
+
+
+def test_symbols_for_summaries_and_picks() -> None:
+    """RF-3, RF-12: a short symbol for every summary field and every field with a table, no internal key."""
+
+    import re
+
+    from ogr_data.core import parameter_blocks as pb
+    from ogr_data.core.models import CRITERIA, defaults
+    from ogr_data.core.numbers import symbols
+
+    assert pb.symbol("generalized_hoek_brown", "sigci") == "σci"
+    assert pb.symbol("mohr_coulomb", "peak_friction") == "φ"
+    assert pb.symbol("barton_bandis", "phi_r") == "φr"
+    for key, crit in CRITERIA.items():
+        params = defaults(key)
+        wanted = set(pb.summary_fields(key, params)) | {f.key for f in crit.fields if f.pick}
+        for mode in (True, False):
+            wanted |= set(pb.residual_summary_fields(key, dict(params, set_residual_to_peak=mode)) or ())
+        if key == "generalized_hoek_brown":
+            direct = dict(params, define_by="mb, s, a", set_residual_to_peak=False)
+            wanted |= set(pb.summary_fields(key, direct)) | set(pb.residual_summary_fields(key, direct))
+        for field in wanted:
+            text = symbols(pb.symbol(key, field))
+            assert text and len(text) <= 4, (key, field, text)
+            assert "_" not in text and not re.search(r"sig|phi|psi", text), (key, field, text)

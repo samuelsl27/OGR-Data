@@ -30,7 +30,7 @@ cabecera SPDX.
     `test_blocks_at_most_nine` y `test_blocks_by_criterion` (títulos,
     orden y campos de GHB, Mohr-Coulomb, Cam-Clay, NorSand y
     Softening-Hardening) en verde, sin Qt.
-- [ ] **T4** Núcleo, resúmenes y símbolos: campos de resumen de
+- [x] **T4** Núcleo, resúmenes y símbolos: campos de resumen de
   «Parámetros» y de «Residual» según los parámetros; símbolo corto de
   cada campo de resumen o con tabla — RF-3, RF-12, RF-17
   - Hecho cuando: `test_summary_fields` (GHB por GSI: σci, GSI, mi, D;
