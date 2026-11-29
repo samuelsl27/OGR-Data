@@ -1,6 +1,7 @@
 # Spec 033 — Panel lateral compacto: secciones plegables, campos sin flechas y entradas reagrupadas
 
-> Estado: aprobada (2026-11-28)
+> Estado: aprobada (2026-11-28); en curso. Cambios tras la aprobación,
+> al final.
 
 ## Contexto y objetivo
 
@@ -62,13 +63,15 @@ ningún valor que cambie el resultado.
   mostrará en su cabecera un resumen de una línea: Materiales → nombre del
   material actual y número de materiales; Material → criterio; Rango de
   tensiones → aplicación y σ3max; Parámetros → los datos principales del
-  criterio (en Hoek-Brown generalizado: σci, GSI, mi, D); Rigidez → E y ν.
+  criterio (en Hoek-Brown generalizado: σci, GSI, mi, D, o σci, mb, s, a
+  MIENTRAS «Define by» sea «mb, s, a»); Rigidez → E y ν.
 - **RF-4** (ubicuo): EL SISTEMA recordará entre sesiones qué secciones
   están plegadas, como ajuste del programa (no del proyecto); la primera
   vez todas estarán desplegadas.
 - **RF-5** (ubicuo): EL SISTEMA ofrecerá en el menú «View» / «Ver» un
   submenú «Panel sections» / «Secciones del panel» con una entrada
-  marcable por sección y las acciones «Expand All» / «Desplegar todo» y
+  marcable por sección y otra para el bloque «Residual» (RF-17), y las
+  acciones «Expand All» / «Desplegar todo» y
   «Collapse All» / «Plegar todo» (regla 3).
 - **RF-6** (no deseado): SI una sección plegada contiene un campo con un
   error de validación (spec 030), ENTONCES EL SISTEMA lo indicará en su
@@ -104,15 +107,19 @@ ningún valor que cambie el resultado.
   SISTEMA dividirá «Parámetros» en bloques con subtítulo: «Classification»
   / «Clasificación» («Define by», σci, GSI, mi, D), «Criterion constants»
   / «Constantes del criterio» (mb, s, a), «Deformability» /
-  «Deformabilidad» (Ei, método de Erm, Erm) y «Residual» (residual igual
-  al pico y los campos residuales).
+  «Deformabilidad» (Ei, método de Erm, Erm), «Tensile» / «Tracción» (tipo
+  de límite de tracción) y «Residual» (residual igual al pico y los campos
+  residuales).
 - **RF-15** (ubicuo): EL SISTEMA mostrará mb, s y a en una sola fila de
   tres campos, y SI no caben enteros, ENTONCES uno debajo de otro (spec
   029 RF-1 y RF-4).
 - **RF-16** (estado): MIENTRAS el criterio no sea Hoek-Brown generalizado,
   EL SISTEMA agrupará sus campos en los bloques que tenga de «Peak» /
-  «Pico», «Residual», «Tensile» / «Tracción» y «Other» / «Otros», sin más
-  de 9 campos por bloque.
+  «Pico», «Tensile» / «Tracción», «Residual», «Critical state» / «Estado
+  crítico», «Plasticity» / «Plasticidad», «Initial state» / «Estado
+  inicial», «Cone» / «Cono», «Cap» / «Casquete» y «Other» / «Otros», sin
+  más de 9 campos por bloque, y SI todos sus campos caen en un mismo
+  bloque, ENTONCES los mostrará sin subtítulo.
 - **RF-17** (ubicuo): EL SISTEMA hará plegable el bloque «Residual», con
   su resumen («igual al pico» o los valores principales) en la cabecera,
   y lo mostrará plegado la primera vez.
@@ -212,3 +219,22 @@ el panel lateral.
   propietaria puede cambiar al aprobar: todas las secciones desplegadas la
   primera vez salvo el bloque «Residual» (RF-4, RF-17); el estado plegado
   es un ajuste del programa, no del proyecto (RF-4).
+
+## Cambios tras la aprobación
+
+Aprobados por la propietaria con el plan (2026-11-29):
+
+- **RF-14**: el tipo de límite de tracción de Hoek-Brown generalizado no
+  estaba en ningún bloque; va en un bloque «Tracción», entre
+  «Deformabilidad» y «Residual».
+- **RF-16**: con Pico, Residual, Tracción y Otros, NorSand dejaba 12
+  campos en «Otros» y Softening-Hardening 10, más de los 9 que la propia
+  RF-16 permite. Se añaden los bloques de los modelos de suelo (Estado
+  crítico, Plasticidad, Estado inicial, Cono, Casquete) y la regla del
+  criterio de un solo bloque, sin subtítulo (un subtítulo solo no agrupa
+  nada, U2). El reparto de cada criterio está en el plan.
+- **RF-3**: con «Define by: mb, s, a», GSI, mi y D no definen nada (spec
+  028); el resumen de «Parámetros» dice entonces σci, mb, s, a, para no
+  enseñar valores sin efecto (U9).
+- **RF-5**: el bloque «Residual» se pliega (RF-17), así que también tiene
+  su entrada en el submenú (regla 3).

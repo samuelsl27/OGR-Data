@@ -112,3 +112,9 @@ Lista de comprobación:
 
 - Todos los RF con su test en verde y la suite entera en verde.
 - Capturas antes/después en los dos idiomas y los dos temas.
+
+## Cambios tras la aprobación
+
+- **RF-2** (2026-11-29, spec 033): desde la spec 033 vale para los campos
+  numéricos de los diálogos. Los del panel lateral no tienen flechas
+  (spec 033 RF-8, RF-9); el resto de esta spec se mantiene.
