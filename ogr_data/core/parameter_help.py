@@ -28,6 +28,16 @@ class ParameterHelp:
     range: dict[str, str]  # language -> text; empty when no source gives one
     source_ids: tuple[str, ...]
     locator: str
+    locator_es: str = ""  # spec 032: written for the entries the results panel shows
+
+    def where(self, language: str = "en") -> str:
+        """Where the definition is stated: the source with its equation, table or page (``locator``).
+
+        In ``language`` when the entry has it written in it (the result rows
+        of spec 032), in English otherwise.
+        """
+
+        return self.locator_es if language == "es" and self.locator_es else self.locator
 
     @property
     def sources(self) -> tuple[str, ...]:
@@ -79,6 +89,7 @@ def entries() -> list[ParameterHelp]:
             range={k: v for k, v in (("en", raw.get("range_en")), ("es", raw.get("range_es"))) if v},
             source_ids=tuple(raw["sources"]),
             locator=raw.get("locator", ""),
+            locator_es=raw.get("locator_es", ""),
         ))
     return out
 

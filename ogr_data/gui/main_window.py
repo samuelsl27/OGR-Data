@@ -763,12 +763,24 @@ class MainWindow(QMainWindow):
             )
             return
         unit = self._stress_unit
-        shown = [
-            PanelGroup(group.key, rg.title_text(group, tr), rg.origin_text(group, tr),
-                       [(label, i18n.localize(value), "") for label, value in rg.text_rows(group, unit, tr, short=True)])
-            for group in groups
-        ]
+        shown = []
+        for group in groups:
+            texts = rg.text_rows(group, unit, tr, short=True)
+            rows = [(label, i18n.localize(value), self._result_tooltip(key, row)) for row, (label, value) in zip(group.rows, texts)]
+            shown.append(PanelGroup(group.key, rg.title_text(group, tr), rg.origin_text(group, tr), rows))
         self._results.set_groups(self._results_heading(), shown)
+
+    def _result_tooltip(self, criterion: str, row: rg.Row) -> str:
+        """Help of a row of the results: definition, unit and the source with its equation (spec 032, U11).
+
+        The same help file as the parameters (spec 025f): a computed value
+        has its own entry ("result.c"), an input shown again or a typed
+        constant the entry of its field.
+        """
+
+        unit = self._stress_unit if row.kind in (rg.STRESS, rg.RANGE) else ("deg" if row.kind == rg.ANGLE else "")
+        computed = row.help_key.startswith("result.")
+        return parameter_tooltip(criterion, row.help_key, tr(row.name), unit, where=computed)  # i18n: registry (core.result_groups names)
 
     # ------------------------------------------------- spec 025b: project settings
 

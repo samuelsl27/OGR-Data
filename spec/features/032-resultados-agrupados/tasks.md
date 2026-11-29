@@ -72,7 +72,7 @@ textos que introduce (lo exige `test_i18n`).
     `test_window_messages_stay` (Mohr-Coulomb; GSI = 0) y
     `test_window_groups_update_fast` (cambiar σci, < 400 ms) en verde, y
     los tres tests actualizados en verde.
-- [ ] **T9** Tooltips de las filas: entradas que faltan en
+- [x] **T9** Tooltips de las filas: entradas que faltan en
   `parameter_help.json` (c y φ de mínimos cuadrados, a = 0,5 de
   Hoek-Brown, rango del ajuste), escritas desde su fuente o marcadas como
   deducción; la línea de la ecuación en el tooltip — RF-1 (U11)

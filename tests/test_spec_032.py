@@ -728,3 +728,69 @@ def test_window_groups_update_fast() -> None:
         assert elapsed < 0.4, elapsed
         assert after["σci"] == "40 MPa" and after["c"] != before["c"] and after["σcm"] != before["σcm"]
         assert after["mb"] == before["mb"]  # sigci does not move mb
+
+
+# ------------------------------------------------------ T9: tooltips of the rows
+
+
+def test_every_row_has_a_tooltip() -> None:
+    """U11: each row of each group explains itself: definition, unit, and the source with its equation."""
+
+    import html
+
+    from ogr_data.core import parameter_help as ph
+    from ogr_data.core import result_groups as rg
+
+    direct = _ormas_params(define_by="mb, s, a", mb=1.6768, s=0.0039, a=0.5057)
+    cases = [("generalized_hoek_brown", _ormas_params()), ("generalized_hoek_brown", direct),
+             ("generalized_hoek_brown", dict(direct, erm=4000000.0)), ("hoek_brown", {}), ("power_curve", {}),
+             ("barton_bandis", {})]
+    # the core: every row points at a help entry with its definition and where it is stated, in both languages
+    for criterion, params in cases:
+        for group in rg.groups(_material(criterion, params)):
+            for row in group.rows:
+                entry = ph.help_for(criterion, row.help_key)
+                assert entry is not None, (criterion, row.key, row.help_key)
+                assert entry.definition["en"] and entry.definition["es"] and entry.where("en") and entry.where("es")
+                if row.help_key.startswith("result."):
+                    assert entry.where("es") != entry.where("en"), (criterion, row.help_key)  # written in Spanish too
+    # the results of the Hoek-Brown family name their equation of Hoek et al. (2002), as read in the paper
+    for key, equation in (("result.mb", "eq. 3"), ("result.s", "eq. 4"), ("result.a", "eq. 5"), ("result.sigt", "eq. 7"),
+                          ("result.sigc", "eq. 6"), ("result.sigcm", "eqs. 16-17"), ("result.c", "eq. 13"),
+                          ("result.phi", "eq. 12"), ("result.erm", "eq. 11")):
+        entry = ph.help_for("generalized_hoek_brown", key)
+        assert equation in entry.where("en"), key
+        assert equation.replace("eqs.", "ec.").replace("eq.", "ec.") in entry.where("es"), key
+    assert "eq. 1" in ph.help_for("hoek_brown", "result.a").where("en")  # a = 0.5: the original criterion
+    assert "σt < σ3 < σ3max" in ph.help_for("hoek_brown", "result.range").where("en")
+    # the least-squares fit has no published source of its own: its help says it is OGR Data's
+    for criterion in ("power_curve", "barton_bandis"):
+        for key in ("result.c", "result.phi", "result.range"):
+            entry = ph.help_for(criterion, key)
+            assert entry.deduced and "OGR Data" in entry.where("en") and "OGR Data" in entry.where("es"), (criterion, key)
+        assert "least squares" in ph.help_for(criterion, "result.c").definition["en"]
+        assert "mínimos cuadrados" in ph.help_for(criterion, "result.c").definition["es"]
+    # the window: every row shown has its tooltip, in both languages
+    for language, source, unit_word, eq in (("en", "Source", "Unit", "eq."), ("es", "Fuente", "Unidad", "ec.")):
+        with _window("MPa", language) as (w, app):
+            _ormas_window(w, app)
+
+            def tooltips() -> dict:
+                sections = [s for s in w._results._sections.values() if s.isVisibleTo(w._results)]
+                tips = [html.unescape(tip) for s in sections for tip in s.tooltips()]  # rich text: "<" is escaped
+                labels = [label for label, _ in w._results.rows()]
+                assert len(tips) == len(labels) and all(source in tip for tip in tips), (language, labels, tips)
+                return dict(zip(labels, tips))
+
+            tips = tooltips()
+            assert f"{eq} 13" in tips["c"] and "MPa" in tips["c"] and unit_word in tips["c"]
+            assert f"{eq} 12" in tips["φ"] and "°" in tips["φ"] and f"{eq} 3" in tips["mb"] and "Marinos" in tips["GSI"]
+            assert "σt < σ3 < σ3max" in tips["σ₃"] and f"{eq} 7" in tips["σt"] and f"{eq} 11" in tips["Erm"]
+            _choose(w, w._widgets["define_by"], "mb, s, a")
+            app.processEvents()
+            assert "mb" in tooltips()
+            for criterion in ("hoek_brown", "power_curve", "barton_bandis"):
+                _choose(w, w._criterion_combo, criterion)
+                app.processEvents()
+                tips = tooltips()
+                assert "OGR Data" in tips["c"] if criterion != "hoek_brown" else f"{eq} 13" in tips["c"], criterion

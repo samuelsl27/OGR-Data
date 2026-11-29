@@ -605,7 +605,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, eq. 3"
+   "locator": "Hoek et al. 2002, eq. 3",
+   "locator_es": "Hoek et al. 2002, ec. 3"
   },
   {
    "key": "result.s",
@@ -619,7 +620,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, eq. 4 and definitions after eq. 1"
+   "locator": "Hoek et al. 2002, eq. 4 and definitions after eq. 1",
+   "locator_es": "Hoek et al. 2002, ec. 4 y definiciones tras la ec. 1"
   },
   {
    "key": "result.a",
@@ -633,7 +635,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, eq. 5"
+   "locator": "Hoek et al. 2002, eq. 5",
+   "locator_es": "Hoek et al. 2002, ec. 5"
   },
   {
    "key": "result.sigt",
@@ -647,7 +650,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, eq. 7 and following text"
+   "locator": "Hoek et al. 2002, eq. 7 and following text",
+   "locator_es": "Hoek et al. 2002, ec. 7 y el texto que la sigue"
   },
   {
    "key": "result.sigc",
@@ -661,7 +665,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, eq. 6 and section 5"
+   "locator": "Hoek et al. 2002, eq. 6 and section 5",
+   "locator_es": "Hoek et al. 2002, ec. 6 y apartado 5"
   },
   {
    "key": "result.sigcm",
@@ -676,7 +681,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, section 5, eqs. 16-17"
+   "locator": "Hoek et al. 2002, section 5, eqs. 16-17",
+   "locator_es": "Hoek et al. 2002, apartado 5, ec. 16-17"
   },
   {
    "key": "result.c",
@@ -691,7 +697,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, section 4, eq. 13 (with σ3n = σ3max/σci)"
+   "locator": "Hoek et al. 2002, section 4, eq. 13 (with σ3n = σ3max/σci)",
+   "locator_es": "Hoek et al. 2002, apartado 4, ec. 13 (con σ3n = σ3max/σci)"
   },
   {
    "key": "result.phi",
@@ -706,7 +713,8 @@
    "sources": [
     "hoek_2002"
    ],
-   "locator": "Hoek et al. 2002, section 4, eq. 12"
+   "locator": "Hoek et al. 2002, section 4, eq. 12",
+   "locator_es": "Hoek et al. 2002, apartado 4, ec. 12"
   },
   {
    "key": "result.erm",
@@ -721,7 +729,106 @@
     "hoek_diederichs_2006",
     "hoek_2002"
    ],
-   "locator": "Hoek & Diederichs 2006, eqs. 2 and 4; Hoek et al. 2002, eq. 11"
+   "locator": "Hoek & Diederichs 2006, eqs. 2 and 4; Hoek et al. 2002, eq. 11",
+   "locator_es": "Hoek y Diederichs 2006, ec. 2 y 4; Hoek et al. 2002, ec. 11"
+  },
+  {
+   "key": "result.a",
+   "criteria": [
+    "hoek_brown"
+   ],
+   "definition_en": "Exponent of the original Hoek-Brown criterion, fixed at 0.5; the generalized criterion replaces it by a, a function of GSI.",
+   "definition_es": "Exponente del criterio original de Hoek-Brown, fijo en 0,5; el criterio generalizado lo sustituye por a, función de GSI.",
+   "range_en": "Fixed: 0.5",
+   "range_es": "Fijo: 0,5",
+   "sources": [
+    "hoek_2002"
+   ],
+   "locator": "Hoek et al. 2002, eq. 1 (original criterion) and eqs. 2 and 5 (generalized)",
+   "locator_es": "Hoek et al. 2002, ec. 1 (criterio original) y ec. 2 y 5 (generalizado)"
+  },
+  {
+   "key": "result.c",
+   "criteria": [
+    "power_curve",
+    "barton_bandis"
+   ],
+   "definition_en": "Cohesion c of the Mohr-Coulomb line τ = c + σn·tan φ fitted by least squares to the shear strength curve over the stress range. It is an average over that range: outside it the line and the curve can differ much.",
+   "definition_es": "Cohesión c de la recta de Mohr-Coulomb τ = c + σn·tan φ ajustada por mínimos cuadrados a la curva de resistencia al corte en el rango de tensiones. Es un valor medio en ese rango: fuera de él la recta y la curva pueden diferir mucho.",
+   "range_en": null,
+   "range_es": null,
+   "sources": [
+    "ogr_deduction",
+    "hoek_2002"
+   ],
+   "locator": "Least-squares line through the points of the shear curve over the range (OGR Data, core/samplers.py best_fit_mc). Hoek et al. 2002, section 1, mentions the average c and φ of a linear Mohr-Coulomb relationship fitted by least squares to a curved envelope",
+   "locator_es": "Recta de mínimos cuadrados por los puntos de la curva de corte en el rango (OGR Data, core/samplers.py best_fit_mc). Hoek et al. 2002, apartado 1, menciona el c y φ medios de una relación lineal de Mohr-Coulomb ajustada por mínimos cuadrados a una envolvente curva"
+  },
+  {
+   "key": "result.phi",
+   "criteria": [
+    "power_curve",
+    "barton_bandis"
+   ],
+   "definition_en": "Friction angle φ of the Mohr-Coulomb line τ = c + σn·tan φ fitted by least squares to the shear strength curve over the stress range; a negative slope is taken as 0.",
+   "definition_es": "Ángulo de rozamiento φ de la recta de Mohr-Coulomb τ = c + σn·tan φ ajustada por mínimos cuadrados a la curva de resistencia al corte en el rango de tensiones; una pendiente negativa se toma como 0.",
+   "range_en": null,
+   "range_es": null,
+   "sources": [
+    "ogr_deduction",
+    "hoek_2002"
+   ],
+   "locator": "Least-squares line through the points of the shear curve over the range (OGR Data, core/samplers.py best_fit_mc). Hoek et al. 2002, section 1, mentions the average c and φ of a linear Mohr-Coulomb relationship fitted by least squares to a curved envelope",
+   "locator_es": "Recta de mínimos cuadrados por los puntos de la curva de corte en el rango (OGR Data, core/samplers.py best_fit_mc). Hoek et al. 2002, apartado 1, menciona el c y φ medios de una relación lineal de Mohr-Coulomb ajustada por mínimos cuadrados a una envolvente curva"
+  },
+  {
+   "key": "result.range",
+   "criteria": [
+    "hoek_brown",
+    "generalized_hoek_brown"
+   ],
+   "definition_en": "Range of the minor principal stress σ3 over which c and φ were fitted, from the tensile strength σt to σ3max. Outside it the Mohr-Coulomb line and the Hoek-Brown envelope can differ much; σ3max has to be chosen for each case.",
+   "definition_es": "Intervalo de la tensión principal menor σ3 en que se ajustaron c y φ, desde la resistencia a tracción σt hasta σ3max. Fuera de él la recta de Mohr-Coulomb y la envolvente de Hoek-Brown pueden diferir mucho; σ3max debe elegirse en cada caso.",
+   "range_en": null,
+   "range_es": null,
+   "sources": [
+    "hoek_2002"
+   ],
+   "locator": "Hoek et al. 2002, section 4 (σt < σ3 < σ3max, Fig. 1, and the note after eq. 13)",
+   "locator_es": "Hoek et al. 2002, apartado 4 (σt < σ3 < σ3max, Fig. 1, y la nota tras la ec. 13)"
+  },
+  {
+   "key": "result.range",
+   "criteria": [
+    "power_curve",
+    "barton_bandis"
+   ],
+   "definition_en": "Range of the normal stress σn over which the line was fitted: the ends of the shear strength curve drawn, from 0 to σ3max (in Barton-Bandis, up to the smaller of σ3max and JCS). Outside it the line and the curve can differ much.",
+   "definition_es": "Intervalo de la tensión normal σn en que se ajustó la recta: los extremos de la curva de resistencia al corte dibujada, de 0 a σ3max (en Barton-Bandis, hasta el menor de σ3max y JCS). Fuera de él la recta y la curva pueden diferir mucho.",
+   "range_en": null,
+   "range_es": null,
+   "sources": [
+    "ogr_deduction"
+   ],
+   "locator": "The curve the fit uses (OGR Data, core/criteria_envelopes.py shear_curve)",
+   "locator_es": "La curva que usa el ajuste (OGR Data, core/criteria_envelopes.py shear_curve)"
+  },
+  {
+   "key": "application",
+   "criteria": [
+    "power_curve",
+    "barton_bandis"
+   ],
+   "definition_en": "How σ3max is set. General, Tunnel and Slope use σci or the global rock mass strength σ'cm, which this criterion does not have, so only Custom (typed by the user) applies.",
+   "definition_es": "Modo de fijar σ3max. General, Túnel y Talud usan σci o la resistencia global del macizo σ'cm, que este criterio no tiene, así que solo vale Personalizada (lo escribe el usuario).",
+   "range_en": null,
+   "range_es": null,
+   "sources": [
+    "hoek_2002",
+    "ogr_deduction"
+   ],
+   "locator": "Hoek et al. 2002, section 5, eq. 17 and section 6, eqs. 18-19 (they use σci and σ'cm); that only Custom is left for the other criteria is deduced",
+   "locator_es": "Hoek et al. 2002, apartado 5, ec. 17 y apartado 6, ec. 18-19 (usan σci y σ'cm); que para los demás criterios solo queda Personalizada es una deducción"
   },
   {
    "key": "m_tc",
