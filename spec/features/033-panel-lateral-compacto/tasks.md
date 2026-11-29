@@ -15,7 +15,7 @@ cabecera SPDX.
   RF-3, RF-5, RF-14, RF-16
   - Hecho cuando: la propietaria aprueba el diff, `spec.md` y el roadmap
     lo recogen y `test_spec_027` está en verde.
-- [ ] **T2** Glosario: «Plegar» / «Desplegar», «Secciones del panel» y
+- [x] **T2** Glosario: «Plegar» / «Desplegar», «Secciones del panel» y
   los títulos de bloque (Clasificación, Constantes del criterio,
   Deformabilidad, Pico, Residual, Tracción, Otros, Estado crítico,
   Plasticidad, Estado inicial, Cono, Casquete) en el glosario de la spec

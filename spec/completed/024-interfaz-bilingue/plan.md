@@ -79,9 +79,20 @@
 | Mohr-Coulomb Fit | Ajuste de Mohr-Coulomb |
 | Rock Mass Parameters | Parámetros del macizo rocoso |
 | equivalent Mohr-Coulomb material | material Mohr-Coulomb equivalente |
+| collapse / expand (a section) | plegar / desplegar (una sección); plegada / desplegada |
+| Expand All / Collapse All | Desplegar todo / Plegar todo |
+| Panel sections | Secciones del panel |
+| Classification / Criterion constants / Deformability | Clasificación / Constantes del criterio / Deformabilidad |
+| Peak / Residual / Tensile / Other | Pico / Residual / Tracción / Otros |
+| Critical state / Plasticity / Initial state | Estado crítico / Plasticidad / Estado inicial |
+| Cone / Cap | Cono / Casquete |
 
-Añadido el 2026-11-29 (spec 032): las cinco últimas filas, los títulos de
-los grupos de resultados y el material Mohr-Coulomb equivalente.
+Añadido el 2026-11-29 (spec 032): las filas de los títulos de los grupos
+de resultados y el material Mohr-Coulomb equivalente.
+
+Añadido el 2026-11-29 (spec 033): las siete últimas filas, plegar y
+desplegar las secciones del panel lateral y los títulos de los bloques de
+parámetros.
 
 ## Comprobaciones (tests)
 
