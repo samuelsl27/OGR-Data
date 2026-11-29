@@ -1,6 +1,6 @@
 # Spec 032 — Resultados agrupados por tipo y material Mohr-Coulomb equivalente
 
-> Estado: aprobada (2026-11-28)
+> Estado: hecha (2026-11-29). Aprobada el 2026-11-28.
 
 ## Contexto y objetivo
 
@@ -150,24 +150,24 @@ panel, informe, API y en EN/ES), U16 (mensaje al crear), U5 (crear se
 deshace, no se pregunta), U3 (la acción va al menú «Materiales» ya
 existente).
 
-- [ ] U1 El resultado principal se ve sin desplazar a 1366×768.
-- [ ] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material.
-- [ ] U3 No añade un menú de una sola entrada.
-- [ ] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro.
-- [ ] U5 Lo destructivo se deshace; solo se confirma lo irreversible.
-- [ ] U6 Cada vista vacía dice cómo llenarla.
-- [ ] U7 Validación en línea, tras actuar, con cómo arreglarlo.
-- [ ] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla.
-- [ ] U9 Valores por defecto con fuente; cada ajuste mueve el número (test).
-- [ ] U10 Lo avanzado plegado, lo frecuente expuesto.
-- [ ] U11 Tooltips con definición, unidad y fuente.
-- [ ] U12 Acción frecuente en sitio fijo y visible.
-- [ ] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo.
-- [ ] U14 Términos iguales en EN/ES, menús, informe y API.
-- [ ] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda.
-- [ ] U16 Mensaje final de qué se hizo.
-- [ ] U17 Respuesta < 400 ms o indicador de trabajo.
-- [ ] Ningún patrón prohibido.
+- [x] U1 El resultado principal se ve sin desplazar a 1366×768. (`test_groups_fit_without_scrolling`: los cuatro grupos y los dos botones, 564 px en inglés y 577 px en español de los 657 del panel; capturas)
+- [x] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material. (cuatro grupos con título, 5 filas como mucho: `test_groups_by_criterion`)
+- [x] U3 No añade un menú de una sola entrada. (la acción va al menú «Materiales», junto a «Deducir GSI equivalente»)
+- [x] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro. (no aplica: ningún diálogo ni atajo nuevo)
+- [x] U5 Lo destructivo se deshace; solo se confirma lo irreversible. (crear no pregunta y es un paso de deshacer: `test_window_equivalent_is_one_undo_step`)
+- [x] U6 Cada vista vacía dice cómo llenarla. (un criterio sin resultados o con un dato fuera de rango conserva su mensaje: `test_window_messages_stay`)
+- [x] U7 Validación en línea, tras actuar, con cómo arreglarlo. (la acción desactivada dice qué corregir: «corrija los valores señalados en los parámetros»)
+- [x] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla. (`test_group_text_by_unit`: símbolos y formato de la spec 025e, los mismos en panel e informe)
+- [x] U9 Valores por defecto con fuente; cada ajuste mueve el número (test). (no añade ajustes; la tracción 0 del equivalente se dice en la barra de estado)
+- [x] U10 Lo avanzado plegado, lo frecuente expuesto. (no aplica: nada plegado; los grupos que no aplican se omiten)
+- [x] U11 Tooltips con definición, unidad y fuente. (`test_every_row_has_a_tooltip`: cada fila, con su ecuación, en los dos idiomas)
+- [x] U12 Acción frecuente en sitio fijo y visible. (el botón dentro del grupo «Ajuste de Mohr-Coulomb», de dos líneas y entero)
+- [x] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo. (el botón se alcanza con Tab y tiene nombre accesible: `test_window_action_and_button`; títulos y notas con los colores del tema; capturas en oscuro)
+- [x] U14 Términos iguales en EN/ES, menús, informe y API. (los títulos salen del núcleo: `test_window_matches_report`, `test_api_compute_groups`; glosario de la spec 024)
+- [x] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda. (un solo aviso, al crear)
+- [x] U16 Mensaje final de qué se hizo. (`test_window_creates_equivalent`: nombre, c, φ, rango y tracción 0 en la barra de estado)
+- [x] U17 Respuesta < 400 ms o indicador de trabajo. (`test_window_groups_update_fast`)
+- [x] Ningún patrón prohibido. (el equivalente no esconde nada: su rango de validez y su tracción 0 se dicen al crearlo y en la API)
 
 ## Casos límite
 

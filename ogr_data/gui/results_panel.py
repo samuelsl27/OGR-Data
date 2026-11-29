@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QSize, Qt
 from PySide6.QtWidgets import QFrame, QGridLayout, QGroupBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ..core.numbers import symbols
@@ -25,6 +25,8 @@ from .i18n import tr
 _VALUE_STYLE = "font-family: Consolas, monospace;"
 #: The panel is never narrower than this, and as wide as its content needs beyond it.
 MIN_WIDTH = 220
+#: Nested layouts between a row and the scroll area: rows, group, box, content, viewport.
+_LAYOUT_LEVELS = 5
 
 
 @dataclass
@@ -69,12 +71,12 @@ class _Section(QWidget):
         small.setPointSizeF(max(7.0, small.pointSizeF() - 1.0))  # a note, smaller than the values it explains
         self.origin.setFont(small)
         self._layout.addWidget(self.origin)
-        host = QWidget()
-        self._grid = QGridLayout(host)
+        self.rows_host = QWidget()
+        self._grid = QGridLayout(self.rows_host)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setVerticalSpacing(2)
         self._grid.setColumnStretch(1, 1)
-        self._layout.addWidget(host)
+        self._layout.addWidget(self.rows_host)
         self._pairs: list[tuple[QLabel, QLabel]] = []
 
     def add_widget(self, widget: QWidget) -> None:
@@ -191,6 +193,13 @@ class ResultsPanel(QWidget):
         hint.setWidth(max(MIN_WIDTH, hint.width()))
         return hint
 
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt)
+        """As wide as it must be and no more: the dock keeps its width from one material to the next."""
+
+        hint = super().sizeHint()
+        hint.setWidth(self.minimumSizeHint().width())
+        return hint
+
     def _sync_fit_button(self) -> None:
         """The button follows its action: same text (on two lines), state and reason (RF-12)."""
 
@@ -237,8 +246,22 @@ class ResultsPanel(QWidget):
         self._content_changed()
 
     def _content_changed(self) -> None:
-        """The width the content needs may have grown: the dock must ask again (a scroll area does not tell)."""
+        """Settle the layout now, and let the dock ask again for the width the content needs.
 
+        A change of rows travels up one layout per pass of the event loop
+        (rows, group, box, content, scroll area), and with word-wrapped
+        labels each level depends on the one below: for a few frames a group
+        was painted with its rows squeezed into the height it had before.
+        The pending layout requests of the panel's widgets are served here,
+        innermost first, in as many rounds as there are levels. The scroll
+        area does not pass on a change of the content's width, so the panel
+        does.
+        """
+
+        widgets = [*reversed(self.findChildren(QWidget)), self]  # children before their parents
+        for _ in range(_LAYOUT_LEVELS):
+            for widget in widgets:
+                QCoreApplication.sendPostedEvents(widget, QEvent.Type.LayoutRequest)
         self._scroll.updateGeometry()
         self.updateGeometry()
 

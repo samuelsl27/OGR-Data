@@ -120,7 +120,7 @@ textos que introduce (lo exige `test_i18n`).
     cuatro grupos y los dos botones dentro del área visible, sin barra,
     y el texto del botón entero) en verde. Si la medida falla, se para y
     se informa con los números.
-- [ ] **T15** Validación final — todos los RF
+- [x] **T15** Validación final — todos los RF
   - Hecho cuando:
     - tabla RF → test → resultado, con el caso de ORMAS en el panel y en
       el informe;
@@ -153,3 +153,81 @@ Cobertura: los 18 RF aparecen en alguna tarea.
 Pendiente de respuesta (duda 2 del plan): si se aprueba desactivar la
 acción cuando el ajuste da cohesión negativa, entra en T1 (línea nueva en
 los casos límite), T3 (motivo) y T13 (test).
+
+## Validación (2026-11-29)
+
+Suite entera: **363 tests, 0 fallos** (30 de ellos en
+`tests/test_spec_032.py`). La suite tarda unos 10 minutos y medio en el
+PC de desarrollo; ya los tardaba antes de esta spec (medido en T1, con
+333 tests).
+
+| RF | Test | Referencia | Resultado |
+|---|---|---|---|
+| RF-1 | `test_groups_by_criterion`, `test_panel_shows_groups`, `test_window_groups_by_criterion` | — | ok |
+| RF-2 | `test_groups_by_criterion`, `test_ei_only_when_the_method_uses_it`, `test_window_groups_by_criterion` | — | ok |
+| RF-3 | `test_groups_by_criterion`, `test_window_groups_by_criterion` | — | ok |
+| RF-4 | `test_origin_lines`, `test_window_groups_by_criterion` | — | ok |
+| RF-5 | `test_mc_fit_matches_ormas`, `test_origin_lines`, `test_group_text_by_unit`, `test_window_groups_by_criterion` | ORMAS V2.0: c 1,4941 MPa, φ 30,52°, σt −0,0692 MPa (±0,5 %) | ok |
+| RF-6 | `test_best_fit_criteria_use_one_fit`, `test_origin_lines`, `test_window_groups_by_criterion` | sin referencia externa (se dice en el test): igualdad con `samplers.best_fit_mc` | ok |
+| RF-7 | `test_groups_by_criterion`, `test_erm_not_computed_has_its_reason`, `test_origin_lines`, `test_window_groups_by_criterion` | — | ok |
+| RF-8 | `test_groups_by_criterion`, `test_window_messages_stay` | — | ok |
+| RF-9 | `test_window_groups_update_fast` (cambiar σci, < 400 ms), `test_groups_are_laid_out_at_once_and_never_cut` | — | ok |
+| RF-10 | `test_group_text_by_unit`, `test_report_groups`, `test_report_view_groups`, `test_window_matches_report` (EN y ES) | ORMAS V2.0, los nueve valores en el informe | ok |
+| RF-11 | `test_window_action_and_button` | — | ok |
+| RF-12 | `test_no_fit_says_why`, `test_window_action_and_button`, `test_window_in_spanish` | — | ok |
+| RF-13 | `test_equivalent_material`, `test_equivalent_twice_and_original_kept`, `test_window_creates_equivalent` | ORMAS V2.0: 1494,1 kPa y 30,52° (±0,5 %) | ok |
+| RF-14 | `test_residual_fit_matches_ormas`, `test_equivalent_residual_rule` | ORMAS V2.0 como juego residual (pico GSI 60, residual GSI 50) | ok |
+| RF-15 | `test_equivalent_twice_and_original_kept`, `test_api_equivalent_mc`, `test_window_equivalent_is_one_undo_step` | — | ok |
+| RF-16 | `test_window_creates_equivalent`, `test_window_in_spanish` | — | ok |
+| RF-17 | `test_api_equivalent_mc`, `test_mcp_server.py` (herramienta ↔ operación) | — | ok |
+| RF-18 | `test_mc_fit_matches_ormas`, `test_same_c_phi_everywhere`, `test_window_creates_equivalent` | — | ok |
+
+Requisitos no funcionales:
+
+- Validación numérica: `test_groups_match_ormas` (mb 1,6768; s 0,0039 a
+  sus cuatro decimales; a 0,5057; σt −0,0692; σc 1,8068; σcm 5,2300;
+  c 1,4941; φ 30,52°; Erm 3686,23 MPa), en el panel
+  (`test_window_groups_by_criterion`) y en el informe
+  (`test_report_groups`). Los tests de validación anteriores, sin tocar.
+- Idioma: `test_window_in_spanish`, `test_i18n.py`; los cinco términos en
+  el glosario de la spec 024 (T2).
+- Sin cambios en `.ogrdata` ni en el portapapeles.
+- Regla 7: no se añade ningún ajuste.
+
+Capturas a 1366×768, revisadas: Hoek-Brown generalizado en General (EN
+claro, ES oscuro), definido por mb, s, a (EN claro), Hoek-Brown (ES
+oscuro), Power Curve (EN oscuro) y el equivalente junto a su original
+con las dos envolventes y el aviso (ES claro). La demostración manual de
+la spec (crear, ver las dos envolventes, deshacer) la cubren esas
+capturas y `test_window_equivalent_is_one_undo_step`; no la ha hecho una
+persona con el ratón.
+
+Hallazgos de la validación, corregidos con su test
+(`test_groups_are_laid_out_at_once_and_never_cut`):
+
+- **Filas aplastadas un instante.** Al cambiar de grupos, el cambio subía
+  un nivel de la disposición por cada vuelta del bucle de eventos y un
+  grupo se pintaba durante unos fotogramas con sus filas encogidas en el
+  alto anterior (se vio en una captura). El panel sirve ahora sus
+  peticiones de disposición al terminar cada cambio.
+- **Contenido cortado con fuentes anchas** (T14). El área de
+  desplazamiento no avisaba del ancho que pide su contenido. El panel pide
+  ahora ese ancho, con 220 px de mínimo, y lo conserva de un material a
+  otro.
+
+Tests existentes que cambiaron, ninguno de validación (anunciados en el
+plan):
+
+- `test_ux_025b.py::test_results_panel_is_in_view_on_the_right`: la lista
+  de rótulos es la de los cuatro grupos.
+- `test_ux_025b.py::test_other_criteria_show_derived_results_or_why_not`:
+  el panel se compara con los grupos del núcleo (símbolos bajo un título).
+- `test_spec_028.py::test_window_erm_by_hand`: el motivo de «sin
+  calcular» está en la línea de origen del grupo del macizo.
+- `test_i18n.py`: los textos de `core.result_groups` y los motivos de
+  `material_results.NO_FIT_REASONS` entran en las etiquetas del registro.
+
+Queda fuera, pendiente de decisión de la propietaria (duda 2 del plan,
+sin respuesta): qué hacer cuando el ajuste por mínimos cuadrados da una
+cohesión negativa (un Power Curve con b > 1). Hoy el material equivalente
+se crea con esa cohesión. Si se quiere otra cosa, es un cambio de spec.

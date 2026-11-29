@@ -1047,6 +1047,15 @@ def test_window_action_and_button() -> None:
         assert button.text().replace("\n", " ") == plain(action.text()) and button.toolTip() == action.toolTip() != ""
         assert "Mohr-Coulomb" in action.statusTip() and action.statusTip() not in mr.NO_FIT_REASONS.values()
         assert w._results._sections["mc_fit"].isAncestorOf(button)
+        # U13: reached with Tab, before "Copy material", and named for a screen reader
+        from PySide6.QtCore import Qt
+
+        assert button.focusPolicy() & Qt.FocusPolicy.TabFocus and button.accessibleName() == plain(action.text())
+        chain, widget = [], button
+        for _ in range(4):
+            widget = widget.nextInFocusChain()
+            chain.append(widget)
+        assert w._results.copy_button in chain
         # an input out of range (spec 030): disabled with that reason
         w.set_form_values({"gsi": 0.0})
         app.processEvents()
@@ -1224,3 +1233,81 @@ def test_groups_fit_without_scrolling() -> None:
             lines = button.text().split("\n")
             assert len(lines) == 2 and max(button.fontMetrics().horizontalAdvance(line) for line in lines) < button.width()
             assert button.mapTo(panel, QPoint(button.width(), 0)).x() <= panel.width()
+
+
+# ------------------------------------------------------- T15: validation
+
+
+def test_same_c_phi_everywhere() -> None:
+    """RF-18: one c and one phi in the panel, the report, the clipboard and the equivalent material."""
+
+    import re
+
+    from ogr_data.core import clipboard
+    from ogr_data.core import material_factory as factory
+    from ogr_data.core import material_results as mr
+    from ogr_data.core import report
+    from ogr_data.core import result_groups as rg
+    from ogr_data.core import units
+    from ogr_data.core.numbers import format_number
+
+    rock = _named("generalized_hoek_brown", "Rock", _ormas_params())
+    fit = mr.mc_fit(rock.criterion, rock.parameters, rock.sig3max_mpa)
+    c_text, phi_text = units.stress_text(fit.cohesion_mpa, "MPa"), f"{format_number(fit.friction_deg, 'angle')}°"
+    # panel (the window writes these texts) and report
+    panel = {row.key: rg.value_text(row, "MPa") for g in rg.groups(rock) for row in g.rows}
+    assert (panel["c"], panel["phi"]) == (c_text, phi_text)
+    document = report.build_html(_project_of(rock), report.ReportViews())
+    assert f"<th>Equivalent cohesion c</th><td>{c_text}</td>" in document
+    assert f"<th>Equivalent friction angle φ</th><td>{phi_text}</td>" in document
+    # clipboard (contract of spec 005): the computed values copied with the material
+    computed = mr.ghb_computed(rock.criterion, rock.parameters, rock.sig3max_mpa)
+    assert (computed["c_mpa"], computed["phi_deg"]) == (fit.cohesion_mpa, fit.friction_deg)
+    payload = clipboard.parse_material(clipboard.material_text(rock.name, rock.criterion, rock.parameters, computed))
+    assert (payload.computed["c_mpa"], payload.computed["phi_deg"]) == (fit.cohesion_mpa, fit.friction_deg)
+    # equivalent material
+    new = factory.equivalent_mc(rock, "Rock (equivalent MC)")
+    assert new.parameters["peak_cohesion"] == fit.cohesion_mpa * 1000.0 and new.parameters["peak_friction"] == fit.friction_deg
+    assert units.stress_text(new.parameters["peak_cohesion"] / 1000.0, "MPa") == c_text
+    # ORMAS V2.0: 1.4941 MPa and 30.52 deg
+    assert re.fullmatch(r"1\.4941\d* MPa", c_text) and _close(fit.friction_deg, 30.52)
+
+
+def test_groups_are_laid_out_at_once_and_never_cut() -> None:
+    """Found in the validation: after any change every row has its height at once, and nothing is cut sideways.
+
+    A change of rows travelled up one layout per pass of the event loop, so
+    a group was painted for a few frames with its rows squeezed into the
+    height it had before; and a font wider than Windows' made the content
+    wider than the panel, which cut it on the right.
+    """
+
+    from PySide6.QtWidgets import QScrollArea
+
+    with _window("kPa") as (w, app):
+        _ormas_window(w, app)
+        panel = w._results
+        scroll = panel.findChild(QScrollArea)
+
+        def check(step: str) -> None:
+            for key, section in panel._sections.items():
+                if section.isHidden():
+                    continue
+                assert section.rows_host.height() >= section.rows_host.minimumSizeHint().height(), (step, key)
+                assert section.height() >= section.heightForWidth(section.width()), (step, key)
+            assert scroll.viewport().width() >= scroll.widget().minimumSizeHint().width(), step
+            assert not scroll.horizontalScrollBar().isVisible(), step
+
+        check("by GSI")
+        steps = (
+            ("mb, s, a", lambda: _choose(w, w._widgets["define_by"], "mb, s, a")),
+            ("hoek_brown", lambda: _choose(w, w._criterion_combo, "hoek_brown")),
+            ("power_curve", lambda: _choose(w, w._criterion_combo, "power_curve")),
+            ("mohr_coulomb", lambda: _choose(w, w._criterion_combo, "mohr_coulomb")),
+            ("generalized_hoek_brown", lambda: _choose(w, w._criterion_combo, "generalized_hoek_brown")),
+        )
+        for step, change in steps:
+            change()
+            check(step)  # at once: before the event loop runs again
+            app.processEvents()
+            check(step)

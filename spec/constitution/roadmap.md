@@ -110,10 +110,11 @@ programa de referencia; en este orden):
     General (σci/4), Túnel y Talud a la vista; desactivados con motivo
     fuera de Hoek-Brown (hoy vuelven a Personalizado sin avisar); σ3max
     calculado con etiqueta; peso específico en kN/m³.
-22. **032 — Resultados agrupados por tipo** (spec aprobada el 2026-11-28):
+22. **032 — Resultados agrupados por tipo** (hecha, 2026-11-29):
     Clasificación Hoek-Brown, Criterio Hoek-Brown, Ajuste Mohr-Coulomb y
-    Parámetros del macizo, en el panel y en el informe; crear el material
-    Mohr-Coulomb equivalente.
+    Parámetros del macizo, en el panel, en el informe y en la API, con el
+    rango en que vale el ajuste; crear el material Mohr-Coulomb
+    equivalente (también por la API y el MCP).
 23. **033 — Panel lateral compacto** (spec aprobada el 2026-11-28): secciones plegables,
     campos del panel lateral sin flechas, entradas reagrupadas.
 24. **034 — Cartas GSI completas vectorizadas** (spec aprobada el 2026-11-28): textos,
