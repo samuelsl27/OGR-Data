@@ -22,7 +22,7 @@ cabecera SPDX.
   024, como añadido posterior — RNF de idioma (U14)
   - Hecho cuando: el glosario tiene las entradas y `test_spec_027` está
     en verde.
-- [ ] **T3** Núcleo, bloques: `core/parameter_blocks.py` con los bloques
+- [x] **T3** Núcleo, bloques: `core/parameter_blocks.py` con los bloques
   de cada criterio (clave, título en inglés, campos) en el orden de la
   tabla del plan — RF-14, RF-16
   - Hecho cuando: `test_every_field_in_one_block` (los diez criterios:
