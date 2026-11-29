@@ -507,3 +507,159 @@ def test_wrap_row() -> None:
         outer.close()
         outer.deleteLater()
         app.processEvents()
+
+
+# ------------------------------------------------------------- T8: the collapsible section
+
+
+def _section(title: str = "Materials", long_summary: bool = False):
+    from PySide6.QtWidgets import QFormLayout, QLineEdit, QWidget
+
+    from ogr_data.gui.collapsible import CollapsibleSection
+
+    body = QWidget()
+    form = QFormLayout(body)
+    edit = QLineEdit("a field as wide as a sidebar row")
+    form.addRow("Name", edit)
+    section = CollapsibleSection("materials", title)
+    section.set_body(body)
+    section.set_summary("A very long material name that would widen the sidebar · 3 materials" * (3 if long_summary else 1))
+    return section, edit
+
+
+def test_section_toggles() -> None:
+    """RF-2: a click on the header, Space or Enter with the focus on it fold and unfold the section."""
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    app = _app()
+    section, _edit = _section()
+    host = _host(section)
+    try:
+        seen = []
+        section.toggled.connect(seen.append)
+        assert section.is_expanded() and section.body().isVisibleTo(section)
+        QTest.mouseClick(section.toggle, Qt.MouseButton.LeftButton)
+        assert not section.is_expanded() and not section.body().isVisibleTo(section)
+        # a click anywhere on the header row (the summary) too
+        QTest.mouseClick(section.summary_label, Qt.MouseButton.LeftButton)
+        assert section.is_expanded()
+        section.toggle.setFocus()
+        app.processEvents()
+        QTest.keyClick(section.toggle, Qt.Key.Key_Space)
+        assert not section.is_expanded()
+        QTest.keyClick(section.toggle, Qt.Key.Key_Return)
+        assert section.is_expanded()
+        QTest.keyClick(section.toggle, Qt.Key.Key_Enter)
+        assert not section.is_expanded()
+        assert seen == [False, True, False, True, False]
+        section.set_expanded(True)
+        assert section.is_expanded() and seen[-1] is True
+        assert section.toggle.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    finally:
+        host.close()
+        host.deleteLater()
+        app.processEvents()
+
+
+def test_section_accessible_name() -> None:
+    """U13: the header's accessible name carries the state, in English and in Spanish."""
+
+    from ogr_data.gui import i18n
+
+    app = _app()
+    old = i18n.current_language()
+    try:
+        for language, title, folded, unfolded in (("en", "Materials", "collapsed", "expanded"),
+                                                  ("es", "Materiales", "plegada", "desplegada")):
+            i18n.set_language(language)
+            section, _edit = _section(title)
+            assert section.toggle.accessibleName() == f"{title}, {unfolded}", section.toggle.accessibleName()
+            section.set_expanded(False)
+            assert section.toggle.accessibleName() == f"{title}, {folded}", section.toggle.accessibleName()
+            assert "3 materials" in section.toggle.accessibleDescription()
+            section.deleteLater()
+        app.processEvents()
+    finally:
+        i18n.set_language(old)
+
+
+def test_section_summary_only_collapsed() -> None:
+    """RF-3: the summary shows while folded, cut with "…", and a long one does not widen the section."""
+
+    app = _app()
+    short, _ = _section()
+    long, _ = _section(long_summary=True)
+    host = _host(short, long)
+    try:
+        assert not short.summary_label.isVisibleTo(short)
+        short.set_expanded(False)
+        long.set_expanded(False)
+        app.processEvents()
+        assert short.summary_label.isVisibleTo(short)
+        assert short.summary() == long.summary()[: len(short.summary())]
+        assert long.minimumSizeHint().width() == short.minimumSizeHint().width()
+        assert long.sizeHint().width() == short.sizeHint().width()
+        # the whole text in the header's tooltip
+        assert long.summary() in long.toggle.toolTip()
+        assert long.summary_label.text().endswith("…")
+        short.set_expanded(True)
+        app.processEvents()
+        assert not short.summary_label.isVisibleTo(short)
+    finally:
+        host.close()
+        host.deleteLater()
+        app.processEvents()
+
+
+def test_section_width_does_not_jump() -> None:
+    """Spec 029 RF-5: folded or not, the section asks for the same widths; folded it is as tall as its header."""
+
+    app = _app()
+    section, edit = _section()
+    host = _host(section)
+    try:
+        wide = (section.minimumSizeHint().width(), section.sizeHint().width())
+        tall = section.sizeHint().height()
+        edit.setFocus()
+        app.processEvents()
+        section.set_expanded(False)
+        app.processEvents()
+        assert (section.minimumSizeHint().width(), section.sizeHint().width()) == wide, (wide, section.minimumSizeHint(), section.sizeHint())
+        assert section.sizeHint().height() < tall - edit.height()
+        # the focus was inside: it goes to the header, not lost in a hidden field
+        assert section.toggle.hasFocus()
+    finally:
+        host.close()
+        host.deleteLater()
+        app.processEvents()
+
+
+def test_section_icons_by_theme() -> None:
+    """RF-1, U13: a triangle that points right folded and down unfolded, readable on both themes."""
+
+    from PySide6.QtCore import QSize
+
+    app = _app()
+    section, _ = _section()
+    try:
+        for theme, dark_mark in (("light", True), ("dark", False)):
+            section.apply_theme(theme)
+            images = {}
+            for expanded in (True, False):
+                section.set_expanded(expanded)
+                image = section.toggle.icon().pixmap(QSize(12, 12)).toImage()
+                marks = [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())
+                         if image.pixelColor(x, y).alpha() > 200]
+                assert marks, (theme, expanded)
+                lightness = sum(c.lightness() for c in marks) / len(marks)
+                assert (lightness < 90) if dark_mark else (lightness > 190), (theme, expanded, lightness)
+                # where the mark is: wider than tall pointing down, taller than wide pointing right
+                xs = [x for x in range(image.width()) for y in range(image.height()) if image.pixelColor(x, y).alpha() > 200]
+                ys = [y for x in range(image.width()) for y in range(image.height()) if image.pixelColor(x, y).alpha() > 200]
+                images[expanded] = (max(xs) - min(xs), max(ys) - min(ys))
+            assert images[True][0] > images[True][1] and images[False][1] > images[False][0], (theme, images)
+    finally:
+        section.deleteLater()
+        app.processEvents()

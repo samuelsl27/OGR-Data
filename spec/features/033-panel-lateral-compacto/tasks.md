@@ -70,7 +70,7 @@ cabecera SPDX.
   - Hecho cuando: `test_wrap_row` (tres campos: en fila a su ancho, en
     columna un píxel por debajo, `minimumSizeHint` = el más ancho, sin
     solaparse ni cortarse) en verde.
-- [ ] **T8** Sección plegable (`gui/collapsible.py`): cabecera
+- [x] **T8** Sección plegable (`gui/collapsible.py`): cabecera
   marcable con icono de triángulo por tema (SVG nuevos), título,
   resumen solo plegada y recortado; clic, Espacio e Intro; nombre
   accesible con el estado; anchos que cuentan el cuerpo plegado; el foco

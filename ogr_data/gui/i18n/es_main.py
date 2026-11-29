@@ -297,4 +297,7 @@ ES = {
     "Created '{0}': c = {1}, phi = {2}. The fit holds only for {3} from {4}; tensile strength is 0 (Ctrl+Z undoes it).":
         "Creado «{0}»: c = {1}, phi = {2}. El ajuste solo vale para {3} {4}; la resistencia a tracción queda en 0 "
         "(Ctrl+Z lo deshace).",
+    # ------------------------------------------------ spec 033: compact sidebar
+    "expanded": "desplegada",
+    "collapsed": "plegada",
 }
