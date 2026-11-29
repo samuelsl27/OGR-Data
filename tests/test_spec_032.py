@@ -549,3 +549,182 @@ def test_panel_shows_groups() -> None:
         panel.close()
         panel.deleteLater()
         app.processEvents()
+
+
+# --------------------------------------------------------- window helpers
+
+from contextlib import contextmanager  # noqa: E402
+
+
+@contextmanager
+def _window(stress_unit: str = "kPa", language: str = "en", size: tuple[int, int] | None = None):
+    from PySide6.QtWidgets import QApplication
+
+    from ogr_data.gui import i18n
+    from ogr_data.gui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    i18n.set_language(language)
+    w = MainWindow()
+    w.ask_unsaved = lambda: "discard"
+    try:
+        w._set_stress_unit(stress_unit)
+        if size is not None:
+            w.resize(*size)
+        w.show()
+        app.processEvents()
+        yield w, app
+    finally:
+        w._set_stress_unit("kPa")
+        w.close()
+        w.deleteLater()
+        app.processEvents()
+        i18n.set_language("en")
+
+
+def _choose(w, combo, data) -> None:
+    combo.setCurrentIndex(combo.findData(data))
+
+
+def _ormas_window(w, app, unit_mpa: float = ORMAS_SIG3MAX) -> None:
+    """The ORMAS case in the form: Generalized Hoek-Brown, Custom, sig3max 7.5 MPa."""
+
+    from ogr_data.core import units
+
+    _choose(w, w._criterion_combo, "generalized_hoek_brown")
+    _choose(w, w._application_combo, "custom")
+    w._sig3max.setValue(units.to_display(unit_mpa, w._stress_unit))
+    w.set_form_values({"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0, "ei": 12000000.0})
+    app.processEvents()
+
+
+# ------------------------------------------------- T8: the window shows groups
+
+
+def test_window_groups_by_criterion() -> None:
+    """RF-1 to RF-7: the panel of each criterion, with the ORMAS values."""
+
+    with _window("MPa") as (w, app):
+        _ormas_window(w, app)
+        groups = w._results.groups()
+        assert [title for title, _ in groups] == _TITLES
+        assert [[label for label, _ in rows] for _, rows in groups] == [
+            ["σci", "GSI", "mi", "D", "Ei"], ["mb", "s", "a"], ["c", "φ", "σ₃", "Application"], ["σt", "σc", "σcm", "Erm"]]
+        values = dict(w._results.rows())
+        # ORMAS V2.0 (01_ormas_default.png)
+        assert values["σci"] == "30 MPa" and values["GSI"] == "50" and values["Ei"] == "12000 MPa"
+        for label, start in (("mb", "1.6767"), ("s", "0.0038"), ("a", "0.5057"), ("σt", "-0.0691"), ("σc", "1.8068"),
+                             ("σcm", "5.23"), ("c", "1.4941"), ("φ", "30.51"), ("Erm", "3686.23")):
+            assert values[label].startswith(start), (label, values[label])
+        assert values["σ₃"] == "-0.0691672 to 7.5 MPa" and values["Application"] == "Custom"
+        assert w._results.origin("criterion").startswith("Calculated from GSI, mi and D")
+        assert w._results.origin("mc_fit").startswith("Equivalent over σt < σ₃ < σ₃max")
+        assert w._results.origin("rock_mass") == "Erm: Generalized Hoek & Diederichs (2006)"
+        # RF-5: the application that sets sig3max is said
+        _choose(w, w._application_combo, "general")
+        app.processEvents()
+        assert dict(w._results.rows())["Application"] == "General"
+        # RF-2: Ei leaves the classification with a method that does not read it
+        w._widgets["modulus_method"].setCurrentIndex(1)
+        app.processEvents()
+        assert [label for label, _ in w._results.groups()[0][1]] == ["σci", "GSI", "mi", "D"]
+        assert w._results.origin("rock_mass").startswith("Erm: Simplified")
+        w._widgets["modulus_method"].setCurrentIndex(0)
+        # RF-3, RF-4, RF-7: by mb, s, a there is no classification; Erm is not computed, with its reason
+        _choose(w, w._widgets["define_by"], "mb, s, a")
+        app.processEvents()
+        groups = w._results.groups()
+        assert [title for title, _ in groups] == _TITLES[1:] and [label for label, _ in groups[0][1]] == ["σci", "mb", "s", "a"]
+        assert w._results.origin("criterion").startswith("Entered by the user")
+        assert dict(w._results.rows())["Erm"] == "not computed" and w._results.origin("rock_mass").startswith("No Erm:")
+        # classic Hoek-Brown: sigci with the criterion, a = 0.5 said to be fixed, sigcm alone
+        _choose(w, w._criterion_combo, "hoek_brown")
+        app.processEvents()
+        groups = w._results.groups()
+        assert [title for title, _ in groups] == _TITLES[1:]
+        assert [label for label, _ in groups[0][1]] == ["σci", "mb", "s", "a"] and dict(groups[0][1])["a"] == "0.5"
+        assert "a = 0.5" in w._results.origin("criterion") and [label for label, _ in groups[2][1]] == ["σcm"]
+        # RF-6: Power Curve and Barton-Bandis, the fit alone, said to be a least-squares one
+        for criterion in ("power_curve", "barton_bandis"):
+            _choose(w, w._criterion_combo, criterion)
+            app.processEvents()
+            groups = w._results.groups()
+            assert [title for title, _ in groups] == ["Mohr-Coulomb Fit"], criterion
+            assert [label for label, _ in groups[0][1]] == ["c", "φ", "σn", "Application"]
+            assert w._results.origin("mc_fit") == "Least-squares best fit over the range"
+
+
+def test_window_matches_report() -> None:
+    """RF-10: the panel and the report show the same groups: titles, order and values, in both languages."""
+
+    import html
+    import re
+
+    from ogr_data.core import report
+    from ogr_data.core.numbers import symbols
+    from ogr_data.gui import i18n
+    from ogr_data.gui.report_dialog import ReportGeneratorDialog
+
+    for language, titles in (("en", _TITLES), ("es", _TITLES_ES)):
+        with _window("MPa", language) as (w, app):
+            _ormas_window(w, app)
+            assert [title for title, _ in w._results.groups()] == titles
+            dialog = ReportGeneratorDialog(w)
+            document = dialog.html()
+            dialog.deleteLater()
+            block = document[document.index('id="material_models"'):].split("<h3>")[1]
+            assert _in_order(block, [f"<h4>{html.escape(title)}</h4>" for title in titles])
+            # each group of the panel: the same values, in the same order, under the same title
+            parts = re.split(r"<h4>(.*?)</h4>", block)
+            by_title = dict(zip(parts[1::2], parts[2::2]))
+            for title, rows in w._results.groups():
+                cells = re.findall(r"<td>(.*?)</td>", by_title[html.escape(title)])
+                assert [html.unescape(c) for c in cells] == [value for _, value in rows], (language, title)
+            # and the same origin line
+            for key in ("criterion", "mc_fit", "rock_mass"):
+                assert html.escape(w._results.origin(key)) in block, (language, key)
+            assert i18n.current_language() == language
+            # the report's labels name what the panel's symbols stand for
+            names = [symbols(name) for name, _ in report.computed_rows(w._current_material(), "MPa", i18n.translator())]
+            assert len(names) == 9 and names[0] == "mb"
+
+
+def test_window_messages_stay() -> None:
+    """RF-8 and spec 030 RF-5: no groups for a criterion without results nor with an input out of range."""
+
+    from ogr_data.gui.i18n import tr
+
+    with _window() as (w, app):
+        assert w._criterion_combo.currentData() == "mohr_coulomb"
+        assert w._results.groups() == [] and "no derived parameters" in w._results.results_text()
+        _ormas_window(w, app)
+        assert len(w._results.groups()) == 4
+        w.set_form_values({"gsi": 0.0})
+        app.processEvents()
+        assert w._results.groups() == [] and w._results.rows() == []
+        assert w._results.results_text() == tr("Not computed: correct the values marked in the parameters.")
+        w.set_form_values({"gsi": 50.0})
+        app.processEvents()
+        assert len(w._results.groups()) == 4
+        for criterion in ("drucker_prager", "cam_clay", "norsand"):
+            _choose(w, w._criterion_combo, criterion)
+            app.processEvents()
+            assert w._results.groups() == [] and w._results.results_text(), criterion
+
+
+def test_window_groups_update_fast() -> None:
+    """RF-9: a change of a parameter updates the groups in less than 400 ms."""
+
+    import time
+
+    with _window("MPa") as (w, app):
+        _ormas_window(w, app)
+        before = dict(w._results.rows())
+        start = time.perf_counter()
+        w.set_form_values({"sigci": 40000.0})
+        app.processEvents()
+        elapsed = time.perf_counter() - start
+        after = dict(w._results.rows())
+        assert elapsed < 0.4, elapsed
+        assert after["σci"] == "40 MPa" and after["c"] != before["c"] and after["σcm"] != before["σcm"]
+        assert after["mb"] == before["mb"]  # sigci does not move mb

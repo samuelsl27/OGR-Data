@@ -49,9 +49,10 @@ class _Section(QWidget):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        # compact on purpose: the four groups of a Hoek-Brown material must fit at 1366x768 (U1)
         self._layout = QVBoxLayout(self)
-        self._layout.setContentsMargins(0, 6, 0, 0)
-        self._layout.setSpacing(2)
+        self._layout.setContentsMargins(0, 4, 0, 0)
+        self._layout.setSpacing(1)
         self.title = QLabel()
         font = self.title.font()
         font.setBold(True)
@@ -60,12 +61,15 @@ class _Section(QWidget):
         self._layout.addWidget(self.title)
         self.origin = QLabel()
         self.origin.setWordWrap(True)
-        self.origin.setStyleSheet("font-style: italic;")
+        small = self.origin.font()
+        small.setItalic(True)
+        small.setPointSizeF(max(7.0, small.pointSizeF() - 1.0))  # a note, smaller than the values it explains
+        self.origin.setFont(small)
         self._layout.addWidget(self.origin)
         host = QWidget()
         self._grid = QGridLayout(host)
         self._grid.setContentsMargins(0, 0, 0, 0)
-        self._grid.setVerticalSpacing(4)
+        self._grid.setVerticalSpacing(2)
         self._grid.setColumnStretch(1, 1)
         self._layout.addWidget(host)
         self._pairs: list[tuple[QLabel, QLabel]] = []
@@ -132,9 +136,12 @@ class ResultsPanel(QWidget):
         content = QWidget()
         self._scroll.setWidget(content)
         layout = QVBoxLayout(content)
+        layout.setContentsMargins(6, 4, 6, 6)
 
         self._box = QGroupBox()
         box_layout = QVBoxLayout(self._box)
+        box_layout.setContentsMargins(8, 6, 8, 8)
+        box_layout.setSpacing(4)
         self._heading = QLabel()
         self._heading.setWordWrap(True)
         box_layout.addWidget(self._heading)
@@ -205,13 +212,6 @@ class ResultsPanel(QWidget):
             section.setVisible(group is not None)
         self._note.setText("")
         self._note.setVisible(False)
-
-    def set_results(self, heading: str, rows: list[tuple[str, str]], note: str = "") -> None:
-        """Show ``rows`` of (label, formatted value) in one group without title, with a note under them."""
-
-        self.set_groups(heading, [PanelGroup(GROUP_KEYS[0], "", "", [(label, value, "") for label, value in rows])])
-        self._note.setText(note)
-        self._note.setVisible(bool(note))
 
     def set_message(self, heading: str, message: str) -> None:
         """No values to show: say why (a panel never stays silently empty)."""

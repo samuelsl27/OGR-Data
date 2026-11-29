@@ -582,8 +582,9 @@ def test_window_erm_by_hand() -> None:
             erm = w._widgets["erm"]
             assert erm.value() == 0.0 and erm.text() == tr("not given")
             assert dict(w._results.rows())["Erm"] == tr("not computed")
-            assert "Erm" in w._results._note.text() and w._results._note.isVisibleTo(w._results)
-            assert report.ERM_NOT_COMPUTED  # the report keeps the long form (test_same_numbers_everywhere)
+            # spec 032: the reason is the line under the title of the rock mass group
+            assert "Erm" in w._results.origin("rock_mass") and w._results._sections["rock_mass"].origin.isVisibleTo(w._results)
+            assert report.ERM_NOT_COMPUTED == "not computed"  # spec 032 RF-10: the panel's text, also in the report
             assert not w._use_erm.isEnabled() and w._use_erm.toolTip()
             w.set_form_values({"erm": 4000000.0})  # kPa
             app.processEvents()

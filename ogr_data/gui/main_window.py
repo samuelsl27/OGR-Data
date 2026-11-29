@@ -49,6 +49,7 @@ from ..core import history as hist
 from ..core import hoek_brown
 from ..core import project as projects
 from ..core import report
+from ..core import result_groups as rg
 from ..core import samplers
 from ..core import simulation as sm
 from ..core import states as st
@@ -62,7 +63,7 @@ from .forms import SidebarScroll, responsive_form
 from .number_spin import NumberSpinBox
 from .plots import EnvelopeCanvas, PathCanvas
 from .parameter_tooltip import parameter_tooltip
-from .results_panel import ResultsPanel
+from .results_panel import PanelGroup, ResultsPanel
 from ..core.numbers import format_number, symbols
 from .settings import app_settings
 from .themes import THEMES, apply_theme
@@ -742,26 +743,32 @@ class MainWindow(QMainWindow):
         material = self._current_material()
         return f"{material.name} ({tr(CRITERIA[material.criterion].label)})"  # i18n: registry
 
-    def _show_derived_results(self) -> None:
-        """RF-9: the derived results of a criterion other than GHB, or why there are none.
+    def _show_groups(self, key: str, params: dict, sig3max: float) -> None:
+        """The results in the groups the core defines, or why there are none (spec 032 RF-1, RF-8).
 
-        The rows are the report's (``report.computed_rows``): classic
-        Hoek-Brown gives sigcm and the equivalent MC (Hoek 2002), Power Curve
-        and Barton-Bandis the best-fit MC over the range;
-        one source for the panel and the report.
+        One source for the panel and the report (``core.result_groups``):
+        the same titles, order, rows and texts (RF-10). A criterion without
+        derived results keeps its message (spec 025b RF-9).
         """
 
-        rows = report.computed_rows(self._current_material(), self._stress_unit, tr)
-        if not rows:
+        try:
+            groups = rg.groups_for(key, params, sig3max, self._application_combo.currentData())
+        except (ValueError, ZeroDivisionError, FloatingPointError):
+            self._results.set_message(self._results_heading(), tr("No envelope for these parameters."))
+            return
+        if not groups:
             self._results.set_message(
                 self._results_heading(),
                 tr("This criterion has no derived parameters: its strength parameters are the inputs."),
             )
             return
-        note = tr("Over the stress range up to sig3max = {0}.").format(
-            i18n.localize(units.stress_text(self._sig3max_mpa(), self._stress_unit))
-        )
-        self._results.set_results(self._results_heading(), [(label, i18n.localize(value)) for label, value in rows], note)
+        unit = self._stress_unit
+        shown = [
+            PanelGroup(group.key, rg.title_text(group, tr), rg.origin_text(group, tr),
+                       [(label, i18n.localize(value), "") for label, value in rg.text_rows(group, unit, tr, short=True)])
+            for group in groups
+        ]
+        self._results.set_groups(self._results_heading(), shown)
 
     # ------------------------------------------------- spec 025b: project settings
 
@@ -2819,24 +2826,7 @@ class MainWindow(QMainWindow):
                 result = mr.ghb_result(params, sig3max)  # spec 028: single source
                 self._show_computed_constants(params, result)
                 self._update_erm_button(result.erm is not None)
-                unit = self._stress_unit
-                rows = [
-                    ("mb", format_number(result.mb)),
-                    ("s", format_number(result.s)),
-                    ("a", format_number(result.a)),
-                    ("sigt", units.stress_text(result.sigt, unit)),
-                    ("sigc", units.stress_text(result.sigc, unit)),
-                    ("sigcm", units.stress_text(result.sigcm, unit)),
-                    ("c", units.stress_text(result.mc.cohesion, unit)),
-                    ("phi", f"{format_number(result.mc.friction_deg, 'angle')}°"),
-                    # spec 028 RF-6: a short value in the panel; the reason goes in its note
-                    ("Erm", units.stress_text(result.erm, unit) if result.erm is not None else tr("not computed")),
-                ]
-                note = "" if result.erm is not None else tr(
-                    "No Erm: with Define by mb, s, a type the rock mass modulus Erm in the parameters.")
-                self._results.set_results(self._results_heading(), [(k, i18n.localize(v)) for k, v in rows], note)
-            else:
-                self._show_derived_results()
+            self._show_groups(key, params, sig3max)
         else:
             # shear-space criteria
             curve = ce.shear_curve(key, params, sig3max)
@@ -2856,7 +2846,7 @@ class MainWindow(QMainWindow):
             else:
                 self._principal.redraw([], [])
                 self._shear.redraw(normal, shear)
-            self._show_derived_results()
+            self._show_groups(key, params, sig3max)
 
         if self._overlay_mogi_act.isChecked() and self._curves["principal"] is not None:
             self._principal.show_mogi(*samplers.mogi_line(sig3max))

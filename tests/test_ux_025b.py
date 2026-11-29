@@ -102,7 +102,9 @@ def test_results_panel_is_in_view_on_the_right() -> None:
         dock, panel = w._results_dock, w._results
         assert dock.isVisible() and w.dockWidgetArea(dock) == Qt.DockWidgetArea.RightDockWidgetArea
         labels = [label for label, _ in panel.rows()]
-        assert labels == ["mb", "s", "a", "σt", "σc", "σcm", "c", "φ", "Erm"]  # spec 025e symbols
+        # spec 025e symbols; since spec 032, the rows of the four groups (inputs, constants, fit, rock mass)
+        assert labels == ["σci", "GSI", "mi", "D", "Ei", "mb", "s", "a", "c", "φ", "σ₃", "Application",
+                          "σt", "σc", "σcm", "Erm"]
         # the whole block, button included, lies inside the window: nothing to scroll to
         bottom = panel.copy_button.mapTo(w, QPoint(0, panel.copy_button.height())).y()
         assert bottom <= w.height(), (bottom, w.height())
@@ -234,9 +236,10 @@ def test_sampler_reads_in_panel_and_status_bar() -> None:
 
 
 def test_other_criteria_show_derived_results_or_why_not() -> None:
-    """RF-9: Power Curve shows its best-fit MC (the report's rows); Mohr-Coulomb says why it has none."""
+    """RF-9: Power Curve shows its best-fit MC (the rows the report shows too); Mohr-Coulomb says why it has none."""
 
     from ogr_data.core import report
+    from ogr_data.core import result_groups as rg
     from ogr_data.gui.i18n import localize
 
     app, w = _window()
@@ -244,8 +247,12 @@ def test_other_criteria_show_derived_results_or_why_not() -> None:
         _select(app, w, "power_curve")
         from ogr_data.core.numbers import symbols
 
-        expected = [(symbols(label), symbols(localize(value))) for label, value in report.computed_rows(w._current_material(), "kPa")]
+        # spec 032: one source for the panel and the report, the core's groups; the panel labels with the symbol
+        (fit,) = rg.groups(w._current_material())
+        expected = [(symbols(label), symbols(localize(value))) for label, value in rg.text_rows(fit, "kPa", short=True)]
         assert expected and w._results.rows() == expected
+        derived = report.computed_rows(w._current_material(), "kPa")  # the report's flat list: c and phi of the fit
+        assert [value for _, value in derived] == [value for _, value in rg.text_rows(fit, "kPa")[:2]]
         _select(app, w, "mohr_coulomb")
         assert w._results.rows() == []
         assert "no derived parameters" in w._results.results_text()

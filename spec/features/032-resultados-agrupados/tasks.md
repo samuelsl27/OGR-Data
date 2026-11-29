@@ -63,7 +63,7 @@ textos que introduce (lo exige `test_i18n`).
     origen visibles, filas por grupo, `rows()` plano con los símbolos,
     `set_message` sin grupos, pasar de 4 grupos a 1 no deja restos) en
     verde.
-- [ ] **T8** Ventana: los grupos del núcleo en el panel para todos los
+- [x] **T8** Ventana: los grupos del núcleo en el panel para todos los
   criterios; el mensaje actual donde no hay resultados o hay un dato
   fuera de rango; se actualizan los tres tests que leen la forma antigua
   del panel (lista del plan) — RF-1 a RF-9, RF-10

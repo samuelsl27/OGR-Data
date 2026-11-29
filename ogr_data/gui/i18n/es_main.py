@@ -209,7 +209,6 @@ ES = {
     "This criterion has no derived parameters: its strength parameters are the inputs.": (
         "Este criterio no tiene parámetros derivados: sus parámetros de resistencia son los datos de entrada."
     ),
-    "Over the stress range up to sig3max = {0}.": "En el rango de tensiones hasta sig3max = {0}.",
     # ------------------------------------------------ spec 025c: menus and conventions
     "Open…": "Abrir…",
     "Save": "Guardar",
