@@ -157,3 +157,162 @@ def test_symbols_for_summaries_and_picks() -> None:
             text = symbols(pb.symbol(key, field))
             assert text and len(text) <= 4, (key, field, text)
             assert "_" not in text and not re.search(r"sig|phi|psi", text), (key, field, text)
+
+
+# ------------------------------------------------------------- T5: fields without arrows
+
+from contextlib import contextmanager
+
+
+def _app():
+    from PySide6.QtWidgets import QApplication
+
+    return QApplication.instance() or QApplication([])
+
+
+def _styles() -> list[str]:
+    from PySide6.QtWidgets import QStyleFactory
+
+    keys = {k.lower(): k for k in QStyleFactory.keys()}
+    return [keys[k] for k in ("fusion", "windows11") if k in keys]
+
+
+@contextmanager
+def _styled(style: str, theme: str):
+    """The application under ``style`` and ``theme``; both restored after (rule 5)."""
+
+    from ogr_data.gui.themes import apply_theme
+
+    app = _app()
+    old_style, old_sheet = app.style().name(), app.styleSheet()
+    app.setStyle(style)
+    apply_theme(app, theme)
+    try:
+        yield app
+    finally:
+        app.setStyle(old_style)
+        app.setStyleSheet(old_sheet)
+
+
+def _spin_buttons(spin):
+    from PySide6.QtWidgets import QStyle, QStyleOptionSpinBox
+
+    option = QStyleOptionSpinBox()
+    spin.initStyleOption(option)
+    style = spin.style()
+    return [style.subControlRect(QStyle.ComplexControl.CC_SpinBox, option, control, spin)
+            for control in (QStyle.SubControl.SC_SpinBoxUp, QStyle.SubControl.SC_SpinBoxDown)]
+
+
+def _host(*widgets, width: int = 300):
+    from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    for widget in widgets:
+        layout.addWidget(widget)
+    host.resize(width, 40 * len(widgets) + 20)
+    host.show()
+    for _ in range(3):
+        _app().processEvents()
+    return host
+
+
+def test_panel_spin_has_no_arrows() -> None:
+    """RF-8, RF-9: no arrow to click and the text takes the field; a dialog's field keeps its arrows."""
+
+    from ogr_data.gui.number_spin import NumberSpinBox, PanelSpinBox
+
+    for style in _styles():
+        for theme in ("light", "dark"):
+            with _styled(style, theme) as app:
+                panel, dialog = PanelSpinBox(), NumberSpinBox()
+                panel.setRange(-1e9, 1e12)
+                panel.setValue(-1.23457e8)
+                dialog.setValue(12.5)
+                host = _host(panel, dialog)
+                try:
+                    tag = f"{style}/{theme}"
+                    assert all(rect.width() <= 0 for rect in _spin_buttons(panel)), (tag, _spin_buttons(panel))
+                    assert all(rect.width() >= 18 for rect in _spin_buttons(dialog)), (tag, _spin_buttons(dialog))
+                    edit = panel.lineEdit()
+                    # the edit field reaches the right border: no room kept for arrows
+                    assert edit.geometry().right() >= panel.width() - 4, (tag, edit.geometry(), panel.width())
+                    assert dialog.lineEdit().geometry().right() < dialog.width() - 18, tag
+                    # its own width is that of the widest number, less the arrows' room
+                    assert panel.sizeHint().width() < dialog.sizeHint().width() - 15, (tag, panel.sizeHint(), dialog.sizeHint())
+                    text = edit.text()
+                    panel.resize(panel.sizeHint())
+                    app.processEvents()
+                    assert edit.width() >= edit.fontMetrics().horizontalAdvance(text) + 4, (tag, text, edit.width())
+                finally:
+                    host.close()
+                    host.deleteLater()
+                    app.processEvents()
+
+
+def test_panel_spin_keys_step() -> None:
+    """RF-10: Up and Down still change the value."""
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from ogr_data.gui.number_spin import PanelSpinBox
+
+    app = _app()
+    spin = PanelSpinBox()
+    spin.setRange(0.0, 100.0)
+    spin.setSingleStep(0.5)
+    spin.setValue(10.0)
+    host = _host(spin)
+    try:
+        spin.setFocus()
+        QTest.keyClick(spin, Qt.Key.Key_Up)
+        assert spin.value() == 10.5
+        QTest.keyClick(spin, Qt.Key.Key_Down)
+        QTest.keyClick(spin, Qt.Key.Key_Down)
+        assert spin.value() == 9.5
+    finally:
+        host.close()
+        host.deleteLater()
+        app.processEvents()
+
+
+def _wheel(widget, steps: int = -1) -> None:
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+
+    centre = QPointF(widget.rect().center())
+    event = QWheelEvent(centre, QPointF(widget.mapToGlobal(QPoint(int(centre.x()), int(centre.y())))), QPoint(0, 0),
+                        QPoint(0, 120 * steps), Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                        Qt.ScrollPhase.NoScrollPhase, False)
+    _app().sendEvent(widget, event)
+
+
+def test_panel_spin_wheel_needs_focus() -> None:
+    """RF-11: without the focus the wheel leaves the value alone (and goes on to the parent); with it, steps."""
+
+    from PySide6.QtCore import Qt
+
+    from ogr_data.gui.number_spin import PanelSpinBox
+
+    app = _app()
+    spin, other = PanelSpinBox(), PanelSpinBox()
+    for s in (spin, other):
+        s.setRange(0.0, 100.0)
+        s.setValue(10.0)
+    host = _host(spin, other)
+    try:
+        assert spin.focusPolicy() == Qt.FocusPolicy.StrongFocus
+        other.setFocus()
+        app.processEvents()
+        _wheel(spin, -1)
+        assert spin.value() == 10.0
+        spin.setFocus()
+        app.processEvents()
+        _wheel(spin, -1)
+        assert spin.value() == 9.0
+    finally:
+        host.close()
+        host.deleteLater()
+        app.processEvents()

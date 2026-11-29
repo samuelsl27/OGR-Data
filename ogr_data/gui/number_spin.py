@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QValidator
 from PySide6.QtWidgets import QDoubleSpinBox, QStyle, QStyleOptionSpinBox
 
@@ -94,3 +94,29 @@ class NumberSpinBox(QDoubleSpinBox):
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt)
         return self.sizeHint()
+
+
+class PanelSpinBox(NumberSpinBox):
+    """A field of the sidebar: no arrows, and the wheel only while it has the focus (spec 033).
+
+    The values of the sidebar are always typed (RF-8); Up and Down still
+    step them (RF-10). The arrows go through the theme's sheet: the
+    ``compact`` property gives them no width. ``NoButtons`` is not used
+    because under any style sheet Qt 6.12 then lays the edit field out
+    1 px wide (measured on 2026-11-29 under Fusion and windows11).
+
+    Without the focus a turn of the wheel scrolls the sidebar instead of
+    changing the number under the pointer (RF-11); with it, it steps as in
+    any field.
+    """
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setProperty("compact", True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # not WheelFocus: the wheel does not take it
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 (Qt)
+        if not self.hasFocus():
+            event.ignore()  # on to the scroll area
+            return
+        super().wheelEvent(event)

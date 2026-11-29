@@ -40,7 +40,7 @@ cabecera SPDX.
     `test_symbols_for_summaries_and_picks` (todo campo de resumen o con
     tabla tiene símbolo; sin claves internas tras `symbols`) en verde,
     sin Qt.
-- [ ] **T5** `PanelSpinBox` y su regla de tema: sin botones, propiedad
+- [x] **T5** `PanelSpinBox` y su regla de tema: sin botones, propiedad
   `compact`, `StrongFocus`, rueda ignorada sin foco; `themes.py` quita el
   hueco de las flechas en los `compact` — RF-8, RF-10, RF-11
   - Hecho cuando: `test_panel_spin_has_no_arrows` (con `windows11` y
@@ -49,6 +49,11 @@ cabecera SPDX.
     antes de corregir `sizeHint`), `test_panel_spin_keys_step` (↑ y ↓
     cambian el valor) y `test_panel_spin_wheel_needs_focus` (sin foco no
     cambia; con foco cambia) en verde.
+  - Nota (2026-11-29): `NoButtons`, como decía el plan, no sirve: con
+    cualquier hoja de estilo Qt 6.12 deja el campo de texto de 1 px de
+    ancho (medido con Fusion y `windows11`). Los botones siguen ahí pero
+    la regla `compact` del tema les da 0 px de ancho, sin dibujo y sin
+    hueco; el efecto es el que pide RF-8.
 - [ ] **T6** Ventana, campos sin flechas: rango, parámetros y rigidez con
   `PanelSpinBox`; `test_spec_029.test_arrows_are_drawn_by_the_theme` pasa
   a mirar un campo de un diálogo (se dice la línea y el motivo: la 033

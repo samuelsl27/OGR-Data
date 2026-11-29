@@ -308,6 +308,12 @@ QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed {{ ba
             f"QAbstractSpinBox::{arrow}-arrow:disabled, QAbstractSpinBox::{arrow}-arrow:off "
             f"{{ image: url({_ICONS}/spin_{arrow}_{theme}_disabled.svg); }}\n"
         )
+    # spec 033 RF-8: the sidebar's fields (PanelSpinBox) have no arrows and keep no room for them
+    rules += """
+QAbstractSpinBox[compact="true"] { padding-right: 5px; }
+QAbstractSpinBox[compact="true"]::up-button, QAbstractSpinBox[compact="true"]::down-button { width: 0px; border: none; }
+QAbstractSpinBox[compact="true"]::up-arrow, QAbstractSpinBox[compact="true"]::down-arrow { image: none; width: 0px; }
+"""
     return rules
 
 
