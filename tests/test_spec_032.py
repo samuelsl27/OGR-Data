@@ -794,3 +794,120 @@ def test_every_row_has_a_tooltip() -> None:
                 app.processEvents()
                 tips = tooltips()
                 assert "OGR Data" in tips["c"] if criterion != "hoek_brown" else f"{eq} 13" in tips["c"], criterion
+
+
+# ------------------------------------------------ T10: the equivalent material
+
+
+def test_equivalent_material() -> None:
+    """RF-13, RF-18: a Mohr-Coulomb material with the c and phi of the fit, the same numbers."""
+
+    from ogr_data.core import criteria_envelopes as ce
+    from ogr_data.core import material_factory as factory
+    from ogr_data.core import material_results as mr
+    from ogr_data.core import project
+    from ogr_data.core.models import defaults
+    from ogr_data.core.states import FailureState
+
+    rock = _named("generalized_hoek_brown", "Rock", _ormas_params())
+    rock.application = project.Application("general", 0.027, 80.0)  # sigci / 4 = 7.5 MPa, the ORMAS range
+    rock.stiffness = {**rock.stiffness, "young": 3686230.0, "poisson": 0.25}
+    rock.failure_states.append(FailureState())
+    fit = mr.mc_fit(rock.criterion, rock.parameters, rock.sig3max_mpa)
+    new = factory.equivalent_mc(rock, "Rock (equivalent MC)")
+    p = new.parameters
+    assert new.criterion == "mohr_coulomb" and new.name == "Rock (equivalent MC)"
+    # the same numbers as the fit (kPa in the registry), and those of ORMAS V2.0: 1.4941 MPa, 30.52 deg
+    assert p["peak_cohesion"] == fit.cohesion_mpa * 1000.0 and p["peak_friction"] == fit.friction_deg
+    assert _close(p["peak_cohesion"], 1494.1) and _close(p["peak_friction"], 30.52)
+    # tensile strength 0, peak and residual: the fit defines c and phi only
+    assert p["peak_tensile"] == 0.0 and p["residual_tensile"] == 0.0
+    # the original has its residual equal to peak: so has the equivalent (RF-14)
+    assert p["set_residual_to_peak"] is True
+    assert (p["residual_cohesion"], p["residual_friction"]) == (p["peak_cohesion"], p["peak_friction"])
+    # the rest are the registry defaults of Mohr-Coulomb
+    base = defaults("mohr_coulomb")
+    assert set(p) == set(base) and p["material_type"] == base["material_type"] and p["dilation"] == base["dilation"]
+    # same stiffness (a copy), Custom with the same sig3max; the test data stay with the original
+    assert new.stiffness == rock.stiffness and new.stiffness is not rock.stiffness
+    assert new.application.mode == "custom" and new.sig3max_mpa == rock.sig3max_mpa == ORMAS_SIG3MAX
+    assert new.failure_states == [] and new.stress_paths == [] and new.test_simulations == []
+    # its envelope is the line of the fit
+    sig3, sig1 = ce.principal_curve("mohr_coulomb", p, new.sig3max_mpa)
+    (_, line), _ = ce.mc_line(fit.cohesion_mpa, fit.friction_deg, rock.sig3max_mpa)
+    assert abs(sig1[0] - line[0]) < 1e-9 and abs(sig1[-1] - line[-1]) < 1e-9
+    # classic Hoek-Brown: the same rule
+    hb = _named("hoek_brown", "HB")
+    fit = mr.mc_fit(hb.criterion, hb.parameters, hb.sig3max_mpa)
+    p = factory.equivalent_mc(hb, "HB (equivalent MC)").parameters
+    assert (p["peak_cohesion"], p["peak_friction"]) == (fit.cohesion_mpa * 1000.0, fit.friction_deg)
+
+
+def test_equivalent_residual_rule() -> None:
+    """RF-14: residual = peak as the original; otherwise the fit of the residual constants over the same range."""
+
+    from ogr_data.core import material_factory as factory
+    from ogr_data.core import material_results as mr
+
+    # ORMAS V2.0 as the residual set: peak GSI 60, residual GSI 50 (c 1.4941 MPa, phi 30.52 deg)
+    params = _ormas_params(gsi=60.0, set_residual_to_peak=False, gsi_residual=50.0, mi_residual=10.0, d_residual=0.0)
+    rock = _named("generalized_hoek_brown", "Rock", params)
+    p = factory.equivalent_mc(rock, "x").parameters
+    residual = mr.mc_fit(rock.criterion, rock.parameters, rock.sig3max_mpa, residual=True)
+    assert p["set_residual_to_peak"] is False
+    assert (p["residual_cohesion"], p["residual_friction"]) == (residual.cohesion_mpa * 1000.0, residual.friction_deg)
+    assert _close(p["residual_cohesion"], 1494.1) and _close(p["residual_friction"], 30.52)
+    assert p["peak_cohesion"] > p["residual_cohesion"] and p["residual_tensile"] == 0.0
+    # classic Hoek-Brown with its residual mb and s
+    hb = _named("hoek_brown", "HB", {"set_residual_to_peak": False, "residual_mb": 0.5, "residual_s": 0.0005})
+    p = factory.equivalent_mc(hb, "x").parameters
+    residual = mr.mc_fit(hb.criterion, hb.parameters, hb.sig3max_mpa, residual=True)
+    assert p["set_residual_to_peak"] is False and p["residual_cohesion"] == residual.cohesion_mpa * 1000.0
+    assert p["residual_cohesion"] < p["peak_cohesion"]
+    # Power Curve and Barton-Bandis: residual equal to peak, whatever their unused residual fields hold (spec 026)
+    for criterion, changes in (("power_curve", {"residual_a": 0.1, "residual_b": 0.5}), ("barton_bandis", {"residual_strength": 5.0})):
+        joint = _named(criterion, "Joint", changes)
+        fit = mr.mc_fit(joint.criterion, joint.parameters, joint.sig3max_mpa)
+        p = factory.equivalent_mc(joint, "x").parameters
+        assert p["set_residual_to_peak"] is True, criterion
+        assert p["residual_cohesion"] == p["peak_cohesion"] == fit.cohesion_mpa * 1000.0
+        assert p["residual_friction"] == p["peak_friction"] == fit.friction_deg
+
+
+def test_equivalent_twice_and_original_kept() -> None:
+    """RF-13, RF-15: placed after its original with a unique name; the original is not touched."""
+
+    import copy
+
+    from ogr_data.core import history as hist
+    from ogr_data.core import material_factory as factory
+    from ogr_data.core import material_results as mr
+    from ogr_data.core import project
+
+    proj = project.Project.new()  # "Material" (Mohr-Coulomb)
+    index = proj.add("rock")
+    proj.add("soil")
+    rock = proj.materials[index]
+    before = copy.deepcopy(rock.to_dict())
+    history = hist.History(hist.snapshot(proj))
+    name = f"{rock.name} (equivalent MC)"
+    first = proj.insert_after(index, factory.equivalent_mc(rock, name))
+    step = history.record(hist.snapshot(proj))
+    assert first == index + 1 and step.text == "Add Material 'Rock (equivalent MC)'"  # one step, the existing text
+    second = proj.insert_after(index, factory.equivalent_mc(rock, name))
+    assert second == index + 1
+    assert [m.name for m in proj.materials] == ["Material", "Rock", "Rock (equivalent MC) 2", "Rock (equivalent MC)", "Soil"]
+    assert rock.to_dict() == before  # the original, as it was
+    colors = [m.color for m in proj.materials]
+    assert all(colors[1:]) and len(set(colors)) == len(colors)  # each with its own colour (spec 011)
+    # undoing the step gives the project back without the first equivalent
+    undone = project.Project.from_dict(history.undo())
+    assert [m.name for m in undone.materials] == ["Material", "Rock", "Soil"]
+    # a material without a fit: an error with the core's reason, and nothing added
+    count = len(proj.materials)
+    try:
+        factory.equivalent_mc(proj.materials[0], "x")
+        raise AssertionError("expected ValueError")
+    except ValueError as exc:
+        assert str(exc) == mr.NO_FIT_REASONS["criterion"]
+    assert len(proj.materials) == count

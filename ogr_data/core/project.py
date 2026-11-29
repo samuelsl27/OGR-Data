@@ -234,6 +234,19 @@ class Project:
         self.materials.append(material)
         return len(self.materials) - 1
 
+    def insert_after(self, index: int, material: Material) -> int:
+        """Insert a material made from material ``index`` right after it, renaming on clash; returns its index.
+
+        As :meth:`duplicate` places a copy: next to its original (spec 032,
+        the equivalent Mohr-Coulomb material).
+        """
+
+        material.name = self.unique_name(material.name)
+        if not material.color:
+            material.color = self.next_color()
+        self.materials.insert(index + 1, material)
+        return index + 1
+
     def duplicate(self, index: int) -> int:
         source = self.materials[index]
         material = source.copy()

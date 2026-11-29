@@ -79,7 +79,7 @@ textos que introduce (lo exige `test_i18n`).
   - Hecho cuando: `test_every_row_has_a_tooltip` (todas las filas de
     todos los criterios, en inglés y en español, con definición, fuente
     y, en las de resultados, su ecuación) y `test_ux_025f.py` en verde.
-- [ ] **T10** Núcleo, material equivalente:
+- [x] **T10** Núcleo, material equivalente:
   `material_factory.equivalent_mc` e insertar detrás del original con
   nombre único y color — RF-13, RF-14, RF-15, RF-18
   - Hecho cuando: `test_equivalent_material` (cohesión = c × 1000 con

@@ -10,10 +10,15 @@ from __future__ import annotations
 
 from typing import Iterable
 
+from . import application
 from . import database as mdb
+from . import material_results as mr
 from . import states as st
 from .models import defaults
-from .project import DEFAULT_SIG3MAX_MPA, Material, start_in_general
+from .project import DEFAULT_SIG3MAX_MPA, Application, Material, start_in_general
+
+#: spec 032 RF-13: the name of the equivalent of a material, in English (the window gives its own language's)
+EQUIVALENT_NAME = "{0} (equivalent MC)"
 
 
 def from_uscs(symbol: str, parameters: dict, sig3max_mpa: float = DEFAULT_SIG3MAX_MPA) -> Material:
@@ -57,6 +62,49 @@ def from_calibration(name: str, result, sig3max_mpa: float = DEFAULT_SIG3MAX_MPA
 
     return Material(name=name.strip() or "Calibrated Material", criterion=result.criterion,
                     parameters=dict(result.parameters), sig3max_mpa=sig3max_mpa)
+
+
+def equivalent_mc(material: Material, name: str) -> Material:
+    """Mohr-Coulomb material with the c and phi of the fit of ``material`` over its stress range (spec 032 RF-13, RF-14).
+
+    c and phi are those of ``material_results.mc_fit``: the equivalent ones
+    of Hoek, Carranza-Torres & Corkum (2002), eqs. 12 and 13, for the
+    Hoek-Brown family, or the least-squares line of Power Curve and
+    Barton-Bandis. The cohesion goes to the registry in kPa (c in MPa x 1000).
+    The other parameters are the registry defaults of Mohr-Coulomb, with:
+
+    - tensile strength 0, peak and residual: the fit defines only c and phi
+      over sigt < sigma3 < sig3max, and the sigt of Hoek-Brown would add a
+      tension cut-off that the fit does not contain;
+    - residual equal to peak when the original has it so, and for the
+      least-squares criteria, whose residual fields enter no calculation
+      (spec 026); otherwise c and phi of the fit of the residual constants
+      over the same range (the same eqs. 12 and 13);
+    - the stiffness and sig3max of the original, and Custom as application.
+
+    The original is not changed and keeps its test data. ValueError with a
+    reason of ``material_results.NO_FIT_REASONS`` when there is no fit.
+    """
+
+    reason = mr.no_fit_reason(material.criterion, material.parameters, material.sig3max_mpa)
+    if reason is not None:
+        raise ValueError(reason)
+    fit = mr.mc_fit(material.criterion, material.parameters, material.sig3max_mpa)
+    own_residual = material.criterion in mr.HB_FAMILY and not bool(material.parameters.get("set_residual_to_peak", True))
+    residual = mr.mc_fit(material.criterion, material.parameters, material.sig3max_mpa, residual=True) if own_residual else fit
+    params = defaults("mohr_coulomb")
+    params.update({
+        "peak_cohesion": fit.cohesion_mpa * 1000.0,
+        "peak_friction": fit.friction_deg,
+        "peak_tensile": 0.0,
+        "set_residual_to_peak": not own_residual,
+        "residual_tensile": 0.0,
+        "residual_cohesion": residual.cohesion_mpa * 1000.0,
+        "residual_friction": residual.friction_deg,
+    })
+    return Material(name=name.strip() or EQUIVALENT_NAME.format(material.name), criterion="mohr_coulomb", parameters=params,
+                    sig3max_mpa=material.sig3max_mpa, application=Application(mode=application.CUSTOM),
+                    stiffness=dict(material.stiffness))
 
 
 def from_roc(roc) -> Material:
