@@ -75,4 +75,9 @@ ES = {
     "Generalized Hoek-Brown by mb, s, a: write the GSI, mi and D that give them and switch to GSI.": (
         "Hoek-Brown generalizado por mb, s, a: escribe el GSI, mi y D que los dan y pasa a GSI."
     ),
+    # spec 032
+    "Add a Mohr-Coulomb material with the c and phi of the selected material's fit, valid over its stress range.": (
+        "Añade un material Mohr-Coulomb con la c y el phi del ajuste del material seleccionado, válidos en su rango de "
+        "tensiones."
+    ),
 }

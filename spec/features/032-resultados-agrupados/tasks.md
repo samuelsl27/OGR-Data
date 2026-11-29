@@ -101,7 +101,7 @@ textos que introduce (lo exige `test_i18n`).
   plan: se quita si la propietaria no lo quiere) — U14
   - Hecho cuando: `test_api_compute_groups` (mismos títulos y números que
     el núcleo; `computed` igual que antes) y `test_api.py` en verde.
-- [ ] **T13** Ventana, la acción: una `QAction` en «Materials» y el botón
+- [x] **T13** Ventana, la acción: una `QAction` en «Materials» y el botón
   del grupo con el mismo estado; desactivada con su motivo; crear,
   seleccionar, un paso de deshacer y aviso en la barra de estado; su
   frase de la barra de estado — RF-11, RF-12, RF-13, RF-15, RF-16, RF-18

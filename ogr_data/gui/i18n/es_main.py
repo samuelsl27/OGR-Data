@@ -291,4 +291,10 @@ ES = {
         "GSI equivalente = {0}, mi = {1}, D = {2}; «Definir por» es ahora GSI (Ctrl+Z lo deshace).",
     "No Erm: with Define by mb, s, a type the rock mass modulus Erm in the parameters.":
         "Sin Erm: con «Definir por» mb, s, a escriba el módulo del macizo rocoso Erm en los parámetros.",
+    # spec 032: equivalent Mohr-Coulomb material
+    "Create Equivalent Mohr-Coulomb Material": "Crear material Mohr-Coulomb equivalente",
+    "{0} (equivalent MC)": "{0} (MC equivalente)",
+    "Created '{0}': c = {1}, phi = {2}. The fit holds only for {3} from {4}; tensile strength is 0 (Ctrl+Z undoes it).":
+        "Creado «{0}»: c = {1}, phi = {2}. El ajuste solo vale para {3} {4}; la resistencia a tracción queda en 0 "
+        "(Ctrl+Z lo deshace).",
 }

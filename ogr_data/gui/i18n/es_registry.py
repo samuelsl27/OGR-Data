@@ -162,6 +162,16 @@ ES = {
         "Con s = 1 y a mayor que 0,5 ningún D entre 0 y 1 da estos valores.",
     "The equivalent GSI would be below 1.": "El GSI equivalente sería menor que 1.",
     "The equivalent D would be outside 0 to 1.": "El D equivalente quedaría fuera de 0 a 1.",
+    # spec 032: why a material has no Mohr-Coulomb fit (core.material_results.NO_FIT_REASONS)
+    "No Mohr-Coulomb fit for this criterion: only Hoek-Brown, Generalized Hoek-Brown, Power Curve and "
+    "Barton-Bandis have one.": (
+        "Este criterio no tiene ajuste de Mohr-Coulomb: solo lo tienen Hoek-Brown, Hoek-Brown generalizado, Curva "
+        "potencial y Barton-Bandis."
+    ),
+    "No Mohr-Coulomb fit: correct the values marked in the parameters.":
+        "Sin ajuste de Mohr-Coulomb: corrija los valores señalados en los parámetros.",
+    "No Mohr-Coulomb fit: these parameters give no envelope.":
+        "Sin ajuste de Mohr-Coulomb: estos parámetros no dan envolvente.",
     # spec 030: ranges of sigci, GSI, mi and D (core.hoek_brown.INPUT_REASONS)
     "sigci must be greater than 0.": "σci debe ser mayor que 0.",
     "GSI must be between 1 and 100.": "GSI debe estar entre 1 y 100.",

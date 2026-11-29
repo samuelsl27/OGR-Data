@@ -1011,3 +1011,150 @@ def test_api_compute_groups() -> None:
     # a criterion without derived results: no groups
     call(ws, "material_add", project_id=pid, template="soil")
     assert call(ws, "material_compute", project_id=pid, material="Soil")["groups"] == []
+
+
+# ------------------------------------------------- T13: the action of the window
+
+
+def _materials_menu(w):
+    from ogr_data.gui.accelerators import plain
+    from ogr_data.gui.i18n import tr
+
+    return next(a.menu() for a in w.menuBar().actions() if plain(a.text()) == tr("Materials"))
+
+
+def test_window_action_and_button() -> None:
+    """RF-11, RF-12: one action, in Materials and as the button of the fit; disabled with its reason."""
+
+    from ogr_data.core import material_results as mr
+    from ogr_data.gui.accelerators import plain
+
+    with _window("MPa") as (w, app):
+        action = w._equivalent_mc_act
+        menu = _materials_menu(w)
+        assert action in menu.actions() and plain(action.text()) == "Create Equivalent Mohr-Coulomb Material"
+        assert menu.toolTipsVisible()  # the reason of a disabled entry is read in the menu
+        button = w._results.fit_button
+        # Mohr-Coulomb has no fit: disabled, and it says why (tooltip and status bar)
+        assert w._criterion_combo.currentData() == "mohr_coulomb"
+        assert not action.isEnabled() and action.toolTip() == mr.NO_FIT_REASONS["criterion"] == action.statusTip()
+        assert not button.isVisibleTo(w)  # no fit group, no button
+        w.create_equivalent_mc()  # asked anyway (a shortcut, a script): nothing is created, the reason is said
+        assert len(w._project.materials) == 1 and w.statusBar().currentMessage() == mr.NO_FIT_REASONS["criterion"]
+        # a Hoek-Brown material: enabled, the button in the fit's group with the action's text
+        _ormas_window(w, app)
+        assert action.isEnabled() and button.isEnabled() and button.isVisibleTo(w)
+        assert button.text().replace("\n", " ") == plain(action.text()) and button.toolTip() == action.toolTip() != ""
+        assert "Mohr-Coulomb" in action.statusTip() and action.statusTip() not in mr.NO_FIT_REASONS.values()
+        assert w._results._sections["mc_fit"].isAncestorOf(button)
+        # an input out of range (spec 030): disabled with that reason
+        w.set_form_values({"gsi": 0.0})
+        app.processEvents()
+        assert not action.isEnabled() and action.toolTip() == mr.NO_FIT_REASONS["inputs"]
+        w.set_form_values({"gsi": 50.0})
+        app.processEvents()
+        assert action.isEnabled()
+        # every criterion with a fit enables it; the others do not
+        for criterion in ("hoek_brown", "power_curve", "barton_bandis", "drucker_prager", "cam_clay"):
+            _choose(w, w._criterion_combo, criterion)
+            app.processEvents()
+            assert action.isEnabled() == (criterion in mr.FIT_CRITERIA), criterion
+            assert button.isVisibleTo(w) == (criterion in mr.FIT_CRITERIA), criterion
+
+
+def test_window_creates_equivalent() -> None:
+    """RF-13, RF-16, RF-18: the new material after its original, selected, with the panel's c and phi, and said."""
+
+    from ogr_data.core import history as hist
+    from ogr_data.core import material_results as mr
+    from ogr_data.core import units
+
+    with _window("MPa") as (w, app):
+        _ormas_window(w, app)
+        w._name_edit.setText("Rock")
+        w._add_material("soil")  # a third material, to see where the new one goes
+        w._tree.setCurrentItem(w._tree.topLevelItem(0))
+        app.processEvents()
+        assert w._current == 0 and w._current_material().name == "Rock"
+        shown = dict(w._results.rows())
+        original = w._current_material()
+        fit = mr.mc_fit(original.criterion, original.parameters, original.sig3max_mpa)
+        stiffness = dict(original.stiffness)
+        w._results.fit_button.click()
+        app.processEvents()
+        assert [m.name for m in w._project.materials] == ["Rock", "Rock (equivalent MC)", "Soil"]
+        assert w._current == 1 and w._tree.indexOfTopLevelItem(w._tree.currentItem()) == 1  # selected
+        new = w._current_material()
+        assert new.criterion == "mohr_coulomb" == w._criterion_combo.currentData()
+        # the same c and phi as the panel showed (ORMAS V2.0: 1.4941 MPa, 30.52 deg)
+        assert units.stress_text(new.parameters["peak_cohesion"] / 1000.0, "MPa") == shown["c"]
+        assert abs(new.parameters["peak_cohesion"] - fit.cohesion_mpa * 1000.0) <= 1e-9 * fit.cohesion_mpa * 1000.0
+        assert new.parameters["peak_friction"] == fit.friction_deg and shown["c"].startswith("1.4941")
+        assert w._widgets["peak_friction"].text().startswith("30.51") and shown["φ"].startswith("30.51")
+        assert new.parameters["peak_tensile"] == 0.0 and new.parameters["residual_tensile"] == 0.0
+        assert new.parameters["set_residual_to_peak"] is True
+        assert new.application.mode == "custom" == w._application_combo.currentData()
+        assert abs(new.sig3max_mpa - ORMAS_SIG3MAX) < 1e-12
+        assert hist.comparable(new.stiffness) == hist.comparable(stiffness)  # through the display unit
+        # RF-16: what was created, with which c and phi, where the fit holds, and the tensile strength left at 0
+        message = w.statusBar().currentMessage()
+        for piece in ("Rock (equivalent MC)", shown["c"], shown["φ"], shown["σ₃"], "σ₃", "0", "Ctrl+Z"):
+            assert piece in message, (piece, message)
+        assert "tensile" in message.lower()
+        # the new material is Mohr-Coulomb: nothing to fit, the action is off again
+        assert not w._equivalent_mc_act.isEnabled()
+        # a second one from the same original does not repeat the name
+        w._tree.setCurrentItem(w._tree.topLevelItem(0))
+        app.processEvents()
+        w._equivalent_mc_act.trigger()
+        app.processEvents()
+        assert [m.name for m in w._project.materials] == ["Rock", "Rock (equivalent MC) 2", "Rock (equivalent MC)", "Soil"]
+        # Power Curve: the least-squares fit, the range in the normal stress
+        w._tree.setCurrentItem(w._tree.topLevelItem(3))
+        app.processEvents()
+        _choose(w, w._criterion_combo, "power_curve")
+        app.processEvents()
+        shown = dict(w._results.rows())
+        w._equivalent_mc_act.trigger()
+        app.processEvents()
+        new = w._current_material()
+        assert new.name == "Soil (equivalent MC)" and new.criterion == "mohr_coulomb"
+        assert units.stress_text(new.parameters["peak_cohesion"] / 1000.0, "MPa") == shown["c"]
+        assert shown["σn"] in w.statusBar().currentMessage() and "σn" in w.statusBar().currentMessage()
+
+
+def test_window_equivalent_is_one_undo_step() -> None:
+    """RF-15: creating it is one step; Ctrl+Z removes it and shows the original, untouched."""
+
+    from ogr_data.core import history as hist
+    from ogr_data.gui.accelerators import plain
+
+    with _window("MPa") as (w, app):
+        _ormas_window(w, app)
+        w._name_edit.setText("Rock")
+        app.processEvents()
+        w._close_history_group()
+        before = hist.comparable(w._current_material().to_dict())
+        steps = len(w._history.undo_steps)
+        w._equivalent_mc_act.trigger()
+        app.processEvents()
+        assert len(w._history.undo_steps) == steps + 1
+        assert plain(w._undo_act.text()) == "Undo Add Material 'Rock (equivalent MC)'"
+        assert hist.comparable(w._project.materials[0].to_dict()) == before  # the original, as it was
+        w.undo()
+        app.processEvents()
+        assert [m.name for m in w._project.materials] == ["Rock"] and w._current == 0
+        assert w._criterion_combo.currentData() == "generalized_hoek_brown"
+        assert hist.comparable(w._current_material().to_dict()) == before
+        assert len(w._history.undo_steps) == steps and w._equivalent_mc_act.isEnabled()
+        w.redo()
+        app.processEvents()
+        assert [m.name for m in w._project.materials] == ["Rock", "Rock (equivalent MC)"]
+        assert len(w._history.undo_steps) == steps + 1
+        # editing the original afterwards does not move the equivalent (it is an independent material)
+        cohesion = w._project.materials[1].parameters["peak_cohesion"]
+        w._tree.setCurrentItem(w._tree.topLevelItem(0))
+        app.processEvents()
+        w.set_form_values({"gsi": 70.0})
+        app.processEvents()
+        assert w._project.materials[1].parameters["peak_cohesion"] == cohesion

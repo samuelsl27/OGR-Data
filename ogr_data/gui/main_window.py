@@ -486,6 +486,14 @@ class MainWindow(QMainWindow):
         # spec 028 RF-6b: also beside "Define by" (rule 3: every action in a menu)
         self._deduce_act = materials_menu.addAction(tr("Deduce Equivalent GSI"), self.deduce_equivalent_gsi)
         self._deduce_act.setEnabled(False)
+        # spec 032 RF-11: also the button of the Mohr-Coulomb fit in the results panel (one action, one state)
+        self._equivalent_mc_act = QAction(tr("Create Equivalent Mohr-Coulomb Material"), self)
+        self._equivalent_mc_act.triggered.connect(lambda: self.create_equivalent_mc())
+        self._equivalent_mc_act.setEnabled(False)
+        materials_menu.addAction(self._equivalent_mc_act)
+        # RF-12: a disabled entry says why in its tooltip, as the graphs' menus do (spec 025d RF-5);
+        # only the actions given a tooltip show one
+        materials_menu.setToolTipsVisible(True)
 
         # specs 012, 013, 014: five former one-entry menus, in the order of use
         tests_menu = bar.addMenu(tr("Tests"))
@@ -644,7 +652,7 @@ class MainWindow(QMainWindow):
     def _build_results_dock(self) -> None:
         """The results of the selected material, docked on the right (RF-1)."""
 
-        self._results = ResultsPanel(self._copy_material)
+        self._results = ResultsPanel(self._copy_material, self._equivalent_mc_act)
         self._results_dock = QDockWidget(tr("Results"), self)
         self._results_dock.setObjectName("results_dock")  # saveState / restoreState
         self._results_dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
@@ -769,6 +777,60 @@ class MainWindow(QMainWindow):
             rows = [(label, i18n.localize(value), self._result_tooltip(key, row)) for row, (label, value) in zip(group.rows, texts)]
             shown.append(PanelGroup(group.key, rg.title_text(group, tr), rg.origin_text(group, tr), rows))
         self._results.set_groups(self._results_heading(), shown)
+
+    # ------------------------------------------------- spec 032: equivalent Mohr-Coulomb material
+
+    def _update_equivalent_action(self, key: str, params: dict, sig3max: float) -> None:
+        """The action works only while the material has a Mohr-Coulomb fit; otherwise it says why (RF-12).
+
+        The reason is the core's (``material_results.no_fit_reason``), in
+        the tooltip (menu and button) and in the status bar text.
+        """
+
+        from . import status_tips
+
+        reason = mr.no_fit_reason(key, params, sig3max)
+        if reason is None:
+            text = tr(status_tips.TIPS["Create Equivalent Mohr-Coulomb Material"])  # i18n: registry (texts marked with _t)
+        else:
+            text = tr(reason)  # i18n: registry (core.material_results.NO_FIT_REASONS)
+        text = symbols(text)
+        self._equivalent_mc_act.setEnabled(reason is None)
+        self._equivalent_mc_act.setToolTip(text)
+        self._equivalent_mc_act.setStatusTip(text)
+
+    def create_equivalent_mc(self) -> int | None:
+        """Add the Mohr-Coulomb material with the c and phi of the selected material's fit, and select it (RF-13).
+
+        The material is the core's (``material_factory.equivalent_mc``), placed
+        after its original. One undo step; the original is not changed
+        (RF-15). Without a fit nothing is created and the status bar says why.
+        """
+
+        self._store_current()
+        source = self._current_material()
+        reason = mr.no_fit_reason(source.criterion, source.parameters, source.sig3max_mpa)
+        if reason is not None:
+            self.statusBar().showMessage(symbols(tr(reason)), 10000)  # i18n: registry (core.material_results.NO_FIT_REASONS)
+            return None
+        # what the panel shows of the fit, for the message (RF-16, RF-18): the same texts
+        fit_group = next(group for group in rg.groups(source) if group.key == rg.MC_FIT)
+        shown = {row.key: i18n.localize(rg.value_text(row, self._stress_unit, tr)) for row in fit_group.rows}
+        stress = next(row.symbol for row in fit_group.rows if row.key == "range")
+        material = factory.equivalent_mc(source, tr("{0} (equivalent MC)").format(source.name))
+        self._close_history_group()
+        index = self._project.insert_after(self._current, material)
+        self._load_material(index)
+        self._populate_tree()
+        self._close_history_group()
+        message = symbols(tr(
+            "Created '{0}': c = {1}, phi = {2}. The fit holds only for {3} from {4}; tensile strength is 0 (Ctrl+Z undoes it)."
+        ))
+        self.statusBar().showMessage(
+            message.format(material.name, symbols(shown["c"]), symbols(shown["phi"]), symbols(stress), symbols(shown["range"])),
+            10000,
+        )
+        return index
 
     def _result_tooltip(self, criterion: str, row: rg.Row) -> str:
         """Help of a row of the results: definition, unit and the source with its equation (spec 032, U11).
@@ -2789,6 +2851,7 @@ class MainWindow(QMainWindow):
         sig3max = self._sig3max_mpa()
         crit = CRITERIA[key]
         self._store_current()
+        self._update_equivalent_action(key, params, sig3max)  # spec 032 RF-12
 
         self._clear_sampler_marks()
         self._curves = {"principal": None, "shear": None}

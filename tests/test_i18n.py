@@ -146,6 +146,7 @@ def registry_labels() -> set[str]:
     from ogr_data.core import fitting
     from ogr_data.core import application as ap
     from ogr_data.core import hoek_brown as hb
+    from ogr_data.core import material_results as mr
     from ogr_data.core import report as rpt
     from ogr_data.core import result_groups as rg
     from ogr_data.core import simulation as sm
@@ -164,7 +165,7 @@ def registry_labels() -> set[str]:
                 labels.update(f.options)
     for table in (st.FAILURE_TEST_TYPES, st.PATH_TEST_TYPES, sm.TEST_TYPES, cal.STRENGTH_TYPES, cal.ALGORITHMS, SYMBOLS,
                   dict(rpt.SECTIONS), hb.LIMIT_REASONS, hb.INACTIVE_REASONS, hb.EQUIVALENT_REASONS, hb.INPUT_REASONS,
-                  {"unavailable": ap.UNAVAILABLE_REASON}, ap.INPUT_REASONS):
+                  {"unavailable": ap.UNAVAILABLE_REASON}, ap.INPUT_REASONS, mr.NO_FIT_REASONS):
         labels.update(table.values())
     for seq in (cal.ERROR_TYPES, cal.DATA_TYPES, sm.SEEPAGE, sm.LOADING, st.SEEPAGE_CONDITIONS, st.LOADING_DIRECTIONS,
                 st.STRAIN_TYPES, sm.STIFFNESS_TYPES, sm.CAM_CLAY_ELASTIC, sm.CONE_DILATION_TYPES):
