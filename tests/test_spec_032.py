@@ -911,3 +911,72 @@ def test_equivalent_twice_and_original_kept() -> None:
     except ValueError as exc:
         assert str(exc) == mr.NO_FIT_REASONS["criterion"]
     assert len(proj.materials) == count
+
+
+# ------------------------------------------------------------ T11: API and MCP
+
+_ORMAS_API = {"sigci": 30000.0, "gsi": 50.0, "mi": 10.0, "d": 0.0}
+
+
+def _api_rock():
+    import tempfile
+    from pathlib import Path
+
+    from ogr_data.api import Workspace, call
+
+    ws = Workspace(database_path=Path(tempfile.gettempdir()) / "ogr_data_test_no_db.json")
+    pid = call(ws, "project_new", title="032")["project_id"]
+    call(ws, "material_set", project_id=pid, name="Rock", criterion="generalized_hoek_brown", parameters=_ORMAS_API,
+         application_mode="custom", sig3max_kpa=7500.0)
+    return ws, pid
+
+
+def test_api_equivalent_mc() -> None:
+    """RF-17, RF-15: the operation gives the material the core builds, as one undo step."""
+
+    from pathlib import Path
+
+    from ogr_data.api import Conflict, call
+    from ogr_data.core import material_factory as factory
+
+    ws, pid = _api_rock()
+    source = ws.get(pid).project.materials[0]
+    expected = factory.equivalent_mc(source, "Rock (equivalent MC)")
+    out = call(ws, "material_equivalent_mc", project_id=pid)
+    assert out["name"] == "Rock (equivalent MC)" and out["criterion"] == "mohr_coulomb" and out["index"] == 1 and out["selected"]
+    assert out["parameters"] == expected.parameters and out["stiffness"] == expected.stiffness
+    assert out["sig3max_kpa"] == 7500.0 and out["application"]["mode"] == "custom" and out["source"] == "Rock"
+    # the fit it used, in kPa: ORMAS V2.0, 1.4941 MPa and 30.52 deg
+    fit = out["fit"]
+    assert fit["kind"] == "equivalent" and _close(fit["c_kpa"], 1494.1) and _close(fit["phi_deg"], 30.52)
+    assert fit["c_kpa"] == out["parameters"]["peak_cohesion"] and fit["phi_deg"] == out["parameters"]["peak_friction"]
+    assert fit["range"]["stress"] == "sigma3" and fit["range"]["to_kpa"] == 7500.0 and _close(fit["range"]["from_kpa"], -69.2)
+    assert any("range" in note for note in out["notes"]) and any("tensile" in note.lower() for note in out["notes"])
+    # the same c and phi as material_compute gives for the original
+    computed = call(ws, "material_compute", project_id=pid, material="Rock")["computed"]
+    assert (computed["c_kpa"], computed["phi_deg"]) == (fit["c_kpa"], fit["phi_deg"])
+    # a name of the caller's; a second one without name does not repeat the first
+    named = call(ws, "material_equivalent_mc", project_id=pid, material="Rock", name="MC of the rock")
+    assert named["name"] == "MC of the rock" and named["index"] == 1
+    again = call(ws, "material_equivalent_mc", project_id=pid, material="Rock")
+    assert again["name"] == "Rock (equivalent MC) 2"
+    # one undo step each (spec 023), and the original as it was
+    history = call(ws, "project_history", project_id=pid)
+    assert history["undo"][:3] == ["Add Material 'Rock (equivalent MC) 2'", "Add Material 'MC of the rock'",
+                                   "Add Material 'Rock (equivalent MC)'"]
+    assert call(ws, "project_history", project_id=pid, action="undo", steps=3)["steps_done"] == 3
+    assert [m["name"] for m in call(ws, "project_summary", project_id=pid)["materials"]] == ["Rock"]
+    rock = call(ws, "material_get", project_id=pid, material="Rock")
+    assert rock["criterion"] == "generalized_hoek_brown" and rock["parameters"]["gsi"] == 50.0
+    # no fit: a conflict that says why, and nothing added
+    call(ws, "material_add", project_id=pid, template="soil")
+    try:
+        call(ws, "material_equivalent_mc", project_id=pid, material="Soil")
+        raise AssertionError("expected Conflict")
+    except Conflict as exc:
+        assert "No Mohr-Coulomb fit for this criterion" in str(exc)
+    assert len(call(ws, "project_summary", project_id=pid)["materials"]) == 2
+    # the MCP server publishes it and its guide explains it
+    root = Path(__file__).resolve().parent.parent / "ogr_data" / "mcp_server"
+    assert '@tool("material_equivalent_mc", _EDIT)' in (root / "server.py").read_text(encoding="utf-8")
+    assert "material_equivalent_mc" in (root / "guide.py").read_text(encoding="utf-8")

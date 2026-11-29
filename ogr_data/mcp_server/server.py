@@ -194,6 +194,14 @@ def build_server(ws) -> MCPServer:
         constants (Hoek et al. 2002, eqs. 3-5 solved backwards), write them and switch Define by to GSI."""
         return run("material_equivalent_gsi", project_id=project_id, material=material)
 
+    @tool("material_equivalent_mc", _EDIT)
+    def material_equivalent_mc(project_id: ProjectId = None, material: MaterialRef = None,
+                               name: Annotated[Optional[str], Field(description="Name of the new material (made unique); default '<name> (equivalent MC)'.")] = None) -> dict[str, Any]:
+        """Add the Mohr-Coulomb material equivalent to a Hoek-Brown, Generalized Hoek-Brown, Power Curve or
+        Barton-Bandis material: peak c and phi of its fit over the stress range (Hoek et al. 2002, eqs. 12-13,
+        or least squares), tensile strength 0, same stiffness and sig3max. Valid only inside the range answered."""
+        return run("material_equivalent_mc", project_id=project_id, material=material, name=name)
+
     @tool("material_delete", _DESTRUCTIVE)
     def material_delete(project_id: ProjectId = None, material: MaterialRef = None) -> dict[str, Any]:
         """Delete a material (a project keeps at least one)."""

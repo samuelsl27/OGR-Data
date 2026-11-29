@@ -27,6 +27,9 @@ Rules that change the number:
   and depth) and overrides sig3max_kpa. A new Hoek-Brown material starts
   in 'general'; a non-Hoek-Brown criterion falls back to 'custom'.
 - The GHB rock-mass fit (fit_data) gives mb and s for CLASSIC Hoek-Brown.
+- material_equivalent_mc adds a Mohr-Coulomb material with the c and phi
+  of a curved material's fit: they hold only inside the stress range it
+  answers, and its tensile strength is 0.
 - GSI charts: u = 0..1 from VERY GOOD to VERY POOR, v = 0..1 from the top
   structure row down; a value in an N/A cell is null.
 material_copy gives the text other OGR programs paste (Slip2D, FEM2D).
@@ -61,6 +64,14 @@ default unit of pictures and reports.
   sigcm, equivalent c and phi over the range, Erm (method of the
   'modulus_method' parameter); classic HB sigcm and equivalent MC; Power
   Curve and Barton-Bandis the best-fit MC. Also the sampled envelope.
+* material_equivalent_mc adds, after a Hoek-Brown, Generalized Hoek-Brown,
+  Power Curve or Barton-Bandis material, the Mohr-Coulomb material with
+  the c and phi of its fit (Hoek 2002 eqs. 12-13 over sigt < sigma3 <
+  sig3max, or the least-squares line of the shear curve): tensile strength
+  0, same stiffness and sig3max, application custom. Residual = peak as
+  the original; otherwise the fit of the residual constants. The answer
+  gives the fit and its range: c and phi hold only inside it. The original
+  is not changed and the new material does not follow its later edits.
 * Generalized Hoek-Brown 'define_by': 'GSI' computes mb, s, a from gsi, mi
   and d; 'mb, s, a' takes them as typed (mb > 0, 0 <= s <= 1,
   0.5 <= a <= 0.6665) with Erm in 'erm' (0 = none). The first switch fills

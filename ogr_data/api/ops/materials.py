@@ -142,6 +142,38 @@ def material_equivalent_gsi(ws, project_id: str | None = None, material: str | N
     return out
 
 
+@operation("material_equivalent_mc", toolset="material", mutates=True)
+def material_equivalent_mc(ws, project_id: str | None = None, material: str | None = None, name: str | None = None) -> dict:
+    """Add the Mohr-Coulomb material with the c and phi of a material's fit over its stress range (spec 032)."""
+
+    p = ws.get(project_id).project
+    index, m = get_material(p, material)
+    reason = mr.no_fit_reason(m.criterion, m.parameters, m.sig3max_mpa)
+    if reason is not None:
+        raise Conflict(f"{m.name}: {reason}",
+                       hint="Only hoek_brown, generalized_hoek_brown, power_curve and barton_bandis materials have a "
+                            "Mohr-Coulomb fit; material_compute shows it. Nothing was added.")
+    fit = mr.mc_fit(m.criterion, m.parameters, m.sig3max_mpa)
+    new_name = str(name).strip() if name is not None else ""
+    # the same material the window creates (core.material_factory), placed after its original
+    new_index = p.insert_after(index, factory.equivalent_mc(m, new_name or factory.EQUIVALENT_NAME.format(m.name)))
+    p.selected = new_index
+    out = material_detail(p, new_index)
+    out["source"] = m.name
+    out["fit"] = {
+        "kind": fit.kind,
+        "c_kpa": fit.cohesion_mpa * MPA_TO_KPA,
+        "phi_deg": fit.friction_deg,
+        "range": {"stress": fit.variable, "from_kpa": fit.low_mpa * MPA_TO_KPA, "to_kpa": fit.high_mpa * MPA_TO_KPA},
+    }
+    out["notes"] = [
+        "c and phi are a fit of the original's curved envelope: they hold only inside 'range'.",
+        "tensile strength set to 0 (peak and residual): the fit defines only c and phi.",
+        "the original material is not changed, and later edits of it do not move this one.",
+    ]
+    return out
+
+
 @operation("material_delete", toolset="material", mutates=True)
 def material_delete(ws, project_id: str | None = None, material: str | None = None) -> dict:
     """Delete a material (a project keeps at least one)."""

@@ -90,7 +90,7 @@ textos que introduce (lo exige `test_i18n`).
     residual igual al pico) y `test_equivalent_twice_and_original_kept`
     (dos nombres, detrás del original, el original idéntico; sin ajuste,
     error con el motivo) en verde.
-- [ ] **T11** API y MCP: operación `material_equivalent_mc`, su
+- [x] **T11** API y MCP: operación `material_equivalent_mc`, su
   herramienta y su párrafo en la guía — RF-15, RF-17
   - Hecho cuando: `test_api_equivalent_mc` (mismo material que el núcleo;
     `name` opcional; un paso en `project_history` que se deshace;
