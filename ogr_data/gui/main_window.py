@@ -57,6 +57,7 @@ from ..core.graph_options import PlotOptions
 from ..core.models import CRITERIA, Criterion, defaults, inactive_fields
 from . import i18n
 from . import accelerators
+from .app_icon import app_icon
 from .i18n import tr
 from .collapsible import CollapsibleSection
 from .forms import SidebarScroll, WrapRow, responsive_form
@@ -120,6 +121,8 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("OGR Data")
+        # spec 036: also when the window is built without __main__ (a script, the tests)
+        self.setWindowIcon(app_icon())
         self.resize(1150, 640)
 
         self._settings = app_settings()  # spec 025b: never built by hand

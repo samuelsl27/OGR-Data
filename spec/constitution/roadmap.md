@@ -122,6 +122,9 @@ programa de referencia; en este orden):
 25. **035 — Suite de tests en paralelo** (hecha, 2026-12-03):
     cada archivo de test en su proceso, limpieza de ventanas tras cada
     test y una corrida en serie automática cada 100 commits.
+26. **036 — Icono de la aplicación** (hecha, 2026-12-03): el icono de
+    OGR Data de la suite en la ventana, los diálogos y la barra de tareas
+    de Windows; pedida junto con el README y la portada del repositorio.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.
