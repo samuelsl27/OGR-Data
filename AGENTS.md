@@ -39,6 +39,8 @@ Todo con el intérprete del entorno del repositorio, `.venv`
 
 ```bash
 QT_QPA_PLATFORM=offscreen python tests/_runner.py   # toda la suite (la puerta de cada tarea)
+QT_QPA_PLATFORM=offscreen python tests/_runner.py --serial   # en serie, un proceso
+QT_QPA_PLATFORM=offscreen python tests/_runner.py -j 8       # en paralelo con 8 procesos
 python -m ogr_data                                  # abrir la aplicación
 ogr-data-mcp --workdir ../proyectos-mcp             # servidor MCP (stdio)
 python -m pip install -e ".[mcp]"                   # instalar en editable, una vez
@@ -53,7 +55,26 @@ sale en cuadros.
 
 El runner no filtra: corre todo. Un test suelto se prueba importando su
 archivo en un script; la evidencia de una tarea es siempre la suite entera.
-Coste medido el 2026-11-24 en el PC de desarrollo: 274 tests, entre 2 y 3 min
+
+Dos modos (spec 035), y los dos valen como puerta:
+
+- **En paralelo**, por defecto: cada archivo de test en su propio proceso,
+  tantos a la vez como la mitad de los procesadores lógicos (uno por
+  núcleo físico), y menos si el procesador ya está ocupado al empezar;
+  `-j N` fija el número y `--parallel` lo fuerza.
+- **En serie** (`--serial`), un proceso y el orden de siempre. Va sola
+  **cada 100 commits**: el PC recuerda, dentro de `.git` (no se versiona),
+  el commit de la última corrida en serie sin fallos; si no hay ninguna o
+  han pasado 100 commits, la siguiente va en serie. La primera línea dice
+  qué modo toca y por qué; la última, el modo y el tiempo.
+
+Tras cada test, pase o falle, el runner destruye las ventanas que dejó
+abiertas: los tests no las cerraban, y cada test iba más lento cuantas más
+quedaban vivas (la suite llegó a ~50 min en serie con 430 tests). Ni las
+cierra ni pregunta: las oculta y las borra.
+
+Coste medido el 2026-12-03 en el PC de desarrollo (16 núcleos, 32
+lógicos): 443 tests, 1 min 7–18 s en paralelo (14 procesos) y 4 min 21 s
 en serie. Si crece mucho, se dice en el changelog de la spec que lo causó.
 
 **Código de salida 127 con `Failed: 0`** (Git Bash; es 0xC0000409, un
@@ -61,7 +82,11 @@ en serie. Si crece mucho, se dice en el changelog de la spec que lo causó.
 también en `ba1298d` sin ningún cambio (medido el 2026-11-24: 1 de 3
 corridas). Los totales son el veredicto; el aborto es una anomalía
 abierta, sin diagnosticar (en OGR Slip2D la misma firma eran objetos de Qt
-destruidos por el recolector, `ogr_gui/gc_guard.py`).
+destruidos por el recolector, `ogr_gui/gc_guard.py`). En paralelo, un
+proceso que aborta así después de acabar sus tests sale como `warning:` al
+final y no falla la suite; uno que muere antes de acabar es un fallo
+(`archivo::<process>`, con el test en que estaba). Con la limpieza de
+ventanas, las tres corridas del 2026-12-03 salieron con código 0.
 
 ## Estructura
 

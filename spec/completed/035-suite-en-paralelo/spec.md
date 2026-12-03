@@ -1,6 +1,7 @@
 # Spec 035 — Suite de tests en paralelo, con limpieza de ventanas y una corrida en serie cada 100 commits
 
-> Estado: aprobada (2026-12-03); plan el 2026-12-03.
+> Estado: hecha (2026-12-03). Aprobada, con plan y tareas, el
+> 2026-12-03. Validación en `tasks.md`.
 
 ## Contexto y objetivo
 
