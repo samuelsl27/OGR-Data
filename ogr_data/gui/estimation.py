@@ -20,7 +20,7 @@ from __future__ import annotations
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenuBar,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -41,6 +42,7 @@ from PySide6.QtWidgets import (
 
 from ..core import gsi as qgsi
 from ..core import tables
+from . import accelerators
 from .gsi_chart_view import DigitizedGsiPage
 from .i18n import current_language, decimal_point, localize, tr
 from .number_spin import NumberSpinBox
@@ -213,7 +215,52 @@ class GsiDialog(QDialog):
         layout.addWidget(self._result)
         layout.addWidget(note)
         layout.addWidget(buttons)
+        # spec 034, rule 3 (change after T19): the zoom of the drawn charts and their notes are in a menu too
+        self.menu_bar = QMenuBar(self)
+        view_menu = self.menu_bar.addMenu(tr("View"))
+        self.view_actions = {}
+        for key, text, shortcut in (
+            ("zoom_in", tr("Zoom In"), QKeySequence(QKeySequence.StandardKey.ZoomIn)),
+            ("zoom_out", tr("Zoom Out"), QKeySequence(QKeySequence.StandardKey.ZoomOut)),
+            ("fit", tr("Fit"), QKeySequence("Ctrl+0")),
+            ("notes", tr("Chart notes…"), None),
+        ):
+            if key == "notes":
+                view_menu.addSeparator()
+            action = view_menu.addAction(text)
+            if shortcut is not None:
+                action.setShortcut(shortcut)
+            action.triggered.connect(lambda _=False, k=key: self._chart_action(k))
+            self.view_actions[key] = action
+        accelerators.assign(self.menu_bar)
+        layout.setMenuBar(self.menu_bar)
+        self._tabs.currentChanged.connect(self._enable_view_actions)
+        self._enable_view_actions()
         self._update_result()
+
+    def _drawn_page(self) -> DigitizedGsiPage | None:
+        page = self._tabs.currentWidget()
+        return page if isinstance(page, DigitizedGsiPage) else None
+
+    def _enable_view_actions(self) -> None:
+        """The View menu acts on a drawn chart: off on the other tabs."""
+
+        on = self._drawn_page() is not None
+        for action in self.view_actions.values():
+            action.setEnabled(on)
+
+    def _chart_action(self, key: str) -> None:
+        page = self._drawn_page()
+        if page is None:
+            return
+        if key == "zoom_in":
+            page.chart.zoom_by(1.25)
+        elif key == "zoom_out":
+            page.chart.zoom_by(1 / 1.25)
+        elif key == "fit":
+            page.chart.fit()
+        else:
+            page.show_notes()
 
     # ---------------------------------------------------------- calculator
 

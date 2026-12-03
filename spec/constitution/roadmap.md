@@ -117,8 +117,7 @@ programa de referencia; en este orden):
     equivalente (también por la API y el MCP).
 23. **033 — Panel lateral compacto** (hecha, 2026-11-29): secciones plegables,
     campos del panel lateral sin flechas, entradas reagrupadas.
-24. **034 — Cartas GSI completas vectorizadas** (en curso: spec aprobada el 2026-11-28,
-    plan y tareas el 2026-11-29): textos,
+24. **034 — Cartas GSI completas vectorizadas** (hecha, 2026-11-29): textos,
     cabeceras y croquis propios de las tres cartas, con su fuente citada.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades

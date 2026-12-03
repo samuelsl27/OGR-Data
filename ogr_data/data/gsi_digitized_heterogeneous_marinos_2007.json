@@ -1165,6 +1165,8 @@
     },
     "vertical": ["columns_header", "column.very_good", "column.good", "column.fair", "column.poor", "column.very_poor", "side_note"],
     "framed": [],
+    "left": ["rows_header"],
+    "bold": ["columns_header", "columns_arrow", "rows_header"],
     "rules": [
       [-1.9889, -0.5482, 1.0, -0.5482],
       [-1.9889, -0.5482, -1.9889, 1.0],

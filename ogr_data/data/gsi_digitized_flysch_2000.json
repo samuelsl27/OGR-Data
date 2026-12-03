@@ -808,6 +808,7 @@
     },
     "vertical": ["columns_header", "column.very_good", "column.good", "column.fair", "column.poor", "column.very_poor"],
     "framed": ["box_note"],
+    "left": ["rows_header"],
     "rules": [
       [-1.7055, -0.522, 1.0, -0.522],
       [-1.7055, -0.522, -1.7055, 1.0],

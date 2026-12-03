@@ -298,6 +298,16 @@ def test_sheet_emphasis() -> None:
         assert (item.runs[0].style == "bold") == bold
     general = {i.key: i for i in gs.sheet_texts("general_2000", "en")}
     assert general["row.blocky"].text.startswith("BLOCKY - well interlocked")
+    # T25: the title of the column of types reads from the left in flysch and the heterogeneous chart, and the
+    # heterogeneous chart sets its axis labels in bold, as each original does; the general one centres it
+    for lang in gsi_charts.LANGUAGES:
+        for chart_id, align, bold in (("general_2000", "", ()), ("flysch_2000", "left", ()),
+                                      ("heterogeneous_marinos_2007", "left", ("columns_header", "columns_arrow", "rows_header"))):
+            items = {i.key: i for i in gs.sheet_texts(chart_id, lang)}
+            assert items["rows_header"].align == align, (chart_id, lang)
+            for key, item in items.items():
+                if item.role == "axis":
+                    assert all(r.style == ("bold" if key in bold else "") for r in item.runs), (chart_id, lang, key)
 
 
 # ------------------------------------------------------- T7–T9: sketches
@@ -550,6 +560,8 @@ def test_texts_fit_their_boxes() -> None:
             for key, item in view.text_items.items():
                 box = view.box_rect(gs.sheet(chart_id).boxes[key.split("#")[0]])
                 assert box.adjusted(-1, -1, 1, 1).contains(item.scenePos()), (chart_id, key)
+                # the side of the first letter of a line is painted too (it was cut with the chart whole)
+                assert item.boundingRect().left() < 0, (chart_id, key)
             view.deleteLater()
     fonts = Path("C:/Windows/Fonts")
     assert fonts.is_dir(), "the measure needs the Windows fonts"
@@ -652,21 +664,73 @@ def test_hover_highlights_row_and_column() -> None:
     view.deleteLater()
 
 
-def test_chart_opens_fitted() -> None:
-    """RF-11: on opening, the whole chart is in the view (here the 966 × 429 px of a 1366 × 728 dialog)."""
+def _label_px(view) -> float:
+    """Size on screen of the texts of the rows and columns (the smaller of the two roles)."""
+
+    return min(view.role_sizes[r] for r in ("column", "type")) * view.scale_now()
+
+
+def _opens_readable(view) -> None:
+    from ogr_data.gui.gsi_chart_view import MAX_ZOOM
+
+    chart_id = view.chart_id
+    shown = view.mapFromScene(view.sceneRect()).boundingRect()
+    room = view.viewport().rect()
+    assert 1.0 <= view.zoom <= MAX_ZOOM, chart_id
+    # as wide as the view at most: no sideways scrolling
+    assert shown.width() <= room.width() + 1, (chart_id, shown, room)
+    bar = view.horizontalScrollBar()
+    assert bar.maximum() - bar.minimum() <= 1, chart_id
+    # at its grid (option A, 2026-11-29): the whole grid if it fits, with as much of the sheet above it as
+    # fits (the foot of the column headings, where their names start); if not, from the grid's top edge
+    from PySide6.QtCore import QPointF
+
+    top_px = view.mapFromScene(QPointF(0, 0)).y()
+    bottom_px = view.mapFromScene(QPointF(0, view.sy)).y()
+    if bottom_px - top_px <= room.height():
+        assert top_px >= room.top() - 1 and bottom_px <= room.bottom() + 1, (chart_id, top_px, bottom_px)
+        assert abs(shown.top() - room.top()) <= 1 or abs(bottom_px - room.bottom()) <= 1, (chart_id, shown.top())
+    else:
+        assert abs(top_px - room.top()) <= 1, (chart_id, top_px)
+    # never larger than the letter of the interface, unless the whole chart is already larger
+    ui = view.interface_letter()
+    assert _label_px(view) <= ui + 0.5 or view.zoom == 1.0, (chart_id, _label_px(view), ui)
+    # and either it reaches that letter, or it fills the width, or it is at the largest zoom
+    assert (_label_px(view) >= ui - 0.5 or shown.width() >= room.width() - 2 or view.zoom == MAX_ZOOM), chart_id
+
+
+def test_chart_opens_readable() -> None:
+    """RF-11 (change after T19): the chart opens at its grid, as wide as the view at most and no larger than the
+    letter of the interface, never smaller than the whole chart; «Fit» shows it whole, and it stays so."""
 
     for chart_id in gsi_charts.CHART_IDS:
-        view, _, app = _view(chart_id, size=(966, 429))
-        shown = view.mapFromScene(view.sceneRect()).boundingRect()
-        assert view.viewport().rect().adjusted(-1, -1, 1, 1).contains(shown), (chart_id, shown, view.viewport().rect())
-        assert not view.horizontalScrollBar().isVisible() and not view.verticalScrollBar().isVisible()
-        assert view.zoom == 1.0
-        # it stays fitted when the dialog changes size
+        # the 966 × 469 px of the view in a 1000 × 728 dialog (a 1366 × 768 screen); the Spanish texts are longer
+        view, _, app = _view(chart_id, "es", size=(966, 469))
+        _opens_readable(view)
+        view.deleteLater()
+        view, _, app = _view(chart_id, size=(966, 469))
+        _opens_readable(view)
+        whole = view.fit_scale()
+        assert view.zoom > 1.0, chart_id  # whole, its texts were smaller than the interface's letter
+        assert _label_px(view) > min(view.role_sizes[r] for r in ("column", "type")) * whole
+        # until the user zooms, a new size opens it again in the same way
         view.resize(700, 600)
         app.processEvents()
+        _opens_readable(view)
+        # «Fit»: the whole chart, which stays whole when the size changes
+        view.fit()
+        view.resize(800, 500)
+        app.processEvents()
         shown = view.mapFromScene(view.sceneRect()).boundingRect()
-        assert view.viewport().rect().adjusted(-1, -1, 1, 1).contains(shown), chart_id
+        assert view.zoom == 1.0 and view.viewport().rect().adjusted(-1, -1, 1, 1).contains(shown), chart_id
         view.deleteLater()
+    # a view so big that the whole chart is already readable opens whole
+    view, _, app = _view("flysch_2000", size=(3000, 2400))
+    ui = view.interface_letter()
+    if min(view.role_sizes[r] for r in ("column", "type")) * view.fit_scale() >= ui:
+        assert view.zoom == 1.0
+    _opens_readable(view)
+    view.deleteLater()
 
 
 def test_zoom_keys_wheel_and_fit() -> None:
@@ -681,6 +745,7 @@ def test_zoom_keys_wheel_and_fit() -> None:
     from ogr_data.gui.i18n import tr
 
     view, _, app = _view("flysch_2000", size=(966, 429))
+    view.fit()
     fitted = view.scale_now()
     ctrl = Qt.KeyboardModifier.ControlModifier
     QTest.keyClick(view, Qt.Key.Key_Plus, ctrl)
@@ -773,7 +838,7 @@ def test_open_and_switch_under_400_ms() -> None:
 
 
 def test_gsi_dialog_fits_the_screen() -> None:
-    """RF-11, U1: the GSI dialog opens inside the available screen area, and its charts open whole."""
+    """RF-11, U1: the GSI dialog opens inside the available screen area, and its charts open readable from the top."""
 
     from PySide6.QtCore import QSize
 
@@ -793,9 +858,7 @@ def test_gsi_dialog_fits_the_screen() -> None:
         for chart_id, page in dlg._digitized.items():
             dlg._tabs.setCurrentWidget(page)
             app.processEvents()
-            view = page.chart
-            shown = view.mapFromScene(view.sceneRect()).boundingRect()
-            assert view.viewport().rect().adjusted(-1, -1, 1, 1).contains(shown), chart_id
+            _opens_readable(page.chart)
     finally:
         dlg.deleteLater()
 
@@ -833,3 +896,103 @@ def test_selector_names_match_the_chart() -> None:
         assert sel._surface.currentText() == "BUENA" and sel.gsi() == value
     finally:
         dlg.deleteLater()
+
+
+# ------------------------------------------------------------ T23–T25: after the UX review of T19
+
+
+def test_page_controls_follow_the_interface() -> None:
+    """U14 (change after T19): the controls of a chart page speak the interface's language, like the rest of the
+    dialog; the chart language changes only the chart's own texts."""
+
+    from ogr_data.gui import i18n
+    from ogr_data.gui.gsi_chart_view import DigitizedGsiPage
+
+    app = _app()
+    try:
+        for ui, chart in (("en", "es"), ("es", "en")):
+            i18n.set_language(ui)
+            page = DigitizedGsiPage("flysch_2000", lang=chart)
+            page.show()
+            app.processEvents()
+            assert page._type_label.text() == i18n.tr("Type:")
+            assert page._type.itemText(0) == i18n.tr("(click on the chart)")
+            assert page._notes_button.text() == i18n.tr("Chart notes…")
+            assert page._hover.text() == i18n.tr("Click on the chart to read GSI.")
+            assert page.fit_button.text() == i18n.tr("Fit")
+            # the chart's own texts follow the chart language
+            title = gsi_charts.texts("flysch_2000", chart)["title"]
+            assert page.chart.text_items["title"].toPlainText() == title
+            # switching the chart language leaves the controls as they are
+            page.set_language(ui)
+            assert page._notes_button.text() == i18n.tr("Chart notes…")
+            page.deleteLater()
+        assert i18n.tr("Chart notes…") == "Notas de la carta…"
+    finally:
+        i18n.set_language("en")
+
+
+def test_view_menu_of_the_gsi_dialog() -> None:
+    """Rule 3, U3, U4 (change after T19): zoom in, zoom out, fit and the chart notes are in the dialog's View menu,
+    with the platform shortcuts, and only on the drawn charts."""
+
+    from PySide6.QtGui import QKeySequence
+
+    from ogr_data.gui.estimation import GsiDialog
+    from ogr_data.gui.i18n import tr
+
+    app = _app()
+    dlg = GsiDialog(None, lang="en")
+    try:
+        dlg.show()
+        app.processEvents()
+        bar = dlg.menu_bar
+        menus = [a.menu() for a in bar.actions() if a.menu() is not None]
+        assert [m.title().replace("&", "") for m in menus] == [tr("View")]
+        actions = dlg.view_actions
+        assert [actions[k].text().replace("&", "") for k in ("zoom_in", "zoom_out", "fit", "notes")] == [
+            tr("Zoom In"), tr("Zoom Out"), tr("Fit"), tr("Chart notes…")]
+        assert actions["zoom_in"].shortcut() == QKeySequence(QKeySequence.StandardKey.ZoomIn)
+        assert actions["zoom_out"].shortcut() == QKeySequence(QKeySequence.StandardKey.ZoomOut)
+        assert actions["fit"].shortcut() == QKeySequence("Ctrl+0")
+        dlg._tabs.setCurrentIndex(0)  # the 2000 selector: nothing to zoom
+        app.processEvents()
+        assert not any(a.isEnabled() for a in actions.values())
+        page = dlg._digitized["general_2000"]
+        dlg._tabs.setCurrentWidget(page)
+        app.processEvents()
+        assert all(a.isEnabled() for a in actions.values())
+        before = page.chart.zoom
+        actions["zoom_in"].trigger()
+        assert page.chart.zoom > before
+        actions["zoom_out"].trigger()
+        actions["zoom_in"].trigger()
+        actions["fit"].trigger()
+        assert page.chart.zoom == 1.0
+    finally:
+        dlg.deleteLater()
+
+
+def test_isoline_values_clear_of_the_letters() -> None:
+    """RF-9 (change after T19): each isoline's value sits on its line, in the grid, clear of the type letters, the
+    N/A labels and the other values (a short line in a corner may stand over the edge, centred in the grid)."""
+
+    from PySide6.QtCore import QRectF
+
+    for chart_id in gsi_charts.CHART_IDS:
+        for lang in gsi_charts.LANGUAGES:
+            view, _, _ = _view(chart_id, lang)
+            values = _tagged(view, "isoline_value:")
+            assert len(values) == len(gsi_charts.chart(chart_id)["isolines"]), chart_id
+            letters = _tagged(view, "type_letter:") + _tagged(view, "na_label")
+            if chart_id != "general_2000":
+                assert _tagged(view, "type_letter:"), chart_id
+            grid = QRectF(0, 0, view.sx, view.sy).adjusted(-1, -1, 1, 1)
+            rects = [(i.data(0), i.sceneBoundingRect()) for i in values]
+            for n, (tag, rect) in enumerate(rects):
+                assert grid.contains(rect.center()), (chart_id, tag)
+                for other in letters:
+                    assert not rect.intersects(other.sceneBoundingRect()), (chart_id, lang, tag, other.data(0))
+                for tag2, rect2 in rects[n + 1:]:
+                    assert not rect.intersects(rect2), (chart_id, tag, tag2)
+            view.deleteLater()

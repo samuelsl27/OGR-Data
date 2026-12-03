@@ -71,6 +71,8 @@ class Sheet:
     boxes: dict[str, Box]
     vertical: frozenset[str]  # boxes whose text reads bottom to top (rotated 90°)
     framed: frozenset[str]  # boxes drawn with a frame round them (the note of flysch)
+    left: frozenset[str]  # texts that read from the left where others of their role are centred
+    bold: frozenset[str]  # texts set wholly in bold in the original (the axis labels of the heterogeneous chart)
     rules: tuple[tuple[float, float, float, float], ...]  # straight lines of the original's frame
     # between types: {"from": "sketch.C", "to": "sketch.F", "path": [[u, v], ...]}, the path measured
     # on the original (spec 034: in the column of types, not on the grid)
@@ -92,6 +94,8 @@ def sheet(chart_id: str) -> Sheet:
         boxes={key: _box(value) for key, value in data["boxes"].items()},
         vertical=frozenset(data.get("vertical", [])),
         framed=frozenset(data.get("framed", [])),
+        left=frozenset(data.get("left", [])),
+        bold=frozenset(data.get("bold", [])),
         rules=tuple(tuple(float(x) for x in r) for r in data.get("rules", [])),  # type: ignore[misc]
         arrows=tuple(dict(a) for a in data.get("arrows", [])),
     )
@@ -120,9 +124,9 @@ def problems(chart_id: str) -> list[str]:
         for b in keys[i + 1 :]:
             if s.boxes[a].overlaps(s.boxes[b]):
                 out.append(f"{a} overlaps {b}")
-    for key in s.vertical | s.framed:
+    for key in s.vertical | s.framed | s.left | s.bold:
         if key not in s.boxes:
-            out.append(f"{key}: vertical or framed but no box")
+            out.append(f"{key}: vertical, framed, left or bold but no box")
     for arrow in s.arrows:
         for end in (arrow.get("from"), arrow.get("to")):
             if end not in s.boxes:
@@ -172,6 +176,7 @@ class SheetText:
     vertical: bool  # reads bottom to top
     arrow: str | None = None  # "right", "down" or "up": the arrow drawn after the text
     symbol: str | None = None  # legend only: "arrow" or "na"
+    align: str = ""  # "left" where the role is otherwise centred (spec 034, change after T19)
 
     @property
     def text(self) -> str:
@@ -217,6 +222,8 @@ def sheet_texts(chart_id: str, lang: str = "en") -> list[SheetText]:
         name = box or key
         if name not in boxes or not "".join(r.text for r in runs):
             return
+        if name in s.bold:
+            runs = tuple(Run(r.text, r.style or "bold") for r in runs)
         out.append(
             SheetText(
                 key=key,
@@ -226,6 +233,7 @@ def sheet_texts(chart_id: str, lang: str = "en") -> list[SheetText]:
                 vertical=name in s.vertical,
                 arrow=_ARROW_OF.get(name) if role != "legend" else None,
                 symbol=symbol,
+                align="left" if name in s.left else "",
             )
         )
 

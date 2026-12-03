@@ -25,6 +25,13 @@ ES = {
     "English (original)": "Inglés (original)",
     "Show the whole chart (Ctrl+0). Zoom with Ctrl + wheel or Ctrl + + / Ctrl + −.":
         "Ver la carta entera (Ctrl+0). Ampliar o reducir con Ctrl + rueda o Ctrl + + / Ctrl + −.",
+    # spec 034, after T19: the controls of a chart page and the View menu of the GSI dialog
+    "Type:": "Tipo:",
+    "(click on the chart)": "(clic en la carta)",
+    "Chart notes…": "Notas de la carta…",
+    "Click on the chart to read GSI.": "Clic en la carta para leer el GSI.",
+    "Zoom In": "Ampliar",
+    "Zoom Out": "Reducir",
     "Chart text / Texto de las cartas:": "Texto de las cartas:",
     "RQD from core logging": "RQD de la testificación de sondeos",
     "From discontinuities per metre, lambda (eq. 4)": "A partir de las discontinuidades por metro, lambda (ec. 4)",

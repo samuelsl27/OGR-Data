@@ -1,7 +1,8 @@
 # Spec 034 — Cartas GSI completas: textos, cabeceras y croquis dibujados
 
-> Estado: aprobada (2026-11-28); plan el 2026-11-29. Cambios tras la
-> aprobación, al final.
+> Estado: hecha (2026-11-29). Aprobada el 2026-11-28, plan el
+> 2026-11-29; cambios tras la aprobación, al final. Validación en
+> `tasks.md`.
 
 ## Contexto y objetivo
 
@@ -111,8 +112,11 @@ ya están en los datos de cada carta.
   rejilla, EL SISTEMA resaltará la fila de estructura (o tipo) y la
   columna de superficie que le corresponden.
 - **RF-11** (evento): CUANDO se abra una carta, EL SISTEMA la mostrará
-  entera ajustada al espacio del diálogo, y el diálogo abrirá dentro del
-  área disponible de la pantalla.
+  ajustada al ancho de la vista sin pasar del tamaño en que su texto
+  alcanza el de la letra de la interfaz ni quedar menor que la carta
+  entera, colocada en su rejilla: entera a la vista si cabe, con lo que
+  quepa de encima, y si no cabe, desde su borde de arriba; y el diálogo
+  abrirá dentro del área disponible de la pantalla.
 - **RF-12** (ubicuo): EL SISTEMA permitirá ampliar y reducir la carta
   (Ctrl + rueda, Ctrl + «+» / «−», y Ctrl+0 o un botón «Fit» / «Ajustar»
   para volver a verla entera) y desplazarse por ella cuando esté
@@ -148,29 +152,31 @@ mejor que recordar), U8 (la notación y los rótulos de la fuente), U13
 estructura y superficie en el selector de la pestaña «Chart 2000
 (selector)» y en la carta).
 
-- [ ] U1 El resultado principal se ve sin desplazar a 1366×768.
-- [ ] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material.
-- [ ] U3 No añade un menú de una sola entrada.
-- [ ] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro.
-- [ ] U5 Lo destructivo se deshace; solo se confirma lo irreversible.
-- [ ] U6 Cada vista vacía dice cómo llenarla.
-- [ ] U7 Validación en línea, tras actuar, con cómo arreglarlo.
-- [ ] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla.
-- [ ] U9 Valores por defecto con fuente; cada ajuste mueve el número (test).
-- [ ] U10 Lo avanzado plegado, lo frecuente expuesto.
-- [ ] U11 Tooltips con definición, unidad y fuente.
-- [ ] U12 Acción frecuente en sitio fijo y visible.
-- [ ] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo.
-- [ ] U14 Términos iguales en EN/ES, menús, informe y API.
-- [ ] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda.
-- [ ] U16 Mensaje final de qué se hizo.
-- [ ] U17 Respuesta < 400 ms o indicador de trabajo.
-- [ ] Ningún patrón prohibido.
+- [x] U1 El resultado principal se ve sin desplazar a 1366×768 (el GSI elegido, bajo la carta; la carta abre legible y se baja con la rueda).
+- [x] U2 Controles agrupados por significado; nada de proyecto/programa entre los del material.
+- [x] U3 No añade un menú de una sola entrada («Vista» del diálogo GSI: cuatro).
+- [x] U4 Atajos y nombres de la plataforma; `QDialogButtonBox`; Esc e Intro (Ctrl++, Ctrl+−, Ctrl+0).
+- [x] U5 Lo destructivo se deshace; solo se confirma lo irreversible (no hay nada destructivo).
+- [x] U6 Cada vista vacía dice cómo llenarla («Clic en la carta para leer el GSI.»).
+- [x] U7 Validación en línea, tras actuar, con cómo arreglarlo (un clic fuera de la rejilla no cambia nada; una celda N/A lo dice).
+- [x] U8 Símbolos, unidades y decimales correctos; ninguna clave interna en pantalla.
+- [x] U9 Valores por defecto con fuente; cada ajuste mueve el número (test) (sin ajustes nuevos; el idioma de las cartas cambia todos sus textos, `test_language_switch_keeps_pick_and_zoom`).
+- [x] U10 Lo avanzado plegado, lo frecuente expuesto (las notas, en su ventana).
+- [x] U11 Tooltips con definición, unidad y fuente («Ajustar» dice sus atajos; la fuente está en la carta).
+- [x] U12 Acción frecuente en sitio fijo y visible.
+- [x] U13 Teclado, foco, *buddies*, contraste AA, tema oscuro completo (`test_chart_ink_follows_theme`, capturas en oscuro).
+- [x] U14 Términos iguales en EN/ES, menús, informe y API (`test_selector_names_match_the_chart`, `test_page_controls_follow_the_interface`).
+- [x] U15 Sin *nagging*, red ni telemetría; progreso y cancelar si tarda.
+- [x] U16 Mensaje final de qué se hizo (la línea del GSI elegido).
+- [x] U17 Respuesta < 400 ms o indicador de trabajo (`test_open_and_switch_under_400_ms`).
+- [x] Ningún patrón prohibido.
 
 ## Casos límite
 
-- Diálogo pequeño (1366×768 sin maximizar): la carta entera ajustada
-  puede tener texto demasiado pequeño; se amplía y se desplaza (RF-12).
+- Diálogo pequeño (1366×768 sin maximizar): la carta entera tiene el
+  texto demasiado pequeño, así que abre legible al ancho, colocada en la
+  rejilla, y se desplaza en vertical hasta el título o la fuente (RF-11);
+  «Ajustar» la muestra entera (RF-12).
 - El texto en español es más largo que el inglés: las descripciones se
   ajustan a su celda sin salirse ni cortarse.
 - Filas que agrupan varios tipos (flysch «B, C, D, E»; heterogénea «III,
@@ -234,3 +240,33 @@ Aprobados por la propietaria con el plan (2026-11-29):
     traducción propia y no oficial). La cita que usa la API no cambia.
 - Fuera de alcance, apuntado: `data/gsi_chart.json` (selector de la spec
   003) cita la carta general como «Table 5»; en el PDF es la «Table 3».
+
+Tras la revisión de UX de las capturas (T19), pedidos por la propietaria
+el 2026-11-29 («corrige P2 y P3»):
+
+- **RF-11** (P2, U1): abierta entera a 1366 × 768, la letra de la carta
+  quedaba en 5–7 px, ilegible. Ahora abre al ancho de la vista, como
+  mucho al tamaño en que el texto de las filas y columnas iguala la letra
+  de la interfaz, y colocada en la rejilla, que es donde se hace clic: si
+  la rejilla cabe entera, se ve entera, con lo que quepa de encima (el
+  pie de las cabeceras de columna, donde empieza el nombre de cada una);
+  si no cabe, desde su borde de arriba. Abrir desde el título dejaba la
+  carta general, que es vertical, sin rejilla a la vista (opción A de la
+  propietaria, 2026-11-29). El resto se alcanza con la rueda, y al pasar
+  el ratón la línea de abajo nombra la fila y la columna (RF-10). «Ajustar» y Ctrl+0 siguen mostrándola entera. Si la carta
+  entera ya es legible (pantallas grandes), abre entera.
+- **U14** (P2): los controles de la página de cada carta («Tipo:»,
+  «(clic en la carta)», «Notas de la carta…», «Clic en la carta para leer
+  el GSI.» y «Ajustar») siguen el idioma de la interfaz, como el resto del
+  diálogo y los rótulos del selector de 2000. El selector «Texto de las
+  cartas» cambia solo el texto de las cartas: el dibujado, la descripción
+  de la celda elegida y la ventana de notas.
+- **Regla 3** (P3): el diálogo GSI tiene barra de menús con un menú
+  «Vista»: Ampliar (Ctrl++), Reducir (Ctrl+−), Ajustar (Ctrl+0) y Notas
+  de la carta…, activos en las pestañas de las cartas dibujadas.
+- **Fidelidad** (P3): el título de la columna de tipos («COMPOSITION AND
+  STRUCTURE», «STRUCTURE AND COMPOSITION») va a la izquierda en flysch y
+  en la heterogénea, como en el original; en la heterogénea, los rótulos
+  de los ejes van en negrita, como en el original.
+- **Isolíneas** (P3): el valor de cada isolínea se coloca a lo largo de
+  su línea donde no pise la letra de un tipo, un «N/A» ni otro valor.

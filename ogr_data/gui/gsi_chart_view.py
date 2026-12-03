@@ -27,6 +27,7 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontInfo,
+    QFontMetricsF,
     QKeySequence,
     QPainter,
     QPainterPath,
@@ -47,6 +48,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QStyle,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -83,6 +85,8 @@ FONT_MAX: dict[str, dict[str, float]] = {
         "title": 27, "body": 22, "axis": 24, "column": 23, "type": 23, "note": 15, "legend": 24, "source": 20,
     },
 }
+#: letter size of the N/A labels on the grid, in scene units
+NA_SIZE = 0.04 * SCALE
 # letter sizes found for a chart, a language and a font: switching back is instant (spec 034, RF-13)
 _SIZES: dict[tuple[str, str, str], dict[str, float]] = {}
 
@@ -117,6 +121,19 @@ class _Layout:
         return self.rect.width() if self.item.vertical else self.rect.height()
 
 
+class _SheetTextItem(QGraphicsTextItem):
+    """A text of the sheet whose first and last letters are not cut.
+
+    The item paints only inside its bounding rectangle, and with no document margin the side of a
+    letter that starts a line (and its antialiasing) falls just outside it: «A partir» showed as
+    «ʌ partir» with the chart whole. The rectangle is widened a little; the text stays where it was."""
+
+    PAD = 0.006 * SCALE
+
+    def boundingRect(self) -> QRectF:
+        return super().boundingRect().adjusted(-self.PAD, -self.PAD, self.PAD, self.PAD)
+
+
 class DigitizedGsiChart(QGraphicsView):
     """One digitized chart, the whole sheet, in the (u, v) frame of its grid (u right, v down)."""
 
@@ -129,6 +146,8 @@ class DigitizedGsiChart(QGraphicsView):
         self.on_hover = on_hover
         self.point: tuple[float, float] | None = None
         self.zoom = 1.0  # relative to the whole chart fitted in the view
+        # until the user zooms or fits, the chart is shown as it opens (RF-11), at any size of the view
+        self.opening = True
         self.sheet = gsi_chart_sheet.sheet(chart_id)
         self.sx = SCALE * self.sheet.grid_aspect
         self.sy = SCALE
@@ -141,6 +160,8 @@ class DigitizedGsiChart(QGraphicsView):
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
         self.setFrameShape(QGraphicsView.Shape.NoFrame)
+        # a chart smaller than the view sits at its top, as a page does (RF-11: it opens from the top)
+        self.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._build()
@@ -215,9 +236,13 @@ class DigitizedGsiChart(QGraphicsView):
             fill = QColor(ink)
             fill.setAlphaF(0.10 if region["shading"] == "fringe" else 0.22)
             scene.addPolygon(self._polygon(region["polygon"]), QPen(Qt.PenStyle.NoPen), QBrush(fill)).setZValue(1)
+        letters: list[QRectF] = []  # what the isoline values must not cover
         for region in data.get("regions", []):
             if region["shading"] == "core" and region.get("label_at") and not region.get("combined"):
-                self._label(region["label"], self.to_scene(*region["label_at"]), 0.06 * SCALE, col["label"], bold=True, z=6)
+                letter = self._label(region["label"], self.to_scene(*region["label_at"]), 0.06 * SCALE, col["label"],
+                                     bold=True, z=6)
+                letter.setData(0, "type_letter:" + region["label"])
+                letters.append(letter.sceneBoundingRect())
         # not applicable cells, hatched; their label follows the chart language (see _build_texts)
         self._na_cells: list[tuple[bool, float, float]] = []
         for zone in data.get("not_applicable", []):
@@ -229,7 +254,8 @@ class DigitizedGsiChart(QGraphicsView):
             us = [p[0] for p in zone["polygon"]]
             vs = [p[1] for p in zone["polygon"]]
             self._na_cells.append((blank, sum(us) / len(us), sum(vs) / len(vs)))
-        # isolines with their value at mid-length
+            letters.append(self._na_room(blank, self.to_scene(sum(us) / len(us), sum(vs) / len(vs))))
+        # isolines with their value on the line, clear of the type letters, the N/A labels and each other
         for line in data["isolines"]:
             path = QPainterPath()
             path.addPolygon(self._polygon(line["points"]))
@@ -237,9 +263,10 @@ class DigitizedGsiChart(QGraphicsView):
             if line.get("style") == "grey":
                 color.setAlphaF(0.5)
             scene.addPath(path, self._pen(color, 1.0), none).setZValue(3)
-            pts = line["points"]
-            mid = ((pts[0][0] + pts[-1][0]) / 2, (pts[0][1] + pts[-1][1]) / 2)
-            self._label(f'{line["gsi"]:g}', self.to_scene(*mid), 0.032 * SCALE, col["mark"], z=7, backdrop=paper)
+            value = self._label(f'{line["gsi"]:g}', QPointF(), 0.032 * SCALE, col["mark"], z=7, backdrop=paper)
+            value.setData(0, f'isoline_value:{line["gsi"]:g}')
+            self._place_value(value, [self.to_scene(u, v) for u, v in line["points"]], letters)
+            letters.append(value.sceneBoundingRect())
         # dashed boundary of the 'possible' zone (heterogeneous chart)
         parts = data.get("dashed_boundary_parts") or (
             [data["dashed_boundary"] + data["dashed_boundary"][:1]] if data.get("dashed_boundary") else []
@@ -303,6 +330,58 @@ class DigitizedGsiChart(QGraphicsView):
             rect.setBrush(QBrush(back))
             rect.setFlag(QGraphicsItem.GraphicsItemFlag.ItemStacksBehindParent, True)
         return item
+
+    def _na_labels(self, blank: bool) -> list[str]:
+        """The label of a not-applicable cell in every chart language (the widest one is kept clear)."""
+
+        if blank:
+            return ["(no contours)", "(sin isolíneas)"]  # i18n: ignore (chart language)
+        return [gsi_charts.texts(self.chart_id, lang).get("na_label", "N/A") for lang in gsi_charts.LANGUAGES]
+
+    def _na_room(self, blank: bool, at: QPointF) -> QRectF:
+        font = self.chart_font()
+        font.setPixelSize(max(1, round(NA_SIZE)))
+        metrics = QFontMetricsF(font)
+        w = max(metrics.horizontalAdvance(text) for text in self._na_labels(blank))
+        h = metrics.height()
+        return QRectF(at.x() - w / 2, at.y() - h / 2, w, h)
+
+    def _place_value(self, item: QGraphicsTextItem, pts: list[QPointF], avoid: list[QRectF]) -> None:
+        """Put an isoline's value on its line, as near its middle as it can go clear of ``avoid`` and inside the grid.
+
+        Spec 034 (change after T19): at the middle of every line, some values covered the type letters."""
+
+        r = item.boundingRect()
+        w, h = r.width(), r.height()
+        steps = [math.dist((a.x(), a.y()), (b.x(), b.y())) for a, b in zip(pts, pts[1:])]
+        total = sum(steps)
+
+        def at(t: float) -> QPointF:
+            left = t * total
+            for (a, b), step in zip(zip(pts, pts[1:]), steps):
+                if left <= step and step > 0:
+                    f = left / step
+                    return QPointF(a.x() + f * (b.x() - a.x()), a.y() + f * (b.y() - a.y()))
+                left -= step
+            return pts[-1]
+
+        grid = QRectF(0, 0, self.sx, self.sy)
+        tries = sorted((k / 60 for k in range(3, 58)), key=lambda t: abs(t - 0.5))
+        chosen = None
+        # wholly inside the grid if it can; a short line in a corner lets it stand over the edge
+        for whole in (True, False):
+            for t in tries:
+                p = at(t)
+                rect = QRectF(p.x() - w / 2, p.y() - h / 2, w, h)
+                if (grid.contains(rect) if whole else grid.contains(p)) and not any(rect.intersects(a) for a in avoid):
+                    chosen = rect
+                    break
+            if chosen is not None:
+                break
+        if chosen is None:  # nowhere clear: the middle, as before
+            p = at(0.5)
+            chosen = QRectF(p.x() - w / 2, p.y() - h / 2, w, h)
+        item.setPos(chosen.topLeft())
 
     def _sketch(self, key: str, box: gsi_chart_sheet.Box, ink: QColor) -> None:
         scene = self.scene()
@@ -389,7 +468,9 @@ class DigitizedGsiChart(QGraphicsView):
         if item.role == "body":
             return _Layout(item, rect, Qt.AlignmentFlag.AlignJustify, False)
         if item.role == "axis" or (item.role == "note" and item.vertical):
-            return _Layout(item, rect, Qt.AlignmentFlag.AlignHCenter, True)
+            # centred, but for the title of the column of types in flysch and the heterogeneous chart
+            align = Qt.AlignmentFlag.AlignLeft if item.align == "left" else Qt.AlignmentFlag.AlignHCenter
+            return _Layout(item, rect, align, True)
         # the structures of the general chart sit in the middle of their row, as in the original
         return _Layout(item, rect, Qt.AlignmentFlag.AlignLeft, item.key.startswith("row."))
 
@@ -463,7 +544,7 @@ class DigitizedGsiChart(QGraphicsView):
         for lay in layouts:
             size = self.role_sizes[lay.item.role]
             doc = self._document(lay, size)
-            text = QGraphicsTextItem()
+            text = _SheetTextItem()
             text.setDocument(doc)
             doc.setParent(text)  # the item does not own a document it is given
             text.setDefaultTextColor(ink)
@@ -491,10 +572,11 @@ class DigitizedGsiChart(QGraphicsView):
             if lay.item.symbol is not None:
                 self._legend_symbol(lay, size, ink)
         # the N/A labels of the grid follow the chart language too
-        t = gsi_charts.texts(self.chart_id, self.lang)
         for blank, u, v in self._na_cells:
-            label = ("(sin isolíneas)" if self.lang == "es" else "(no contours)") if blank else t.get("na_label", "N/A")
-            self._language_items.append(self._label(label, self.to_scene(u, v), 0.04 * SCALE, ink, z=6, backdrop=col["paper"]))
+            label = self._na_labels(blank)[gsi_charts.LANGUAGES.index(self.lang)]
+            na = self._label(label, self.to_scene(u, v), NA_SIZE, ink, z=6, backdrop=col["paper"])
+            na.setData(0, "na_label")
+            self._language_items.append(na)
 
     def _legend_symbol(self, lay: _Layout, size: float, ink: QColor) -> None:
         box = self.box_rect(lay.item.box).adjusted(0.004 * SCALE, 0, 0, 0)
@@ -524,11 +606,55 @@ class DigitizedGsiChart(QGraphicsView):
     # ------------------------------------------------------------ zoom
 
     def fit_scale(self) -> float:
+        """The scale that shows the whole chart (the room of the view without scroll bars)."""
+
         rect = self.sceneRect()
-        view = self.viewport().size()
+        view = self.maximumViewportSize()
         if rect.isEmpty() or view.width() <= 0 or view.height() <= 0:
             return 1.0
         return 0.998 * min(view.width() / rect.width(), view.height() / rect.height())
+
+    def interface_letter(self) -> float:
+        """Height in pixels of the interface's letter (the size the chart's texts are made readable to)."""
+
+        font = self.font()  # the size asked for: the one the interface is laid out with
+        if font.pixelSize() > 0:
+            return float(font.pixelSize())
+        return font.pointSizeF() * self.logicalDpiY() / 72.0
+
+    def open_zoom(self) -> float:
+        """The zoom a chart opens at (spec 034, RF-11, changed after T19); ``_open`` puts it at its grid.
+
+        As wide as the view at most, and no larger than the size at which the texts of the rows and
+        columns reach the letter of the interface; never smaller than the whole chart. Whole, at
+        1366 × 768 those texts were 5–7 px and could not be read."""
+
+        rect = self.sceneRect()
+        room = self.maximumViewportSize()
+        whole = self.fit_scale()
+        labels = [self.role_sizes[r] for r in ("column", "type") if r in self.role_sizes]
+        if rect.isEmpty() or room.width() <= 0 or not labels:
+            return 1.0
+        readable = self.interface_letter() / (min(labels) * whole)
+        wide = 0.998 * room.width() / (rect.width() * whole)
+        if rect.height() * whole * min(readable, wide) > room.height():
+            # it will scroll up and down: the vertical scroll bar takes some of the width
+            bar = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent, None, self)
+            wide = 0.998 * (room.width() - bar) / (rect.width() * whole)
+        return min(max(min(readable, wide), 1.0), MAX_ZOOM)
+
+    def _open(self) -> None:
+        self.zoom = self.open_zoom()
+        anchor = self.transformationAnchor()
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.NoAnchor)
+        self._set_scale(self.fit_scale() * self.zoom)
+        self.setTransformationAnchor(anchor)
+        # at the grid, where the clicks go (option A of the owner, 2026-11-29): the whole grid if it fits, with
+        # as much above it as fits (the foot of the column headings, where their names start); if not, from
+        # the grid's top edge. From the title, the portrait general chart showed no grid at all.
+        room = self.viewport().height() / self.scale_now()
+        top = min(max(self.sy - room, self.sceneRect().top()), 0.0)
+        self.centerOn(QPointF(self.sceneRect().center().x(), top + room / 2))
 
     def scale_now(self) -> float:
         return self.transform().m11()
@@ -538,8 +664,9 @@ class DigitizedGsiChart(QGraphicsView):
         self.scale(s, s)
 
     def fit(self) -> None:
-        """The whole chart in the view (on opening, «Fit» and Ctrl+0; RF-11, RF-12)."""
+        """The whole chart in the view («Fit» and Ctrl+0; RF-12)."""
 
+        self.opening = False
         self.zoom = 1.0
         anchor = self.transformationAnchor()
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.NoAnchor)
@@ -551,6 +678,7 @@ class DigitizedGsiChart(QGraphicsView):
         """Zoom between the whole chart and MAX_ZOOM times it, under the cursor or at the centre (RF-12)."""
 
         new = min(max(self.zoom * factor, 1.0), MAX_ZOOM)
+        self.opening = False
         if abs(new - self.zoom) < 1e-9:
             return
         if new == 1.0:
@@ -566,15 +694,19 @@ class DigitizedGsiChart(QGraphicsView):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        # the zoom is kept relative to the whole chart: fitted stays fitted
-        if self.zoom == 1.0:
+        # the zoom is kept relative to the whole chart: fitted stays fitted; not yet chosen, it opens again
+        if self.opening:
+            self._open()
+        elif self.zoom == 1.0:
             self.fit()
         else:
             self._set_scale(self.fit_scale() * self.zoom)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        if self.zoom == 1.0:
+        if self.opening:
+            self._open()
+        elif self.zoom == 1.0:
             self.fit()
 
     def wheelEvent(self, event) -> None:
@@ -724,11 +856,12 @@ class DigitizedGsiPage(QWidget):
         self._retranslate()
 
     def _retranslate(self) -> None:
-        es = self.lang == "es"
+        # spec 034, U14 (change after T19): the controls speak the interface's language, like the rest of the
+        # dialog; the chart language is that of the chart's own texts (the drawing, the cell, the notes)
         if hasattr(self, "_type_label"):
-            self._type_label.setText("Tipo:" if es else "Type:")  # i18n: ignore (chart language)
-            self._type.setItemText(0, "(clic en la carta)" if es else "(click on the chart)")
-        self._notes_button.setText("Notas de la carta…" if es else "Chart notes…")  # i18n: ignore (chart language)
+            self._type_label.setText(tr("Type:"))
+            self._type.setItemText(0, tr("(click on the chart)"))
+        self._notes_button.setText(tr("Chart notes…"))
         self._reset_hover()
         self._show_details()
 
@@ -747,7 +880,7 @@ class DigitizedGsiPage(QWidget):
         self._hover.setText(localize(f"GSI ≈ {value}") + f"  ·  {result.summary(self.lang)}")
 
     def _reset_hover(self) -> None:
-        self._hover.setText("Clic en la carta para leer el GSI." if self.lang == "es" else "Click on the chart to read GSI.")  # i18n: ignore (chart language)
+        self._hover.setText(tr("Click on the chart to read GSI."))
 
     def _picked(self, result: gsi_charts.ChartPick) -> None:
         self.result = result
