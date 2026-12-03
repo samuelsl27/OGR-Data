@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Spec 038: the report's graph views, wholly in the report's language.
 
-The expected Spanish texts are those of the dictionaries (``gui/i18n/es_*.py``,
+The expected Spanish texts are those of the dictionaries (``ogr_data/i18n/es_*.py``,
 which ``test_i18n`` checks), written here by hand so that a text taken from
 the wrong place shows up.
 """

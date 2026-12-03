@@ -15,7 +15,7 @@ Respetando `core → api → {gui, mcp_server}` (el núcleo no importa Qt):
 - `ogr_data/core/…` — …
 - `ogr_data/api/ops/…` — operación nueva o cambiada (si aplica)
 - `ogr_data/gui/…` — …
-- `ogr_data/gui/i18n/es_….py` — textos nuevos
+- `ogr_data/i18n/es_….py` — textos nuevos
 
 ## Modelo de datos
 

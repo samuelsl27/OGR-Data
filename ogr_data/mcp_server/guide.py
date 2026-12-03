@@ -124,5 +124,7 @@ project_summary says whether there are unsaved changes.
 
 ## Outputs
 render_envelope returns a PNG; report_generate writes the HTML report
-(views = materials drawn as graph views with their values).
+(views = materials drawn as graph views with their values; language =
+'en', the default, or 'es' for the whole report in Spanish, graphs and
+decimal comma included).
 """

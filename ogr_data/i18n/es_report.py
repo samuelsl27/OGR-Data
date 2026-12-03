@@ -108,4 +108,6 @@ ES = {
     "Final q": "q final",
     "Final volumetric strain": "Deformación volumétrica final",
     "Final pore pressure u": "Presión intersticial final u",
+    # spec 039: the graphs of the views the API adds (api/render.py)
+    "no envelope to draw in this space": "sin envolvente que dibujar en este espacio",
 }

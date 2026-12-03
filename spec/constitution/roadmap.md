@@ -137,7 +137,9 @@ Siguientes (03-12-2026, anomalías vistas al validar la spec 037):
     idioma del informe, también las de una vista añadida en otro idioma
     (cada gráfica se dibuja en los dos al añadirla).
 29. **039 — El informe de la API y el MCP, también en español**
-    (borrador, con la entrevista pendiente en sus «Dudas abiertas»): `report_generate` sin opción de idioma ni coma decimal.
+    (hecha, 2026-12-03): `report_generate` con idioma opcional («en»,
+    «es»; inglés si no se indica), gráficas de las vistas incluidas; los
+    diccionarios pasan a `ogr_data/i18n/`, sin Qt.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

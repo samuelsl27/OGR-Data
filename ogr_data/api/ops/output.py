@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...core import report as rpt
 from ...core import units
-from ...core.models import CRITERIA
+from ...i18n import DECIMAL_POINT, LANGUAGES, translator
 from ..errors import Conflict, InvalidArgument, choice
 from ..render import envelope_png
 from . import operation
@@ -19,6 +19,18 @@ def _materials(project, materials):
             raise InvalidArgument("materials is a non-empty list of names (or 0-based indices).")
         chosen = [get_material(project, x)[1] for x in materials]
     return chosen
+
+
+def _language(language) -> str:
+    """The report's language (spec 039): "en" when not given; the two-letter code in any case.
+
+    Any other form ("es-ES", "spanish", "") is refused with the languages
+    there are (RF-3); the check comes before anything is drawn or written.
+    """
+
+    if language is None:
+        return "en"
+    return choice("language", language.lower() if isinstance(language, str) else language, LANGUAGES)
 
 
 def _target(ws, path: str, suffix: str, overwrite: bool):
@@ -53,9 +65,13 @@ def render_envelope(ws, project_id: str | None = None, materials: list | None = 
 @operation("report_generate", toolset="output", mutates=True)
 def report_generate(ws, path: str, project_id: str | None = None, title: str | None = None,
                     sections: list | None = None, views: list | None = None, unit: str | None = None,
-                    overwrite: bool = False) -> dict:
-    """Write the self-contained HTML report; views = materials to add as graph views (both envelopes + values)."""
+                    overwrite: bool = False, language: str | None = None) -> dict:
+    """Write the self-contained HTML report; views = materials to add as graph views (both envelopes + values).
 
+    language: "en" (default) or "es", any case (spec 039).
+    """
+
+    code = _language(language)  # spec 039 RF-3: refused before drawing or touching the file
     p = ws.get(project_id).project
     unit = choice("unit", unit or p.stress_unit, units.STRESS_FACTORS)
     keys = [k for k, _ in rpt.SECTIONS]
@@ -64,22 +80,24 @@ def report_generate(ws, path: str, project_id: str | None = None, title: str | N
         for s in sections:
             choice("section", s, keys)
         visibility = {k: k in sections for k in keys}
+    tr = translator(code)
     report_views = []
     for m in _materials(p, views) if views is not None else []:
-        results, groups = rpt.result_snapshot(m, unit)  # spec 032: the groups the window's panel shows
-        report_views.append(rpt.ReportView(
-            # spec 037 RF-4: the criterion's name, as the window's views hold it (the report translates it)
-            title=m.name, material=m.name, criterion=CRITERIA[m.criterion].label, stress_unit=unit,
-            parameters=rpt.parameter_rows(m, unit), results=results, result_groups=groups,
-            images=[("sigma1 - sigma3", envelope_png([m], "principal", unit)),
-                    ("shear - normal stress", envelope_png([m], "shear", unit))]))
+        # spec 039 RF-1, RF-5: built as the window builds a view of its strength tab (a copy of the
+        # material, written in the report's language; the automatic title; the criterion's name,
+        # spec 037 RF-4; the groups of results, spec 032), its graphs drawn in the report's language
+        # and captioned with the window's graph titles (RF-6, U14)
+        images = [(tr("Principal Stresses"), envelope_png([m], "principal", unit, language=code)),
+                  (tr("Shear - Normal Stresses"), envelope_png([m], "shear", unit, language=code))]
+        report_views.append(rpt.material_view(m, unit, "Strength Graphs", images=images, images_by_lang={code: images}))
     old_unit = p.stress_unit
     p.stress_unit = unit  # the report writes values in the project's display unit
     try:
-        document = rpt.build_html(p, report_views, visibility, title=title)
+        document = rpt.build_html(p, report_views, visibility, title=title, translate=tr, lang=code,
+                                  decimal=DECIMAL_POINT[code])
     finally:
         p.stress_unit = old_unit
     target = _target(ws, path, ".html", overwrite)
     rpt.write_report(target, document)
     return {"saved_to": str(target), "sections": rpt.included_sections(p, report_views, visibility),
-            "views": [v.title for v in report_views], "bytes": len(document.encode("utf-8"))}
+            "views": [v.title_text(tr) for v in report_views], "bytes": len(document.encode("utf-8")), "language": code}

@@ -220,6 +220,8 @@ def test_every_text_has_spanish_and_no_key_is_dead() -> None:
 
     es = spanish()
     used = set().union(*(tr_keys(p) for p in _gui_files())) | tr_keys(ROOT / "ogr_data" / "core" / "report.py")
+    # spec 039: the API writes the report's graph views in its language too
+    used |= set().union(*(tr_keys(ROOT / "ogr_data" / "api" / f) for f in ("render.py", "ops/output.py")))
     labels = registry_labels() | history_labels()
     missing = sorted((used | labels) - set(es))
     assert not missing, f"{len(missing)} texts without Spanish: {missing[:40]}"

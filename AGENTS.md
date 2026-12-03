@@ -96,7 +96,8 @@ ventanas, las tres corridas del 2026-12-03 salieron con código 0.
 | `ogr_data/data/` | Tablas bibliográficas versionadas (JSON/CSV), con fuente por fila |
 | `ogr_data/api/` | Operaciones con nombre sin ventana (spec 019). No importa PySide6, `ogr_data.gui` ni `mcp` |
 | `ogr_data/mcp_server/` | Servidor MCP: una herramienta por operación de la API |
-| `ogr_data/gui/` | Ventana PySide6, diálogos, temas e `i18n/` (diccionarios `es_*.py`) |
+| `ogr_data/i18n/` | Idiomas sin Qt (spec 039): diccionarios `es_*.py`, separador decimal y traductor por idioma, para la ventana y la API |
+| `ogr_data/gui/` | Ventana PySide6, diálogos, temas e `i18n/` (idioma activo de la ventana, `tr()`, configuración regional de Qt) |
 | `tests/` | `test_<area>.py`, funciones `test_*` sin argumentos |
 | `spec/constitution/` | Misión, roadmap, stack, **principios** y **guía de UX** |
 | `spec/features/NNN-nombre/` | Specs en curso o con algo pendiente: `spec.md`, `plan.md`, `tasks.md`; `000-plantilla/` |
@@ -106,6 +107,9 @@ ventanas, las tres corridas del 2026-12-03 salieron con código 0.
 Capas en un solo sentido: `core → api → {gui, mcp_server}`. Una regla que
 hoy solo impone la ventana se **mueve** al núcleo y la ventana la
 pregunta; copiarla es cómo acaban diciendo cosas distintas.
+`ogr_data/i18n` es una hoja que no importa nada del programa: la usan
+`api` y `gui`; el núcleo no conoce idiomas y recibe la traducción como
+argumento.
 
 Fuera del repositorio, en la carpeta de la suite: `../Referencias/`
 (bibliografía, análisis de los programas de referencia, documentación de
@@ -168,7 +172,7 @@ from ogr_data.gui.i18n import tr
 label = QLabel(tr("Peak cohesion"))
 ```
 
-y lleva su entrada en el `es_*.py` que toque. `tests/test_i18n.py` falla
+y lleva su entrada en el `ogr_data/i18n/es_*.py` que toque. `tests/test_i18n.py` falla
 si un texto no pasa por `tr()`, si le falta el español o si una clave
 sobra. Términos geotécnicos castellanos estándar (glosario de la spec 024).
 
@@ -277,7 +281,7 @@ formato `.roc` y los patrones de esos tests).
   bloque se cita (`# spec 017: …`).
 - Docstrings en funciones públicas, **con la referencia de toda fórmula**
   (autor y año).
-- Nombres en inglés en el código; español solo en `gui/i18n/` y en `spec/`.
+- Nombres en inglés en el código; español solo en `ogr_data/i18n/` y en `spec/`.
 - Unidades internas: kPa, kN/m³, m, grados. La conversión a la unidad de
   pantalla (spec 017) se hace solo en la interfaz.
 - Desplegables con valor guardado: texto traducido, valor en `itemData`

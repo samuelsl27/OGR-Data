@@ -443,10 +443,15 @@ def build_server(ws) -> MCPServer:
                         sections: Annotated[Optional[list[str]], Field(description="Sections to include (catalog('report_sections')); default all non-empty.")] = None,
                         views: Annotated[Optional[list[str]], Field(description="Materials added as graph views (both envelopes + parameters + computed).")] = None,
                         unit: Annotated[Optional[str], Field(description="Stress unit of the report; default the project's display unit.")] = None,
-                        overwrite: Overwrite = False) -> dict[str, Any]:
-        """Write the self-contained HTML report of the project."""
+                        overwrite: Overwrite = False,
+                        # spec 039: free text, not a Literal, so that "ES" reaches the operation (RF-2)
+                        language: Annotated[Optional[str], Field(description=(
+                            "Language of the report: 'en' (English, the default) or 'es' (Spanish), any case "
+                            "(catalog('report_sections') lists them). Texts, names and the decimal separator "
+                            "of the tables and graphs follow it."))] = None) -> dict[str, Any]:
+        """Write the self-contained HTML report of the project, in English or Spanish."""
         return run("report_generate", path=path, project_id=project_id, title=title, sections=sections, views=views,
-                   unit=unit, overwrite=overwrite)
+                   unit=unit, overwrite=overwrite, language=language)
 
     # ------------------------------------------------------------ resources
     @srv.resource("ogr-data://guide", name="guide", mime_type="text/markdown", description="How to use OGR Data from an agent.")

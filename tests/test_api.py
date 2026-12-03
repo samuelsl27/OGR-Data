@@ -49,6 +49,9 @@ def test_layering_no_qt_no_gui_no_sdk() -> None:
     code = (
         "import sys; from ogr_data.api import Workspace, call; ws = Workspace();"
         "call(ws, 'project_new'); call(ws, 'render_envelope');"
+        # spec 039: the report in Spanish, a graph view included, still without Qt or the window
+        "import tempfile; ws.workdir = __import__('pathlib').Path(tempfile.mkdtemp());"
+        "call(ws, 'report_generate', path='r', views=['0'], language='es');"
         "bad = [m for m in sys.modules if m.startswith(('PySide6', 'ogr_data.gui', 'mcp'))]; print(bad)"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=ROOT, check=True)

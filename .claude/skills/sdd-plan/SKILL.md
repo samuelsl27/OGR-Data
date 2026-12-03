@@ -9,7 +9,7 @@ argument-hint: "<NNN de la spec>"
 Requisito: la spec está **aprobada** (si no, para y dilo).
 
 1. Lee `AGENTS.md`, `spec/constitution/`, la spec y el código de las capas
-   afectadas (`core`, `api`, `gui`, `mcp_server`, `i18n`).
+   afectadas (`core`, `api`, `gui`, `mcp_server`, `ogr_data/i18n`).
 2. Escribe `spec/features/<NNN>-*/plan.md` con la plantilla de
    `spec/features/000-plantilla/plan.md`. **Sin código.** Cada apartado
    dice qué RF cubre.
@@ -19,5 +19,5 @@ Requisito: la spec está **aprobada** (si no, para y dilo).
 5. **Validación numérica**: nombra la referencia externa de cada fórmula
    y la tolerancia. Sin referencia, márcalo como riesgo y pregunta.
 6. Si toca la interfaz: cómo cumple cada regla UX de la spec, qué textos
-   nuevos van a `gui/i18n/es_*.py` y cómo se prueban idioma y tema.
+   nuevos van a `ogr_data/i18n/es_*.py` y cómo se prueban idioma y tema.
 7. Pide aprobación. No escribas tareas ni código sin ella.

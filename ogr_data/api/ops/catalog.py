@@ -11,6 +11,7 @@ from ...core import states as st
 from ...core import units
 from ...core.models import CRITERIA, MODULUS_METHODS
 from ...core.project import APPLICATION_MODES, SYMBOLS, TEMPLATES
+from ...i18n import LANGUAGES
 from ..errors import choice
 from . import operation
 from ._common import UNITS, fields_schema
@@ -85,5 +86,5 @@ def catalog(ws, kind: str = "criteria") -> dict:
     if kind == "stress_units":
         return {"display_units": list(units.STRESS_FACTORS), "api_units": UNITS}
     if kind == "report_sections":
-        return {"sections": dict(rpt.SECTIONS)}
+        return {"sections": dict(rpt.SECTIONS), "languages": list(LANGUAGES)}  # spec 039 RF-7
     return {"symbols": SYMBOLS}

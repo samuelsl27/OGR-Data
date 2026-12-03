@@ -1,51 +1,28 @@
 """Interface language (spec 024): English (reference) and Spanish.
 
 ``tr("English text")`` returns the text in the active language; English is
-the key, so the English interface is exactly the text in the code. The
-Spanish dictionaries live in ``es_<zone>.py`` (``ES = {...}``) and are
-merged here; a key with two different translations is an error.
+the key, so the English interface is exactly the text in the code.
 
 Same design as OGR-Slip2D's ``ogr_gui/i18n`` (pure-Python dictionaries,
 no Qt Linguist). The core never imports this module: what the core labels
 (criteria, parameters, test types, report sections) is translated here by
 its English label.
+
+Spec 039: the languages, the dictionaries (``ogr_data/i18n/es_*.py``) and
+the translator for a given language live in ``ogr_data.i18n``, without Qt,
+so that the API can write the report in Spanish too; this module adds the
+window's active language and Qt's locale, and gives those names as well.
 """
 
 from __future__ import annotations
 
-import importlib
-import re
 from contextlib import contextmanager
 from typing import Callable, Iterator
 
-LANGUAGES: dict[str, str] = {"en": "English", "es": "Español"}
-#: Decimal separator of each language (what the user reads and types).
-DECIMAL_POINT: dict[str, str] = {"en": ".", "es": ","}
-_DECIMAL_DOT = re.compile(r"(?<=\d)\.(?=\d)")
-ZONES = ("main", "dialogs", "estimation", "registry", "report", "history", "tips")
+from ... import i18n as _base
+from ...i18n import DECIMAL_POINT, LANGUAGES, ZONES, spanish  # noqa: F401 (the window's names, spec 039)
 
 _LANG = "en"
-_DICTS: dict[str, dict[str, str]] = {"en": {}}
-
-
-def _load_spanish() -> dict[str, str]:
-    merged: dict[str, str] = {}
-    for zone in ZONES:
-        try:
-            module = importlib.import_module(f"{__name__}.es_{zone}")
-        except ModuleNotFoundError:
-            continue
-        for key, value in module.ES.items():
-            if key in merged and merged[key] != value:
-                raise ValueError(f"i18n: {key!r} translated twice ({merged[key]!r} / {value!r})")
-            merged[key] = value
-    return merged
-
-
-def spanish() -> dict[str, str]:
-    if "es" not in _DICTS:
-        _DICTS["es"] = _load_spanish()
-    return _DICTS["es"]
 
 
 def set_language(code: str) -> None:
@@ -103,7 +80,7 @@ def localize(text: str) -> str:
     which keep the point). Only a point between two digits changes.
     """
 
-    return _DECIMAL_DOT.sub(",", text) if _LANG == "es" else text
+    return _base.localize(text, _LANG)
 
 
 def parse_number(text: str) -> float:
@@ -119,15 +96,13 @@ def current_language() -> str:
 def tr(text: str) -> str:
     """``text`` (English) in the active language; English if there is no translation."""
 
-    return _DICTS.get(_LANG, {}).get(text, text)
+    return _base.table(_LANG).get(text, text)
 
 
 def translator(code: str | None = None) -> Callable[[str], str]:
     """A function translating into ``code`` (default: the active language), for the core (report)."""
 
-    code = code or _LANG
-    table = spanish() if code == "es" else {}
-    return lambda text: table.get(text, text)
+    return _base.translator(code or _LANG)
 
 
 def system_default() -> str:
