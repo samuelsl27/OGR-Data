@@ -119,6 +119,9 @@ programa de referencia; en este orden):
     campos del panel lateral sin flechas, entradas reagrupadas.
 24. **034 — Cartas GSI completas vectorizadas** (hecha, 2026-11-29): textos,
     cabeceras y croquis propios de las tres cartas, con su fuente citada.
+25. **035 — Suite de tests en paralelo** (en curso: spec aprobada y plan el 2026-12-03):
+    cada archivo de test en su proceso, limpieza de ventanas tras cada
+    test y una corrida en serie automática cada 100 commits.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.
