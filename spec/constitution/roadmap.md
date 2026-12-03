@@ -125,6 +125,10 @@ programa de referencia; en este orden):
 26. **036 — Icono de la aplicación** (hecha, 2026-12-03): el icono de
     OGR Data de la suite en la ventana, los diálogos y la barra de tareas
     de Windows; pedida junto con el README y la portada del repositorio.
+27. **037 — El informe sin parámetros que no se usan ni claves
+    internas** (hecha, 2026-12-03): residuales con «Set Residual to
+    Peak», los campos que ningún cálculo usa y el nombre del criterio en
+    las vistas creadas por la API.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

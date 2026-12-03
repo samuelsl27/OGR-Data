@@ -37,6 +37,7 @@ from . import simulation as sm
 from . import units
 from .models import CRITERIA, inactive_fields
 from .numbers import format_number, symbols
+from .parameter_blocks import unused_residual_fields
 from .project import SYMBOLS, Material, Project
 from .states import FAILURE_TEST_TYPES, PATH_TEST_TYPES, FailureState, StressPath
 
@@ -179,10 +180,13 @@ def parameter_rows(material: Material, unit: str, translate: Translate | None = 
     """(label, value) of the material's registry fields in the display unit."""
 
     rows: Rows = []
-    # spec 028: the fields the material's mode does not use are left out
-    inactive = inactive_fields(material.criterion, material.parameters)
+    # spec 028: the fields the material's mode does not use are left out;
+    # spec 037 RF-1: so are the residual ones while "Set Residual to Peak" is Yes
+    skipped = set(inactive_fields(material.criterion, material.parameters))
+    skipped.update(unused_residual_fields(material.criterion, material.parameters))
     for f in CRITERIA[material.criterion].fields:
-        if f.key in inactive:
+        # spec 037 RF-6, RF-7: nor a field no calculation reads (spec 026), read from its mark
+        if f.key in skipped or not f.used:
             continue
         value = material.parameters.get(f.key, f.default)
         if f.kind == "bool":
@@ -495,7 +499,9 @@ class _Builder:
         parts = []
         for i, v in enumerate(self.views, 1):
             figures = "".join(_image(caption, png) for caption, png in v.images)
-            meta = f"{_e(v.material)} · {_e(tr(v.criterion))} · {_e(v.created)}" if v.material else _e(v.created)
+            # spec 037 RF-5: a view holding the registry key shows the criterion's name
+            criterion = CRITERIA[v.criterion].label if v.criterion in CRITERIA else v.criterion
+            meta = f"{_e(v.material)} · {_e(tr(criterion))} · {_e(v.created)}" if v.material else _e(v.created)
             tables = ""
             if v.parameters:
                 rows = [(tr(k), value) for k, value in v.parameters]

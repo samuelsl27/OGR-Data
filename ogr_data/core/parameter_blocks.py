@@ -153,6 +153,31 @@ def blocks_by_key(criterion: str) -> dict[str, Block]:
     return {block.key: block for block in blocks(criterion)}
 
 
+#: the checkbox that makes the residual set the peak one
+RESIDUAL_TO_PEAK = "set_residual_to_peak"
+
+
+def unused_residual_fields(criterion: str, params: Mapping) -> tuple[str, ...]:
+    """Residual fields no calculation reads: "Set Residual to Peak" is Yes (spec 037 RF-1, RF-3).
+
+    The fields of the "Residual" block but the checkbox itself, and only for
+    the criteria that have the checkbox: Power Curve and Barton-Bandis have a
+    "Residual" block without it. A missing value is the registry's default
+    (Yes), which is what the calculation takes. The window keeps these fields
+    editable (to untick the box); the report leaves them out.
+    """
+
+    fields = {f.key: f for f in CRITERIA[criterion].fields}
+    if RESIDUAL_TO_PEAK not in fields:
+        return ()
+    if not bool(params.get(RESIDUAL_TO_PEAK, fields[RESIDUAL_TO_PEAK].default)):
+        return ()
+    block = blocks_by_key(criterion).get(RESIDUAL)
+    if block is None:
+        return ()
+    return tuple(key for key in block.fields if key != RESIDUAL_TO_PEAK)
+
+
 #: Short symbols of the fields a summary or a pick button names, per criterion
 #: (the same key is another quantity in another criterion: "d" is D in GHB, d in
 #: Power Curve). Notation of the sources each criterion cites in its help.
