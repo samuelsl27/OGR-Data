@@ -63,7 +63,7 @@ class ManageReportViewsDialog(QDialog):
     def populate(self, select: int = -1) -> None:
         self.list.blockSignals(True)
         self.list.clear()
-        for title in self.views.titles():
+        for title in self.views.titles(translator()):  # spec 038: automatic titles in the window's language
             item = QListWidgetItem(title)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable)
             self.list.addItem(item)
@@ -93,10 +93,11 @@ class ManageReportViewsDialog(QDialog):
 
     def _renamed(self, item: QListWidgetItem) -> None:
         row = self.list.row(item)
+        # spec 038 RF-4: the automatic title confirmed unchanged stays automatic
         try:
-            title = self.views.rename(row, item.text())
+            title = self.views.rename(row, item.text(), translator())
         except ValueError:
-            title = self.views[row].title
+            title = self.views[row].title_text(translator())
         self.list.blockSignals(True)
         item.setText(title)
         self.list.blockSignals(False)

@@ -130,15 +130,14 @@ programa de referencia; en este orden):
     Peak», los campos que ningún cálculo usa y el nombre del criterio en
     las vistas creadas por la API.
 
-Siguientes (03-12-2026, anomalías vistas al validar la spec 037; spec.md
-en borrador, con la entrevista pendiente en sus «Dudas abiertas»):
+Siguientes (03-12-2026, anomalías vistas al validar la spec 037):
 
 28. **038 — Las vistas del informe, enteras en el idioma del informe**
-    (borrador): «Yes» y las opciones de lista en inglés en las tablas de
-    las vistas del informe en español; títulos y gráficas de una vista
-    añadida en otro idioma.
+    (hecha, 2026-12-03): tablas, títulos y gráficas de las vistas en el
+    idioma del informe, también las de una vista añadida en otro idioma
+    (cada gráfica se dibuja en los dos al añadirla).
 29. **039 — El informe de la API y el MCP, también en español**
-    (borrador): `report_generate` sin opción de idioma ni coma decimal.
+    (borrador, con la entrevista pendiente en sus «Dudas abiertas»): `report_generate` sin opción de idioma ni coma decimal.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

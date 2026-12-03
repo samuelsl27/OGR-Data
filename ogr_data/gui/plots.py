@@ -21,12 +21,21 @@ class EnvelopeCanvas(FigureCanvasQTAgg):
     space is "principal" (x is sigma3) or "shear" (x is normal stress);
     the sampler handler receives (space, kind, x_data) on mouse events and
     the menu handler receives (canvas, kind) from the context menu.
+
+    Spec 038: the title and the axis labels come in English (``xlabel`` and
+    ``ylabel`` may hold "{0}" for the stress unit) and are shown translated,
+    so that :meth:`retranslate` can write them again in another language
+    (a report view drawn in both).
     """
 
-    def __init__(self, title: str, xlabel: str, ylabel: str, theme: str = "light", space: str = "principal") -> None:
+    def __init__(
+        self, title: str, xlabel: str, ylabel: str, theme: str = "light", space: str = "principal", unit: str = ""
+    ) -> None:
         self._theme = theme
         self.space = space
-        self._default_title = title
+        self._title_key = title
+        self._label_keys = (xlabel, ylabel)
+        self._unit = unit
         self.options = PlotOptions()
         self.sampler_handler = None  # set by MainWindow: fn(space, kind, x)
         self.menu_handler = None  # set by MainWindow: fn(canvas, kind)
@@ -42,9 +51,8 @@ class EnvelopeCanvas(FigureCanvasQTAgg):
         self.figure = Figure(figsize=(4.0, 4.0), tight_layout=True)
         super().__init__(self.figure)
         self.axes = self.figure.add_subplot(111)
-        self.axes.set_title(title)
-        self.axes.set_xlabel(symbols(xlabel))
-        self.axes.set_ylabel(symbols(ylabel))
+        self.axes.set_title(self._default_title)
+        self._write_axes_labels()
         (self._line,) = self.axes.plot([], [], linewidth=1.8)
         (self._mc_line,) = self.axes.plot([], [], linewidth=1.2, linestyle="--")
         (self._tangent_line,) = self.axes.plot([], [], linewidth=1.3, linestyle="-.")
@@ -282,12 +290,33 @@ class EnvelopeCanvas(FigureCanvasQTAgg):
             axis.set_major_formatter(FuncFormatter(lambda v, _pos, k=scale: localize(f"{v * k:g}")))
         self.draw_idle()
 
-    def set_axes_labels(self, xlabel: str, ylabel: str) -> None:
-        """Relabel the axes (spec 017: display units)."""
+    @property
+    def _default_title(self) -> str:
+        return tr(self._title_key)  # i18n: ignore (keys marked where the canvases are made)
 
+    def _write_axes_labels(self) -> None:
+        xlabel, ylabel = (tr(key).format(self._unit) for key in self._label_keys)  # i18n: ignore (keys marked where made)
         self.axes.set_xlabel(symbols(xlabel))  # spec 025e: σ₃, τ on screen
         self.axes.set_ylabel(symbols(ylabel))
+
+    def set_axes_labels(self, xlabel: str, ylabel: str, unit: str = "") -> None:
+        """Relabel the axes (spec 017: display units); English labels, "{0}" for the unit."""
+
+        self._label_keys = (xlabel, ylabel)
+        self._unit = unit
+        self._write_axes_labels()
         self.apply_theme(self._theme)
+
+    def retranslate(self) -> None:
+        """Write the default title and the axis labels in the active language (spec 038 RF-3).
+
+        A title of the user's own (spec 016) and the legend (names of data)
+        stay as they are (RF-4, RF-5).
+        """
+
+        self._write_axes_labels()
+        self.axes.set_title(self.options.title or self._default_title)
+        self.draw_idle()
 
     def redraw(self, x, y, x_mc=None, y_mc=None) -> None:
         self._line.set_data(x, y)
@@ -373,12 +402,14 @@ class PathCanvas(FigureCanvasQTAgg):
     Stress axes hold internal MPa and show the display unit through a tick
     formatter (spec 017); strain axes are plotted as given. The axis labels
     come in English: shown translated, kept in English for the CSV export
-    (spec 024: files do not change with the language).
+    (spec 024: files do not change with the language). So does the title
+    (spec 038), which :meth:`retranslate` writes again in another language
+    with the labels and the empty-graph notice.
     """
 
     def __init__(self, title: str, xlabel: str, ylabel: str, x_stress: bool, y_stress: bool, theme: str = "light") -> None:
         self._theme = theme
-        self.title = title
+        self._title_key = title
         self._labels = (xlabel, ylabel)
         self._stress_axes = (x_stress, y_stress)
         self._unit = "kPa"
@@ -396,6 +427,24 @@ class PathCanvas(FigureCanvasQTAgg):
         (self._anim_surface,) = self.axes.plot([], [], "--", color="#1f4fd8", linewidth=1.0, zorder=2)
         self.set_display(1.0, "kPa")
         self.apply_theme(theme)
+
+    @property
+    def title(self) -> str:
+        """The graph's title in the active language (the caption of a report view)."""
+
+        return tr(self._title_key)  # i18n: ignore (keys marked where the canvases are made)
+
+    def retranslate(self) -> None:
+        """Title, axis labels and empty-graph notice in the active language (spec 038 RF-3).
+
+        The legend holds names of data and stays as it is (RF-5).
+        """
+
+        self._write_empty_notice()
+        self.set_display(self.display_scale, self._unit)
+
+    def _write_empty_notice(self) -> None:
+        self._empty.set_text("" if self._lines else tr("No stress paths or computed test simulations"))
 
     def show_animation(self, point=None, surface=None) -> None:
         """Mark the animated step (x, y) and draw the current yield surface (xs, ys); MPa."""
@@ -460,7 +509,7 @@ class PathCanvas(FigureCanvasQTAgg):
             (line,) = self.axes.plot(x, y, color=color, **style)
             line.ogr_label = label
             self._lines.append(line)
-        self._empty.set_text("" if self._lines else tr("No stress paths or computed test simulations"))
+        self._write_empty_notice()
         self.axes.relim()
         self.axes.autoscale_view()
         self._legend()

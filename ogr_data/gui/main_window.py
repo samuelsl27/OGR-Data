@@ -309,13 +309,15 @@ class MainWindow(QMainWindow):
         self._sidebar_scroll = scroll
         self._build_sections_menu()
 
+        # spec 038: title and axis labels in English (_t), translated by the canvas, which
+        # can write them again in the other language for a report view
         self._principal = EnvelopeCanvas(
-            tr("Principal Stresses"), tr("sigma3 ({0})").format(self._stress_unit),
-            tr("sigma1 ({0})").format(self._stress_unit), self._theme, space="principal",
+            _t("Principal Stresses"), _t("sigma3 ({0})"), _t("sigma1 ({0})"), self._theme, space="principal",
+            unit=self._stress_unit,
         )
         self._shear = EnvelopeCanvas(
-            tr("Shear - Normal Stresses"), tr("normal stress ({0})").format(self._stress_unit),
-            tr("shear stress ({0})").format(self._stress_unit), self._theme, space="shear",
+            _t("Shear - Normal Stresses"), _t("normal stress ({0})"), _t("shear stress ({0})"), self._theme,
+            space="shear", unit=self._stress_unit,
         )
         for canvas in (self._principal, self._shear):
             canvas.sampler_handler = self._on_plot_event
@@ -329,14 +331,14 @@ class MainWindow(QMainWindow):
         # spec 012: Stress Path Graphs tab (the reference program's four default graphs; the
         # second shows volumetric strain: path tables hold no pore pressure).
         # Axis labels go in English (_t): the canvas translates them on screen
-        # and keeps the English for the CSV headers.
+        # and keeps the English for the CSV headers; so does the title (spec 038).
         self._path_canvases = {
-            "axial": PathCanvas(tr("Axial Stress vs Axial Strain"), _t("Axial Strain"), _t("Axial Stress"), False, True, self._theme),
+            "axial": PathCanvas(_t("Axial Stress vs Axial Strain"), _t("Axial Strain"), _t("Axial Stress"), False, True, self._theme),
             "volumetric": PathCanvas(
-                tr("Volumetric Strain vs Axial Strain"), _t("Axial Strain"), _t("Volumetric Strain"), False, False, self._theme
+                _t("Volumetric Strain vs Axial Strain"), _t("Axial Strain"), _t("Volumetric Strain"), False, False, self._theme
             ),
-            "deviatoric": PathCanvas(tr("q vs Deviatoric Strain"), _t("Deviatoric Strain"), "q", False, True, self._theme),
-            "pq": PathCanvas(tr("q vs p"), "p", "q", True, True, self._theme),
+            "deviatoric": PathCanvas(_t("q vs Deviatoric Strain"), _t("Deviatoric Strain"), "q", False, True, self._theme),
+            "pq": PathCanvas(_t("q vs p"), "p", "q", True, True, self._theme),
         }
         path_page = QWidget()
         path_layout = QVBoxLayout(path_page)
@@ -1685,8 +1687,8 @@ class MainWindow(QMainWindow):
 
     def _set_plot_labels(self) -> None:
         u = self._stress_unit
-        self._principal.set_axes_labels(tr("sigma3 ({0})").format(u), tr("sigma1 ({0})").format(u))
-        self._shear.set_axes_labels(tr("normal stress ({0})").format(u), tr("shear stress ({0})").format(u))
+        self._principal.set_axes_labels(_t("sigma3 ({0})"), _t("sigma1 ({0})"), u)
+        self._shear.set_axes_labels(_t("normal stress ({0})"), _t("shear stress ({0})"), u)
         for canvas in (self._principal, self._shear):
             canvas.set_display_scale(self._scale())
         for canvas in getattr(self, "_path_canvases", {}).values():
@@ -1940,28 +1942,45 @@ class MainWindow(QMainWindow):
                 canvas.apply_theme(self._theme)
         return buffer.getvalue()
 
+    def _view_images(self, canvases) -> dict[str, list[tuple[str, bytes]]]:
+        """Each graph drawn in every language, captioned with its title in it (spec 038 RF-3).
+
+        The caption is the graph's title: a title of the user's own (spec
+        016) stays as written (RF-4), the legend too (RF-5). The canvases go
+        back to the window's language even if a drawing fails.
+        """
+
+        images: dict[str, list[tuple[str, bytes]]] = {}
+        try:
+            for code in i18n.LANGUAGES:
+                with i18n.drawing_language(code):
+                    for canvas in canvases:
+                        canvas.retranslate()
+                    images[code] = [(canvas.axes.get_title(), self._canvas_png(canvas)) for canvas in canvases]
+        finally:
+            for canvas in canvases:
+                canvas.retranslate()
+        return images
+
     def add_view_to_report(self) -> report.ReportView:
-        """Add View To Report: the active graph tab of the selected material."""
+        """Add View To Report: the active graph tab of the selected material.
+
+        Spec 038: the view keeps a copy of the material and its graphs drawn
+        in both languages, so that a report in either is written wholly in it.
+        """
 
         self._store_current()
         material = self._current_material()
         if self._graph_tabs.currentIndex() == 0:
-            kind = tr("Strength Graphs")
-            canvases = [(c.axes.get_title(), c) for c in (self._principal, self._shear)]
+            kind = _t("Strength Graphs")
+            canvases = [self._principal, self._shear]
         else:
-            kind = tr("Stress Path Graphs")
-            canvases = [(c.title, c) for c in self._path_canvases.values()]
+            kind = _t("Stress Path Graphs")
+            canvases = list(self._path_canvases.values())
         sample = self.statusBar().currentMessage() if self._sampler_mode else ""
-        results, groups = report.result_snapshot(material, self._stress_unit)  # spec 032: the groups of the panel
-        view = report.ReportView(
-            title=f"{material.name} - {kind}",
-            material=material.name,
-            criterion=CRITERIA[material.criterion].label,
-            stress_unit=self._stress_unit,
-            parameters=report.parameter_rows(material, self._stress_unit),
-            results=results,
-            result_groups=groups,
-            images=[(caption, self._canvas_png(canvas)) for caption, canvas in canvases],
+        images = self._view_images(canvases)
+        view = report.material_view(
+            material, self._stress_unit, kind, images=images[i18n.current_language()], images_by_lang=images,
             sample=sample,
         )
         self.report_views.add(view)

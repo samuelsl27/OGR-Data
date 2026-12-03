@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import importlib
 import re
-from typing import Callable
+from contextlib import contextmanager
+from typing import Callable, Iterator
 
 LANGUAGES: dict[str, str] = {"en": "English", "es": "Español"}
 #: Decimal separator of each language (what the user reads and types).
@@ -66,6 +67,29 @@ def _apply_locale(code: str) -> None:
     locale = QLocale(QLocale.Language.Spanish, QLocale.Country.Spain) if code == "es" else         QLocale(QLocale.Language.English, QLocale.Country.UnitedStates)
     locale.setNumberOptions(QLocale.NumberOption.OmitGroupSeparator)
     QLocale.setDefault(locale)
+
+
+@contextmanager
+def drawing_language(code: str) -> Iterator[None]:
+    """``tr`` and ``localize`` in ``code`` while the block runs, then as before (spec 038 RF-3).
+
+    For drawing a graph of a report view in the other language: neither
+    Qt's default locale nor the saved choice change, and the language comes
+    back even if the drawing fails. Draw without returning to the event
+    loop: every ``tr`` meanwhile answers in ``code``.
+    """
+
+    global _LANG
+    if code not in LANGUAGES:
+        raise ValueError(f"unknown language {code!r}")
+    if code == "es":
+        spanish()
+    previous = _LANG
+    _LANG = code
+    try:
+        yield
+    finally:
+        _LANG = previous
 
 
 def decimal_point() -> str:

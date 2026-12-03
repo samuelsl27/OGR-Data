@@ -24,6 +24,7 @@ units and data (names) are never translated.
 from __future__ import annotations
 
 import base64
+import copy
 import html
 import math
 import re
@@ -88,6 +89,16 @@ class ReportView:
     objects, written in the report's language when it is built);
     ``results`` is the flat list of derived results, which a view without
     groups shows instead.
+
+    Spec 038: a view made with :func:`material_view` also keeps a copy of
+    the material (``snapshot``), from which the report writes the view's
+    tables in its own language; ``parameters`` and ``results`` (rows written
+    in English) are what a view without it shows. ``title_kind`` is the
+    English type of a view whose title is automatic ("<material> - <type>",
+    written in the report's language); a title the user wrote clears it.
+    ``images_by_lang`` holds the images drawn in each language
+    (``{"en": [...], "es": [...]}``); a report in a language it lacks takes
+    ``images``.
     """
 
     title: str
@@ -100,10 +111,53 @@ class ReportView:
     images: list[tuple[str, bytes]] = field(default_factory=list)
     sample: str = ""  # sampler reading when the view was added (Samples section)
     created: str = ""
+    snapshot: Material | None = None  # spec 038 RF-1
+    title_kind: str = ""  # spec 038 RF-3, RF-4
+    images_by_lang: dict[str, list[tuple[str, bytes]]] = field(default_factory=dict)  # spec 038 RF-3
 
     def __post_init__(self) -> None:
         if not self.created:
             self.created = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    def title_text(self, translate: Translate | None = None) -> str:
+        """The view's title in a language: the automatic one composed in it, or the user's as written."""
+
+        if self.title_kind:
+            return f"{self.material} - {_t(self.title_kind, translate)}"
+        return self.title
+
+
+def material_view(
+    material: Material,
+    unit: str,
+    title_kind: str,
+    images: Iterable[tuple[str, bytes]] = (),
+    images_by_lang: Mapping[str, Sequence[tuple[str, bytes]]] | None = None,
+    sample: str = "",
+) -> ReportView:
+    """A :class:`ReportView` of ``material`` as it is now (Add View To Report).
+
+    ``title_kind`` is the English type of the view ("Strength Graphs"); its
+    title is automatic until the user renames it. The view keeps a deep copy
+    of the material (spec 038): editing the material later changes neither
+    the copy nor the view (spec 015).
+    """
+
+    results, groups = result_snapshot(material, unit)  # spec 032: the groups of the panel
+    return ReportView(
+        title=f"{material.name} - {title_kind}",
+        material=material.name,
+        criterion=CRITERIA[material.criterion].label,
+        stress_unit=unit,
+        parameters=parameter_rows(material, unit),
+        results=results,
+        result_groups=groups,
+        images=list(images),
+        sample=sample,
+        snapshot=copy.deepcopy(material),
+        title_kind=title_kind,
+        images_by_lang={lang: list(pictures) for lang, pictures in (images_by_lang or {}).items()},
+    )
 
 
 class ReportViews:
@@ -121,8 +175,10 @@ class ReportViews:
     def __getitem__(self, index: int) -> ReportView:
         return self.views[index]
 
-    def titles(self) -> list[str]:
-        return [v.title for v in self.views]
+    def titles(self, translate: Translate | None = None) -> list[str]:
+        """The views' titles in a language (spec 038: an automatic title is composed in it)."""
+
+        return [v.title_text(translate) for v in self.views]
 
     def add(self, view: ReportView) -> int:
         self.views.append(view)
@@ -143,11 +199,21 @@ class ReportViews:
         self.views.insert(target, self.views.pop(index))
         return target
 
-    def rename(self, index: int, title: str) -> str:
+    def rename(self, index: int, title: str, translate: Translate | None = None) -> str:
+        """Give a view the title the user wrote; ``translate`` is the language it is shown in.
+
+        Spec 038 RF-4: the automatic title written back unchanged leaves the
+        title automatic (it keeps following the report's language).
+        """
+
         title = title.strip()
         if not title:
             raise ValueError("view title cannot be empty")
-        self.views[index].title = title
+        view = self.views[index]
+        if title == view.title_text(translate):
+            return title
+        view.title = title
+        view.title_kind = ""
         return title
 
     def clear(self) -> None:
@@ -498,21 +564,29 @@ class _Builder:
         tr = self._t
         parts = []
         for i, v in enumerate(self.views, 1):
-            figures = "".join(_image(caption, png) for caption, png in v.images)
+            # spec 038 RF-3: the images drawn in the report's language, if the view has them
+            images = v.images_by_lang.get(self.lang) or v.images
+            figures = "".join(_image(caption, png) for caption, png in images)
             # spec 037 RF-5: a view holding the registry key shows the criterion's name
             criterion = CRITERIA[v.criterion].label if v.criterion in CRITERIA else v.criterion
             meta = f"{_e(v.material)} · {_e(tr(criterion))} · {_e(v.created)}" if v.material else _e(v.created)
+            # spec 038 RF-1: a view with its copy of the material writes its tables now, in the
+            # report's language, as "Defined Material Models" does; one without, its stored rows
+            if v.snapshot is not None:
+                parameters = parameter_rows(v.snapshot, v.stress_unit, self.translate)
+                results = computed_rows(v.snapshot, v.stress_unit, self.translate)
+            else:
+                parameters = [(tr(k), value) for k, value in v.parameters]
+                results = [(tr(k), value) for k, value in v.results]
             tables = ""
-            if v.parameters:
-                rows = [(tr(k), value) for k, value in v.parameters]
-                tables += f"<div><h4>{_e(self._t('Parameters ({0})').format(v.stress_unit))}</h4>{_kv_table(rows)}</div>"
+            if parameters:
+                tables += f"<div><h4>{_e(self._t('Parameters ({0})').format(v.stress_unit))}</h4>{_kv_table(parameters)}</div>"
             if v.result_groups:  # spec 032: the groups the panel showed, in the view's unit
                 tables += f"<div>{self._groups_html(v.result_groups, v.stress_unit)}</div>"
-            elif v.results:
-                rows = [(tr(k), value) for k, value in v.results]
-                tables += f"<div><h4>{_e(self._t('Computed'))}</h4>{_kv_table(rows)}</div>"
+            elif results:
+                tables += f"<div><h4>{_e(self._t('Computed'))}</h4>{_kv_table(results)}</div>"
             parts.append(
-                f'<div class="view" id="view-{i}"><h3>{i}. {_e(v.title)}</h3>'
+                f'<div class="view" id="view-{i}"><h3>{i}. {_e(v.title_text(self.translate))}</h3>'
                 f'<p class="muted">{meta}</p>'
                 f'<div class="figures">{figures}</div>'
                 f'<div class="pair">{tables}</div></div>'
@@ -520,7 +594,7 @@ class _Builder:
         return "".join(parts)
 
     def samples(self) -> str:
-        rows = [[v.title, v.sample] for v in self.views if v.sample]
+        rows = [[v.title_text(self.translate), v.sample] for v in self.views if v.sample]
         if not rows:
             return ""
         header = [self._t("View"), self._t("Sampler reading")]
