@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+cff-version: 1.2.0
+message: "If OGR Data contributes to published work, please cite it as below."
+type: software
+title: "OGR Data: rock and soil strength properties for the OpenGeoRock suite"
+abstract: >-
+  Open-source desktop program, Python API and MCP server for rock and soil
+  strength properties: ten strength criteria (generalized Hoek-Brown,
+  Mohr-Coulomb, Barton-Bandis, Power Curve, Drucker-Prager, Cam-Clay,
+  Modified Cam-Clay, Softening-Hardening, NorSand), parameter estimation
+  from GSI charts and bibliographic tables, fitting and calibration to
+  laboratory data, element test simulation, USCS classification, a
+  materials database and HTML reports.
+authors:
+  - family-names: "Sáez López"
+    given-names: "Samuel"
+    affiliation: "Universidad Politécnica de Cartagena"
+repository-code: "https://github.com/samuelsl27/OGR-Data"
+url: "https://opengeorock.org"
+license: AGPL-3.0-or-later
+version: "0.1.0"
+date-released: "2026-12-03"
+keywords:
+  - geotechnical engineering
+  - rock mechanics
+  - soil mechanics
+  - Hoek-Brown
+  - Geological Strength Index
+  - Mohr-Coulomb
+  - Barton-Bandis
+  - critical state
+  - laboratory testing
