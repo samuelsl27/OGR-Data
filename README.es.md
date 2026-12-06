@@ -14,7 +14,8 @@ De una carta GSI o una caja de ensayos triaxiales a los parámetros de
 resistencia que necesita tu modelo de talud o de túnel, con cada fórmula
 citada y cada número contrastado con una referencia publicada.
 
-[![tests](https://img.shields.io/badge/tests-448%20en%20verde-brightgreen)](#tests-y-validación)
+[![versión](https://img.shields.io/github/v/release/samuelsl27/OGR-Data?label=versi%C3%B3n)](#descarga)
+[![tests](https://img.shields.io/badge/tests-504%20en%20verde-brightgreen)](#tests-y-validación)
 [![licencia](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](#instalación)
 [![Qt](https://img.shields.io/badge/interfaz-PySide6%20(Qt%206)-41cd52)](#instalación)
@@ -58,6 +59,7 @@ demostración, generados para la imagen.</sub>
   - [Idiomas, temas y unidades](#idiomas-temas-y-unidades)
   - [Paso al resto de la suite](#paso-al-resto-de-la-suite)
 - [Tests y validación](#tests-y-validación)
+- [Descarga](#descarga)
 - [Instalación](#instalación)
 - [Primeros pasos](#primeros-pasos)
 - [Programarlo: la API de Python](#programarlo-la-api-de-python)
@@ -362,7 +364,7 @@ una versión tabular para hojas de cálculo.
 
 ## Tests y validación
 
-**448 tests**, en paralelo en torno a un minuto (`tests/_runner.py`, un
+**504 tests**, en paralelo en torno a un minuto (`tests/_runner.py`, un
 proceso por archivo de test, y una corrida completa en serie cada 100
 commits). Los tests numéricos se comparan con **referencias externas**,
 nunca con una instantánea de lo que imprime el propio programa:
@@ -387,6 +389,29 @@ texto visible pasa por la traducción (un test falla si a un texto le falta
 el español), toda acción está en un menú, cada diálogo se revisa con la
 guía de UX del proyecto y ningún test deja ajustes, idioma o tema
 cambiados para el siguiente.
+
+---
+
+## Descarga
+
+Programas listos para usar, sin instalar Python, en la
+**[página de versiones](https://github.com/samuelsl27/OGR-Data/releases/latest)**:
+
+| Sistema | Archivo | Cómo se abre |
+|---|---|---|
+| Windows 10/11 (x64) | `OGR-Data-<versión>-windows-x64.zip` | Descomprímelo y abre `OGR Data.exe` |
+| macOS (Apple Silicon) | `OGR-Data-<versión>-macos-arm64.dmg` | Arrastra `OGR Data.app` a Aplicaciones |
+| Linux (x86_64) | `OGR-Data-<versión>-linux-x86_64.tar.gz` | Extráelo y ejecuta `./ogr-data` |
+
+Los ejecutables no están firmados: la primera vez Windows SmartScreen pide
+confirmación (*Más información → Ejecutar de todas formas*) y macOS lleva
+a *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*. El
+`README.txt` de cada archivo lo explica. La API de Python y el servidor
+MCP se instalan desde el código fuente (abajo).
+
+Para compilar el ejecutable de tu sistema: `python -m pip install -e ".[build]"`
+y después `python packaging/build.py` (congela el programa con PyInstaller,
+pasa su autocomprobación y deja el archivo en `build/release/`).
 
 ---
 

@@ -20,7 +20,8 @@ def reference_file(path: Path) -> Path:
 
     path = Path(path)
     if not path.exists():
-        raise unittest.SkipTest(f"needs {path.name}, a private example of ../Referencias (not in the repository)")
+        what = "the folder of" if not path.suffix else f"{path.name}, one of"
+        raise unittest.SkipTest(f"needs {what} the private examples of ../Referencias (not in the repository)")
     return path
 
 

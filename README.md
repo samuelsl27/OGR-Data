@@ -14,7 +14,8 @@ From a GSI chart or a box of triaxial results to the strength parameters
 your slope or tunnel model needs, with every formula cited and every number
 checked against a published reference.
 
-[![tests](https://img.shields.io/badge/tests-448%20passing-brightgreen)](#tests-and-validation)
+[![release](https://img.shields.io/github/v/release/samuelsl27/OGR-Data)](#download)
+[![tests](https://img.shields.io/badge/tests-504%20passing-brightgreen)](#tests-and-validation)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](#installation)
 [![Qt](https://img.shields.io/badge/GUI-PySide6%20(Qt%206)-41cd52)](#installation)
@@ -58,6 +59,7 @@ Demo data, generated for the picture.</sub>
   - [Languages, themes and units](#languages-themes-and-units)
   - [Hand-off to the rest of the suite](#hand-off-to-the-rest-of-the-suite)
 - [Tests and validation](#tests-and-validation)
+- [Download](#download)
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [Scripting: the Python API](#scripting-the-python-api)
@@ -349,7 +351,7 @@ version for spreadsheets.
 
 ## Tests and validation
 
-**448 tests**, run in parallel in about a minute
+**504 tests**, run in parallel in about a minute
 (`tests/_runner.py`, one process per test file, plus a full serial run
 every 100 commits). The numerical tests compare against **external
 references**, never against a snapshot of the program's own output:
@@ -373,6 +375,29 @@ Interface tests build the real windows off-screen: every visible text goes
 through translation (a test fails if a string has no Spanish), every action
 is in a menu, every dialog is checked against the project's UX guidelines,
 and no test leaks settings, language or theme into the next.
+
+---
+
+## Download
+
+Ready-to-run programs, no Python needed, on the
+**[Releases page](https://github.com/samuelsl27/OGR-Data/releases/latest)**:
+
+| System | File | How to start it |
+|---|---|---|
+| Windows 10/11 (x64) | `OGR-Data-<version>-windows-x64.zip` | Unzip it and open `OGR Data.exe` |
+| macOS (Apple Silicon) | `OGR-Data-<version>-macos-arm64.dmg` | Drag `OGR Data.app` to Applications |
+| Linux (x86_64) | `OGR-Data-<version>-linux-x86_64.tar.gz` | Extract it and run `./ogr-data` |
+
+The executables are not signed: the first time, Windows SmartScreen asks
+you to confirm (*More info → Run anyway*), and macOS sends you to
+*System Settings → Privacy & Security → Open Anyway*. The `README.txt`
+inside each archive has the details. The Python API and the MCP server are
+installed from the source code (below).
+
+To build the executable of your own system: `python -m pip install -e ".[build]"`,
+then `python packaging/build.py` (it freezes the program with PyInstaller,
+runs its self-test and writes the archive to `build/release/`).
 
 ---
 

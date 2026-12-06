@@ -155,10 +155,13 @@ libre). Lo que quedaba pasa a tres borradores:
 32. **042 — Variables de los ejes en las Stress Path Graphs** (borrador):
     el «Axis Type» del editor de gráfica, pendiente de la 021.
 
-33. **043 — Primera release (v0.1.0) con ejecutables** (borrador,
-    06-12-2026; va antes que 040–042): ejecutables portátiles para
-    Windows, macOS (Apple Silicon) y Linux compilados en GitHub Actions al
-    subir la etiqueta, con autocomprobación y release en GitHub.
+33. **043 — Primera release (v0.1.0) con ejecutables** (hecha,
+    2026-12-06; antes que 040–042): ejecutables portátiles para Windows,
+    macOS (Apple Silicon) y Linux compilados en GitHub Actions al subir la
+    etiqueta, con la suite en los tres sistemas (tests saltados y
+    listados donde falta algo), autocomprobación de cada ejecutable y
+    release en GitHub. Dos anomalías abiertas de maquetación en macOS y
+    Linux (specs 029 y 034), en las notas de la versión.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

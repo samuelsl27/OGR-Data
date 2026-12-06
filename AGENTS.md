@@ -56,6 +56,13 @@ sale en cuadros.
 El runner no filtra: corre todo. Un test suelto se prueba importando su
 archivo en un script; la evidencia de una tarea es siempre la suite entera.
 
+Un test que necesita algo que la máquina no tiene (los ejemplos privados de
+`../Referencias`, las fuentes de Windows) o que mide tiempos en la CI lanza
+`unittest.SkipTest` con su motivo (`tests/_needs.py`, spec 043): el runner
+lo cuenta aparte (`Skipped: N`) y lo lista al final; no cuenta como
+aprobado. En el PC de desarrollo no se salta ninguno: si sale un
+`Skipped`, algo falta y se dice.
+
 Dos modos (spec 035), y los dos valen como puerta:
 
 - **En paralelo**, por defecto: cada archivo de test en su propio proceso,
