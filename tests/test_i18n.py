@@ -39,7 +39,7 @@ SAME_WORDS = {
     "Hoek", "Brown", "Marinos", "Mohr", "Coulomb", "Barton", "Bandis",
     "Drucker", "Prager", "Cam", "Clay", "NorSand", "Mogi", "Deere", "Carter", "Diederichs", "Priest",
     "Hudson", "Palmstrom", "Choubey", "UFC", "ASTM", "NRCS", "FHWA", "CANMET", "MnDOT", "Excel", "sigma",
-    "sigma1", "sigma3", "sig3max", "sigci", "sigcm", "sigt", "sigc", "phi", "tau", "JRC", "JCS", "Erm",
+    "sigma1", "sigma2", "sigma3", "sig3max", "sigci", "sigcm", "sigt", "sigc", "phi", "tau", "JRC", "JCS", "Erm",
     "Ei", "mb", "mi", "PRE", "ARMA", "Data", "Copy", "Linear",
     # the same in Spanish (registry labels): directions, Cam-Clay symbols, solver names, authors
     "Axial", "Lateral", "Vertical", "Kappa", "Lambda", "OCR", "Phi", "Simplex", "Levenberg", "Marquardt",
@@ -187,6 +187,9 @@ def registry_labels() -> set[str]:
     from ogr_data.core import project as pr
 
     labels.add(pr.READ_ONLY_REASON)
+    from ogr_data.core import path_graphs as pg
+
+    labels.update(pg.NAMES)  # spec 042: the axis variables of the Stress Path Graphs
     # "{0} to {1}" has no word of three letters, but it is translated ("de {0} a {1}")
     return {x for x in labels if _needs_translation(x)} | {rg.RANGE_TEXT}
 

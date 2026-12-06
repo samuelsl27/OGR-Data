@@ -62,6 +62,7 @@ _SYMBOLS = [
     (r"\bsigma3max\b", "σ₃max"),
     (r"\bsig3max\b", "σ₃max"),
     (r"\bsigma1\b", "σ₁"),
+    (r"\bsigma2\b", "σ₂"),  # spec 042
     (r"\bsigma3\b", "σ₃"),
     (r"\bsigma_n\b", "σn"),
     (r"\bsigci\b", "σci"),

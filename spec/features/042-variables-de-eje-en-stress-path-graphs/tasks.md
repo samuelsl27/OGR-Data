@@ -18,7 +18,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Núcleo (sin Qt)**
 
-- [ ] **T2** Catálogo de las 27 variables en `core/path_graphs.py`
+- [x] **T2** Catálogo de las 27 variables en `core/path_graphs.py`
   (clave, nombre inglés, magnitud, orden de las capturas), `sigma2` → σ₂
   en `symbols()`, nombres en español en `es_main.py` y `test_i18n`
   recogiendo el catálogo — RF-2, RF-3.
