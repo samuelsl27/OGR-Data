@@ -19,9 +19,12 @@ them and the simple-shear path table holds them.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Mapping
 
 import numpy as np
+
+from .graph_options import PlotOptions
 
 STRESS = "stress"
 STRAIN = "strain"
@@ -208,3 +211,137 @@ def from_simulation(result) -> SeriesState:
         np.asarray(result.pore_pressure, dtype=float),
         np.asarray(result.eps_q, dtype=float),
     )
+
+
+# ------------------------------------------------------------------ the layout
+
+#: The four graphs of the reference program (and of OGR before spec 042): (id, x, y).
+DEFAULT_GRAPHS = (
+    ("axial", "axial_strain", "axial_stress"),
+    ("volumetric", "axial_strain", "volumetric_strain"),
+    ("deviatoric", "deviatoric_strain", "q"),
+    ("pq", "p", "q"),
+)
+MAX_GRAPHS = 6  # six fit at 1366x768 (RF-6, U1)
+#: Axes of an added graph: the usual triaxial graph that is not among the four.
+NEW_GRAPH_AXES = ("axial_strain", "pore_pressure")
+#: Why a graph cannot be added or removed (English; shown translated).
+TOO_MANY_GRAPHS = "The tab holds at most six graphs."
+LAST_GRAPH = "The tab keeps at least one graph."
+
+
+def _options_dict(options: PlotOptions) -> dict:
+    data = options.to_dict()
+    data.pop("styles", None)  # the series of a path graph keep their path's or test's colour
+    return data
+
+
+@dataclass
+class GraphSpec:
+    """One Stress Path Graph: its id, the variables of its axes and its options (spec 016)."""
+
+    id: str
+    x: str
+    y: str
+    options: PlotOptions = field(default_factory=PlotOptions)
+
+    @property
+    def x_variable(self) -> Variable:
+        return BY_KEY[self.x]
+
+    @property
+    def y_variable(self) -> Variable:
+        return BY_KEY[self.y]
+
+    def set_variable(self, axis: str, key: str) -> None:
+        """Change the variable of ``axis`` ("x" or "y"); a new variable takes the automatic range."""
+
+        if key not in BY_KEY:
+            raise KeyError(key)
+        if getattr(self, axis) == key:
+            return
+        setattr(self, axis, key)
+        setattr(self.options, f"{axis}_range", None)  # the range was of another magnitude
+
+    def copy(self) -> "GraphSpec":
+        return GraphSpec.from_dict(self.to_dict())
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "x": self.x, "y": self.y, "options": _options_dict(self.options)}
+
+    @classmethod
+    def from_dict(cls, data) -> "GraphSpec | None":
+        """The graph of a file, or None if it is not one (unknown variable, no id)."""
+
+        if not isinstance(data, Mapping):
+            return None
+        gid, x, y = data.get("id"), data.get("x"), data.get("y")
+        if not isinstance(gid, str) or not gid or x not in BY_KEY or y not in BY_KEY:
+            return None
+        raw = data.get("options")
+        try:
+            options = PlotOptions.from_dict(raw) if isinstance(raw, Mapping) else PlotOptions()
+        except (TypeError, ValueError, IndexError):
+            options = PlotOptions()
+        return cls(gid, x, y, options)
+
+
+def default_layout() -> list[GraphSpec]:
+    return [GraphSpec(gid, x, y) for gid, x, y in DEFAULT_GRAPHS]
+
+
+def read_layout(raw) -> list[GraphSpec]:
+    """The graphs stored in a project (``graph_options["path_graphs"]``), read safely.
+
+    No key (a new project, or one saved before spec 042): the four default
+    graphs (RF-10). Invalid entries and repeated ids are skipped; at most
+    :data:`MAX_GRAPHS`; if none is left, the four default graphs.
+    """
+
+    if not isinstance(raw, (list, tuple)):
+        return default_layout()
+    layout: list[GraphSpec] = []
+    for entry in raw:
+        spec = GraphSpec.from_dict(entry)
+        if spec is not None and spec.id not in {g.id for g in layout}:
+            layout.append(spec)
+        if len(layout) == MAX_GRAPHS:
+            break
+    return layout or default_layout()
+
+
+def write_layout(layout: list[GraphSpec]) -> list[dict]:
+    return [spec.to_dict() for spec in layout]
+
+
+def is_default(layout: list[GraphSpec]) -> bool:
+    return write_layout(layout) == write_layout(default_layout())
+
+
+def add_reason(layout: list[GraphSpec]) -> str | None:
+    """Why no graph can be added (:data:`TOO_MANY_GRAPHS`), or None."""
+
+    return TOO_MANY_GRAPHS if len(layout) >= MAX_GRAPHS else None
+
+
+def remove_reason(layout: list[GraphSpec]) -> str | None:
+    """Why no graph can be removed (:data:`LAST_GRAPH`), or None."""
+
+    return LAST_GRAPH if len(layout) <= 1 else None
+
+
+def new_graph(layout: list[GraphSpec]) -> GraphSpec:
+    """A graph to add: :data:`NEW_GRAPH_AXES`, with an id no graph of ``layout`` has."""
+
+    taken = {g.id for g in layout}
+    n = len(DEFAULT_GRAPHS) + 1
+    while f"graph{n}" in taken:
+        n += 1
+    return GraphSpec(f"graph{n}", *NEW_GRAPH_AXES)
+
+
+def grid_shape(count: int) -> tuple[int, int]:
+    """(rows, columns) of the tab's grid: one column for one graph, two up to four, three for five and six."""
+
+    columns = 1 if count <= 1 else 2 if count <= 4 else 3
+    return max(1, -(-count // columns)), columns

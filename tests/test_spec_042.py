@@ -231,3 +231,65 @@ def test_unverified_path_and_failed_test_give_a_reason() -> None:
     drawn = st.StressPath(test_type="triaxial", loading="Axial", steps=steps)
     assert pg.from_stress_path(drawn) is not None and pg.path_reason(drawn) is None
     assert pg.NOT_SIMULATED.format("the simulation did not converge") == "not simulated: the simulation did not converge"
+
+
+# ------------------------------------------------------------------ T6: the layout
+
+
+def test_default_layout_is_today() -> None:
+    layout = pg.default_layout()
+    assert [(g.id, g.x, g.y) for g in layout] == [
+        ("axial", "axial_strain", "axial_stress"), ("volumetric", "axial_strain", "volumetric_strain"),
+        ("deviatoric", "deviatoric_strain", "q"), ("pq", "p", "q")]
+    assert pg.is_default(layout) and pg.read_layout(None) == layout and pg.read_layout({}) == layout
+
+
+def test_layout_round_trip() -> None:
+    from ogr_data.core.graph_options import PlotOptions
+
+    layout = pg.default_layout()
+    extra = pg.new_graph(layout)
+    assert (extra.id, extra.x, extra.y) == ("graph5", "axial_strain", "pore_pressure")
+    extra.options = PlotOptions(title="u", grid=False, square_axis=True, labels_inside=True, x_range=(0.0, 0.1),
+                                y_range=(-0.05, 0.2))
+    layout.append(extra)
+    raw = pg.write_layout(layout)
+    assert "styles" not in raw[-1]["options"]
+    again = pg.read_layout(raw)
+    assert pg.write_layout(again) == raw and not pg.is_default(again)
+    assert again[-1].options.x_range == (0.0, 0.1) and again[-1].options.labels_inside
+    # a new variable takes the automatic range; the other axis keeps its own
+    again[-1].set_variable("x", "deviatoric_strain")
+    assert again[-1].options.x_range is None and again[-1].options.y_range == (-0.05, 0.2)
+    again[-1].set_variable("y", "pore_pressure")  # the same: nothing changes
+    assert again[-1].options.y_range == (-0.05, 0.2)
+
+
+def test_invalid_layouts_are_read_safely() -> None:
+    good = {"id": "g", "x": "p", "y": "q"}
+    assert [g.id for g in pg.read_layout([good, {"id": "h", "x": "nope", "y": "q"}, 7, {"x": "p", "y": "q"}])] == ["g"]
+    assert [g.id for g in pg.read_layout([good, dict(good, x="sigma1")])] == ["g"]  # repeated id
+    assert pg.is_default(pg.read_layout([]))  # nothing left: the four
+    assert pg.is_default(pg.read_layout([{"id": "z", "x": "bad", "y": "bad"}]))
+    many = [{"id": f"g{i}", "x": "p", "y": "q"} for i in range(9)]
+    assert len(pg.read_layout(many)) == pg.MAX_GRAPHS == 6
+    odd = pg.read_layout([{"id": "g", "x": "p", "y": "q", "options": {"x_range": [5, 1], "grid": False}}])
+    assert odd[0].options.x_range is None and odd[0].options.grid is False
+    assert pg.read_layout([{"id": "g", "x": "p", "y": "q", "options": "junk"}])[0].options.grid is True
+
+
+def test_add_and_remove_limits_with_reason() -> None:
+    layout = pg.default_layout()
+    assert pg.add_reason(layout) is None and pg.remove_reason(layout) is None
+    while pg.add_reason(layout) is None:
+        layout.append(pg.new_graph(layout))
+    assert len(layout) == 6 and pg.add_reason(layout) == pg.TOO_MANY_GRAPHS
+    assert len({g.id for g in layout}) == 6
+    del layout[4]  # graph5 removed: the next is graph5 again, never a repeated id
+    assert pg.new_graph(layout).id == "graph5"
+    one = layout[:1]
+    assert pg.remove_reason(one) == pg.LAST_GRAPH
+
+
+def test_grid_shape() -> None:
+    assert [pg.grid_shape(n) for n in range(1, 7)] == [(1, 1), (1, 2), (2, 2), (2, 2), (2, 3), (2, 3)]

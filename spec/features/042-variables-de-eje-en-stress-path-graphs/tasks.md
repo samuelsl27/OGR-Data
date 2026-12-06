@@ -43,7 +43,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
     `test_uniaxial_path_pore_pressure_is_zero` y
     `test_unverified_path_and_failed_test_give_a_reason` en verde, y los
     tests de la spec 021 sin cambios.
-- [ ] **T6** Disposición: `GraphSpec` con opciones de la spec 016 sin
+- [x] **T6** Disposición: `GraphSpec` con opciones de la spec 016 sin
   estilos, las cuatro por defecto con sus ids, ida y vuelta, lectura
   tolerante, reglas de añadir (máx. 6) y quitar (no la última) con
   motivo, ids nuevos sin repetir y forma de la rejilla — RF-6, RF-7,
