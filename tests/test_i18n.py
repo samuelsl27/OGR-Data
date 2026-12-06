@@ -181,6 +181,12 @@ def registry_labels() -> set[str]:
     from ogr_data.core import parameter_blocks as pb
 
     labels.update(pb.TITLES.values())  # spec 033: the titles of the blocks of parameters
+    # spec 041: what a rock-mass calibration fits, and why a fit has no prediction interval
+    labels.update(cal.ROCK_MASS_FITS.values())
+    labels.update({cal.TOO_FEW_POINTS, cal.ILL_CONDITIONED})
+    from ogr_data.core import project as pr
+
+    labels.add(pr.READ_ONLY_REASON)
     # "{0} to {1}" has no word of three letters, but it is translated ("de {0} a {1}")
     return {x for x in labels if _needs_translation(x)} | {rg.RANGE_TEXT}
 

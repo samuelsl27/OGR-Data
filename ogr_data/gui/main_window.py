@@ -264,6 +264,17 @@ class MainWindow(QMainWindow):
         material_form.addRow(tr("Name"), self._name_edit)
         material_form.addRow(tr("Failure criterion"), self._criterion_combo)
         material_layout.addLayout(material_form)
+        # spec 041 RF-9, RF-11, U15: a calibrated material says why its strength is read only, and the way out
+        self._read_only_notice = QWidget()
+        notice_row = WrapRow(self._read_only_notice)
+        self._read_only_text = QLabel()
+        self._read_only_text.setWordWrap(True)
+        self._read_only_duplicate = QPushButton(tr("Duplicate as Editable"))
+        self._read_only_duplicate.clicked.connect(self._duplicate_material)
+        notice_row.addWidget(self._read_only_text)
+        notice_row.addWidget(self._read_only_duplicate)
+        self._read_only_notice.setVisible(False)
+        material_layout.addWidget(self._read_only_notice)
         self._classifier_button = QPushButton(tr("Soil classifier (USCS)…"))
         self._classifier_button.clicked.connect(self._open_classifier)
         self._fit_button = QPushButton(tr("Fit lab data…"))
@@ -497,7 +508,9 @@ class MainWindow(QMainWindow):
         materials_menu.addAction(tr("Add Rock Template"), lambda: self._add_material("rock"))
         materials_menu.addAction(tr("Add Soil Template"), lambda: self._add_material("soil"))
         materials_menu.addSeparator()
-        materials_menu.addAction(tr("Duplicate Material"), self._duplicate_material)
+        # spec 041 RF-11: «Duplicate as Editable» while the material is calibrated (_apply_read_only)
+        self._duplicate_act = materials_menu.addAction(tr("Duplicate Material"), self._duplicate_material)
+        self._materials_menu = materials_menu
         materials_menu.addAction(tr("Rename Material"), self._rename_material)
         materials_menu.addAction("Color…", self._choose_material_color)  # i18n: ignore (same in Spanish)
         materials_menu.addAction(tr("Automatic color"), lambda: self._set_material_color(""))
@@ -1120,8 +1133,9 @@ class MainWindow(QMainWindow):
         if self._loading or not self._widgets:
             return
         material = self._current_material()
-        material.criterion = self._criterion_combo.currentData()
-        material.parameters = self._params()
+        if not material.read_only:  # spec 041 RF-9: a calibrated material keeps the strength of its fit
+            material.criterion = self._criterion_combo.currentData()
+            material.parameters = self._params()
         material.sig3max_mpa = self._sig3max_mpa()
         material.application = projects.Application(
             self._application_combo.currentData(), self._unit_weight_mn(), self._app_depth.value()
@@ -1161,6 +1175,7 @@ class MainWindow(QMainWindow):
             self._apply_project(material.criterion, dict(material.parameters), material.sig3max_mpa)
             self._update_application()
             self._name_edit.setText(material.name)
+            self._update_mode_fields(self._params())  # spec 041: read only or not, for this material
         finally:
             self._loading = False
         self.refresh()
@@ -1234,6 +1249,8 @@ class MainWindow(QMainWindow):
         self._populate_tree()
 
     def _duplicate_material(self) -> None:
+        """A copy next to the selected material, always editable (spec 041 RF-11: «Duplicate as Editable»)."""
+
         self._store_current()
         index = self._project.duplicate(self._current)
         self._load_material(index)
@@ -1287,7 +1304,8 @@ class MainWindow(QMainWindow):
         menu.addAction(tr("Add Soil Template"), lambda: self._add_material("soil"))
         if item is not None:
             menu.addSeparator()
-            menu.addAction(tr("Duplicate Material"), self._duplicate_material)
+            duplicate = tr("Duplicate as Editable") if self._current_material().read_only else tr("Duplicate Material")
+            menu.addAction(duplicate, self._duplicate_material)
             menu.addAction(tr("Rename"), self._rename_material)
             menu.addAction("Color…", self._choose_material_color)  # i18n: ignore (same in Spanish)
             menu.addAction(tr("Automatic color"), lambda: self._set_material_color(""))
@@ -1452,14 +1470,21 @@ class MainWindow(QMainWindow):
         self._store_current()
         dialog = CalibrationDialog(self, self._project, self._current, self._stress_unit)
         if dialog.exec() and dialog.result is not None:
-            self.add_calibrated_material(dialog.name.text(), dialog.result)
+            self.add_calibrated_material(dialog.name.text(), dialog.result, dialog.record())
         elif dialog.wants_failure_states:  # spec 025a (B4)
             self._define_failure_states()
 
-    def add_calibrated_material(self, name: str, result) -> int:
-        """New material from a calibration (the source material is not changed)."""
+    def add_calibrated_material(self, name: str, result, record: dict | None = None) -> int:
+        """New, calibrated (read-only) material from a calibration; the source material is not changed.
 
-        material = factory.from_calibration(name, result, self._current_material().sig3max_mpa)
+        ``record``: what it keeps of the fit (spec 041; the dialog's, with
+        the prediction interval if asked); by default, without an interval.
+        """
+
+        from ..core import calibration as cal
+
+        record = record if record is not None else cal.calibration_record(result)
+        material = factory.from_calibration(name, result, self._current_material().sig3max_mpa, record)
         self._store_current()
         index = self._project.append(material)
         self._load_material(index)
@@ -1625,6 +1650,30 @@ class MainWindow(QMainWindow):
         columns = [(f"{label} {x_name}", f"{label} {y_name}", x * kx, y * ky) for label, x, y in canvas.series_data()]
         if columns:
             series_export.write_series_csv(path, columns, unit="")
+
+    def _draw_bands(self) -> None:
+        """Prediction intervals of the visible calibrated materials (spec 041 RF-5).
+
+        Only on the graph of the space of their data: sigma1-sigma3 for a
+        triaxial calibration, tau-sigma_n for direct shear (the interval of a
+        new test of that kind; it is not defined in the other space). The
+        curves come from the core (``calibration.prediction_band``) over the
+        sigma3 or sigma_n of the material's envelope, in MPa as the canvas.
+        """
+
+        from ..core import calibration as cal
+
+        principal, shear = [], []
+        for material in self._project.materials:
+            band = cal.material_band(material) if material.visible else None
+            if band is None:
+                continue
+            level = i18n.localize(format_number(band["level"]))
+            label = f"{material.name}: " + tr("prediction interval {0} %").format(level)
+            (principal if band["space"] == "principal" else shear).append(
+                (label, band["x"], band["lower"], band["upper"], self._material_color(material)))
+        self._principal.set_bands(principal)
+        self._shear.set_bands(shear)
 
     def _draw_other_materials(self) -> None:
         """The other visible materials, in their colors, on both plots."""
@@ -2038,7 +2087,11 @@ class MainWindow(QMainWindow):
 
         The mapping is core.material_results.fit_to_parameters (shared with
         the API); values are registry kPa/deg, shown in the display unit.
+        A calibrated material refuses it (spec 041 RF-9).
         """
+
+        if self._refuse_read_only():
+            return
 
         target, values = mr.fit_to_parameters(result)
         idx = self._criterion_combo.findData(target)
@@ -2464,6 +2517,13 @@ class MainWindow(QMainWindow):
         return forms
 
     def _rebuild_form(self) -> None:
+        if self._project.materials and self._current_material().read_only:
+            # spec 041 RF-9: the criterion of a calibrated material does not change
+            kept = self._current_material().criterion
+            if self._criterion_combo.currentData() != kept:
+                self._criterion_combo.blockSignals(True)
+                self._criterion_combo.setCurrentIndex(self._criterion_combo.findData(kept))
+                self._criterion_combo.blockSignals(False)
         criterion_key = self._criterion_combo.currentData()
         self._stiffness_box.set_criterion(criterion_key)
         forms = self._build_blocks(criterion_key)
@@ -2653,11 +2713,56 @@ class MainWindow(QMainWindow):
             self._deduce_button.setEnabled(direct)
             if not direct:
                 self._deduce_note.setVisible(False)
+        self._apply_read_only()
+
+    def _apply_read_only(self) -> None:
+        """A calibrated material: criterion, parameters, Pick, Fit and Deduce disabled with the reason (spec 041 RF-9).
+
+        The rule is the core's (``Material.read_only``); name, colour,
+        range, stiffness and the data stay editable (RF-10).
+        """
+
+        if not hasattr(self, "_fit_button") or not self._project.materials:
+            return  # the window is still being built
+        read_only = self._current_material().read_only
+        reason = tr(projects.READ_ONLY_REASON)  # i18n: registry (core.project)
+        self._read_only_notice.setVisible(read_only)
+        self._read_only_text.setText(reason if read_only else "")
+        self._criterion_combo.setEnabled(not read_only)
+        self._criterion_combo.setToolTip(reason if read_only else "")
+        self._fit_button.setEnabled(not read_only)
+        self._fit_button.setToolTip(reason if read_only else "")
+        duplicate = tr("Duplicate as Editable") if read_only else tr("Duplicate")
+        self._duplicate_button.setText(duplicate)
+        if hasattr(self, "_duplicate_act"):
+            wanted = tr("Duplicate as Editable") if read_only else tr("Duplicate Material")
+            if self._duplicate_act.text().replace("&", "") != wanted:
+                self._duplicate_act.setText(wanted)
+                accelerators.assign(self._materials_menu)  # the new text gets its Alt letter (spec 025c)
+        if not read_only:
+            return
+        if hasattr(self, "_deduce_act"):
+            self._deduce_act.setEnabled(False)
+        for key, editor in self._editors.items():
+            editor.setEnabled(False)  # Pick and Deduce sit inside their field's editor
+            tip = self._base_tips.get(key, "")
+            tip = f"{tip[:-5]}<br><i>{reason}</i></qt>" if tip.endswith("</qt>") else reason
+            self._widgets[key].setToolTip(tip)
+            if key in self._field_labels:
+                self._field_labels[key].setToolTip(tip)
+
+    def _refuse_read_only(self) -> bool:
+        """True (and the reason in the status bar) when the selected material is calibrated (spec 041 RF-9)."""
+
+        if not self._current_material().read_only:
+            return False
+        self.statusBar().showMessage(tr(projects.READ_ONLY_REASON), 8000)  # i18n: registry (core.project)
+        return True
 
     def deduce_equivalent_gsi(self) -> None:
         """Write the GSI, mi and D that give the typed mb, s, a and switch to GSI (spec 028 RF-6b, RF-6c)."""
 
-        if "define_by" not in self._widgets:
+        if "define_by" not in self._widgets or self._refuse_read_only():
             return
         params = self._params()
         try:
@@ -2813,6 +2918,8 @@ class MainWindow(QMainWindow):
     def _pick(self, field, widget: QDoubleSpinBox) -> None:
         """One-click selectors (spec 022); stresses come in kPa, shown in the display unit."""
 
+        if self._refuse_read_only():  # spec 041 RF-9
+            return
         value = self.pick_value(field.pick)
         if isinstance(value, dict):  # several fields at once (e.g. c and phi of a soil)
             self.set_form_values(value)
@@ -3147,6 +3254,7 @@ class MainWindow(QMainWindow):
         for canvas in (self._principal, self._shear):
             canvas.set_primary(material.color, material.visible, material.name)
         self._draw_other_materials()
+        self._draw_bands()
         self._draw_test_data()
 
         if crit.envelope == "none":

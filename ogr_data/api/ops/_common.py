@@ -15,8 +15,8 @@ import numpy as np
 
 from ...core import hoek_brown
 from ...core.models import CRITERIA, Criterion, inactive_fields
-from ...core.project import Material, Project
-from ..errors import InvalidArgument, choice, unknown
+from ...core.project import Material, Project, strength_edit_refused
+from ..errors import Conflict, InvalidArgument, choice, unknown
 from ..workspace import get_material, material_index  # noqa: F401 (re-exported for the operations)
 
 UNITS = "kPa (stresses), kN/m3 (unit weight), m, degrees"
@@ -163,7 +163,38 @@ def material_detail(project: Project, index: int) -> dict:
         "stress_paths": [{"name": p.name, "test_type": p.test_type, "steps": len(p.steps)} for p in m.stress_paths],
         "test_simulations": [{"name": t.name, "test_type": t.test_type} for t in m.test_simulations],
         "selected": index == project.selected,
+        # spec 041: calibrated materials are read-only (criterion and parameters)
+        "calibrated": m.read_only,
+        "calibration": calibration_summary(m.calibration),
     }
+
+
+def calibration_summary(record: dict | None) -> dict | None:
+    """What the API says of a calibrated material's fit (spec 041 RF-13); None for an ordinary material."""
+
+    if record is None:
+        return None
+    return {"fit": record.get("fit"), "data_kind": record.get("data_kind"), "error_type": record.get("error_type"),
+            "algorithm": record.get("algorithm"), "states": list(record.get("states", [])),
+            "n_points": record.get("n_points"), "dof": record.get("dof"), "free": list(record.get("free", [])),
+            "at_bound": list(record.get("at_bound", [])), "level": record.get("level"),
+            "interval_reason": record.get("reason")}
+
+
+READ_ONLY_HINT = ("material_duplicate gives an editable copy; name, color, symbol, visibility, range and stiffness "
+                  "of the calibrated material can still be set.")
+
+
+def refuse_read_only(m: Material, criterion: str | None = None, parameters: dict | None = None, always: bool = False) -> None:
+    """Conflict when the change touches the criterion or parameters of a calibrated material (spec 041 RF-9, RF-13)."""
+
+    reason = strength_edit_refused(m, criterion, parameters)
+    if reason is None and always and m.read_only:
+        from ...core.project import READ_ONLY_REASON
+
+        reason = READ_ONLY_REASON
+    if reason is not None:
+        raise Conflict(f"{m.name}: {reason}", hint=READ_ONLY_HINT)
 
 
 def project_summary(handle) -> dict:

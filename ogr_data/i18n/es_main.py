@@ -316,4 +316,10 @@ ES = {
     "Unfold every section of the sidebar.": "Despliega todas las secciones del panel lateral.",
     "Fold every section of the sidebar, leaving their headers and summaries.":
         "Pliega todas las secciones del panel lateral y deja sus cabeceras y resúmenes.",
+    # spec 041: calibrated materials
+    "Duplicate as Editable": "Duplicar como editable",
+    "prediction interval {0} %": "intervalo de predicción del {0} %",
+    "Calibrated from failure states: read only. Duplicate it to edit its parameters.": (
+        "Calibrado a partir de estados de rotura: solo lectura. Duplíquelo para editar sus parámetros."
+    ),
 }

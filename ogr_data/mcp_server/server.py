@@ -209,7 +209,7 @@ def build_server(ws) -> MCPServer:
 
     @tool("material_duplicate", _EDIT)
     def material_duplicate(project_id: ProjectId = None, material: MaterialRef = None) -> dict[str, Any]:
-        """Duplicate a material with its test data under a new name."""
+        """Duplicate a material with its test data under a new name; the copy is always editable (also of a calibrated one)."""
         return run("material_duplicate", project_id=project_id, material=material)
 
     @tool("material_compute", _READ)
@@ -302,11 +302,14 @@ def build_server(ws) -> MCPServer:
                   sigci_kpa: Annotated[Optional[float], Field(description="Rock Mass Data: sigci (kPa).")] = None,
                   disturbance: Annotated[Optional[float], Field(description="Rock Mass Data: D (0-1).")] = None,
                   phi_b_deg: Annotated[Optional[float], Field(description="Barton-Bandis: basic friction angle (deg).")] = None,
-                  new_material_name: Annotated[Optional[str], Field(description="Add the result as a new material with this name.")] = None) -> dict[str, Any]:
-        """Calibrate a criterion to the failure states of a material (Calibration); optionally add it as a new material."""
+                  new_material_name: Annotated[Optional[str], Field(description="Add the result as a new material with this name (calibrated: its strength parameters are read-only).")] = None,
+                  rock_mass_fit: Annotated[Literal["gsi_mi", "mb_s_a", "mb_s"], Field(description="Rock Mass Data with generalized_hoek_brown: fit GSI and mi (D used), mb s a, or mb s with a = 0.5 (sigci fixed).")] = "gsi_mi",
+                  prediction_interval: Annotated[Optional[float], Field(description="Keep the prediction interval at this level (50-99.9 %) with the new material.")] = None) -> dict[str, Any]:
+        """Calibrate a criterion to the failure states of a material (Calibration); optionally add it as a new, read-only material."""
         return run("calibrate", project_id=project_id, material=material, states=states, strength_type=strength_type,
                    algorithm=algorithm, error_type=error_type, data_type=data_type, sigci_kpa=sigci_kpa,
-                   disturbance=disturbance, phi_b_deg=phi_b_deg, new_material_name=new_material_name)
+                   disturbance=disturbance, phi_b_deg=phi_b_deg, new_material_name=new_material_name,
+                   rock_mass_fit=rock_mass_fit, prediction_interval=prediction_interval)
 
     # ------------------------------------------------------------ test simulation
     @tool("test_simulation_set", _EDIT)

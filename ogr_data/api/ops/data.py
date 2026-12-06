@@ -12,7 +12,8 @@ from ...core import states as st
 from ...core.models import defaults
 from ..errors import InvalidArgument, choice
 from . import operation
-from ._common import (MPA_TO_KPA, get_material, kpa_dict, material_detail, named, number, validate_parameters)
+from ._common import (MPA_TO_KPA, get_material, kpa_dict, material_detail, named, number, refuse_read_only,
+                      validate_parameters)
 
 
 def _points(points, test_type: str) -> list[st.TestPoint]:
@@ -167,6 +168,7 @@ def fit_data(ws, criterion: str, data_kind: str, x: list, y: list, method: str =
     if apply_to is not None:
         p = ws.get(project_id).project
         index, m = get_material(p, apply_to)
+        refuse_read_only(m, always=True)  # spec 041 RF-9
         if m.criterion != target:
             m.criterion = target
             m.parameters = defaults(target)
@@ -179,8 +181,14 @@ def fit_data(ws, criterion: str, data_kind: str, x: list, y: list, method: str =
 def calibrate(ws, project_id: str | None = None, material: str | None = None, states: list | None = None,
               strength_type: str = "generalized_hoek_brown", algorithm: str = fitting.LEVENBERG_MARQUARDT,
               error_type: str = "Absolute", data_type: str = "Lab Data", sigci_kpa: float | None = None,
-              disturbance: float | None = None, phi_b_deg: float | None = None, new_material_name: str | None = None) -> dict:
-    """Calibrate a criterion to failure states of a material (Calibration, spec 014); optionally add the result as a new material."""
+              disturbance: float | None = None, phi_b_deg: float | None = None, new_material_name: str | None = None,
+              rock_mass_fit: str = "gsi_mi", prediction_interval: float | None = None) -> dict:
+    """Calibrate a criterion to failure states of a material (Calibration, spec 014); optionally add the result as a new material.
+
+    Spec 041: with rock mass data, ``rock_mass_fit`` chooses GSI and mi, mb s a, or mb s (a = 0.5);
+    ``prediction_interval`` (50-99.9 %) keeps the prediction interval with the new material, which
+    is calibrated and read-only.
+    """
 
     p = ws.get(project_id).project
     _, m = get_material(p, material)
@@ -188,10 +196,18 @@ def calibrate(ws, project_id: str | None = None, material: str | None = None, st
     choice("algorithm", algorithm, cal.ALGORITHMS)
     choice("error_type", error_type, cal.ERROR_TYPES)
     choice("data_type", data_type, cal.DATA_TYPES)
+    choice("rock_mass_fit", rock_mass_fit, cal.ROCK_MASS_FITS)
+    level = None
+    if prediction_interval is not None:
+        try:
+            level = cal.check_level(number("prediction_interval", prediction_interval))
+        except ValueError as exc:
+            raise InvalidArgument(str(exc), hint="Give a level such as 95.") from None
     chosen = m.failure_states if states is None else [m.failure_states[named(m.failure_states, s, "failure state")] for s in states]
     if not chosen:
         raise InvalidArgument(f"{m.name} has no failure states to calibrate.", hint="Add one with failure_state_set.")
-    settings = cal.CalibrationSettings(strength_type=strength_type, algorithm=algorithm, error_type=error_type, data_type=data_type)
+    settings = cal.CalibrationSettings(strength_type=strength_type, algorithm=algorithm, error_type=error_type, data_type=data_type,
+                                       rock_mass_fit=rock_mass_fit)
     if sigci_kpa is not None:
         settings.sigci_kpa = number("sigci_kpa", sigci_kpa, positive=True)
     if disturbance is not None:
@@ -211,8 +227,13 @@ def calibrate(ws, project_id: str | None = None, material: str | None = None, st
         out.update(rms_relative=result.rms, ssr_relative=result.ssr)
     if result.method_note:
         out["note"] = result.method_note
+    record = cal.calibration_record(result, level, [s.name for s in chosen], algorithm, error_type)
+    if data_type == "Rock Mass Data" and strength_type == "generalized_hoek_brown":
+        out["rock_mass_fit"] = rock_mass_fit
+    if level is not None:
+        out["prediction_interval"] = {"level": level, "reason": record["reason"]}
     if new_material_name is not None:
-        index = p.append(factory.from_calibration(new_material_name, result, m.sig3max_mpa))
+        index = p.append(factory.from_calibration(new_material_name, result, m.sig3max_mpa, record))
         p.selected = index
         out["new_material"] = material_detail(p, index)
     return out

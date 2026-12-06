@@ -4,12 +4,17 @@ Material Model (source) · New Model Settings (material name, strength
 type) · Curve Fit Analysis (algorithm, error summation, error type) ·
 Failure States (checkable list over the project) and Failure Data Type.
 The fit is previewed live; OK creates a new material.
+
+Spec 041: with rock mass data and generalized Hoek-Brown, «Fit» chooses
+GSI and mi, mb s a, or mb s (a = 0.5); «Prediction Interval» keeps the
+interval at a level (50-99.9 %) with the calibrated, read-only material.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -78,6 +83,17 @@ class CalibrationDialog(QDialog):
         fit_form.addRow(tr("Algorithm:"), self.algorithm)
         fit_form.addRow(tr("Error Summation:"), self.summation)
         fit_form.addRow(tr("Error Type:"), self.error_type)
+        # spec 041 RF-4, RF-8: the prediction interval and its level
+        self.interval = QCheckBox(tr("Prediction Interval"))
+        self.level = NumberSpinBox()
+        self.level.setRange(*cal.LEVEL_RANGE)
+        self.level.setDecimals(1)
+        self.level.setSingleStep(1.0)
+        self.level.setSuffix(" %")
+        self.level.setValue(95.0)
+        self.level.setEnabled(False)
+        self.level.setAccessibleName(tr("Prediction interval level"))  # its label is the check box (spec 025f RF-3)
+        fit_form.addRow(self.interval, self.level)
         layout.addWidget(fit_box)
 
         states_box = QGroupBox(tr("Failure States"))
@@ -112,8 +128,12 @@ class CalibrationDialog(QDialog):
         self.phi_b.setRange(0.0, 89.0)
         self.phi_b.setSuffix("°")
         self.phi_b.setValue(float(params.get("phi_r", 30.0)))
+        self.fit = QComboBox()  # spec 041 RF-1: what a rock-mass GHB calibration fits
+        for key, label in cal.ROCK_MASS_FITS.items():
+            self.fit.addItem(tr(label), key)  # i18n: registry
         states_form.addRow(tr("Failure States:"), self.states)
         states_form.addRow(tr("Failure Data Type:"), self.data_type)
+        states_form.addRow(tr("Fit:"), self.fit)
         states_form.addRow(symbols(tr("sigci (rock mass data):")), self.sigci)
         states_form.addRow(tr("D (rock mass data):"), self.disturbance)
         states_form.addRow("φb (Barton-Bandis):", self.phi_b)  # i18n: ignore (symbol)
@@ -138,10 +158,11 @@ class CalibrationDialog(QDialog):
         self._buttons.rejected.connect(self.reject)
         layout.addWidget(self._buttons)
 
-        for combo in (self.strength, self.algorithm, self.error_type, self.data_type):
+        for combo in (self.strength, self.algorithm, self.error_type, self.data_type, self.fit):
             combo.currentIndexChanged.connect(self.run)
-        for spin in (self.sigci, self.disturbance, self.phi_b):
+        for spin in (self.sigci, self.disturbance, self.phi_b, self.level):
             spin.valueChanged.connect(self.run)
+        self.interval.toggled.connect(self.run)
         self.states.itemChanged.connect(self.run)
         self.run()
 
@@ -165,7 +186,20 @@ class CalibrationDialog(QDialog):
             sigci_kpa=self.sigci.value() / self._kpa_scale,
             disturbance=self.disturbance.value(),
             phi_b_deg=self.phi_b.value(),
+            rock_mass_fit=self.fit.currentData() if self._rock_mass() else "gsi_mi",
         )
+
+    def _rock_mass(self) -> bool:
+        return self.strength.currentData() == "generalized_hoek_brown" and self.data_type.currentData() == "Rock Mass Data"
+
+    def record(self) -> dict | None:
+        """What the calibrated material keeps of the fit (spec 041), or None without a result."""
+
+        if self.result is None:
+            return None
+        level = self.level.value() if self.interval.isChecked() else None
+        return cal.calibration_record(self.result, level, [s.name for s in self.selected_states()],
+                                      self.algorithm.currentData(), self.error_type.currentData())
 
     def run(self) -> None:
         strength = self.strength.currentData()
@@ -178,6 +212,12 @@ class CalibrationDialog(QDialog):
         mass = ghb and self.data_type.currentData() == "Rock Mass Data"
         self._states_form.setRowVisible(self.sigci, mass)
         self._states_form.setRowVisible(self.disturbance, mass)
+        self._states_form.setRowVisible(self.fit, mass)  # spec 041 U10
+        # rule 7: with mb, s and a fitted, D enters no calculation
+        d_used = not mass or self.fit.currentData() == "gsi_mi"
+        self.disturbance.setEnabled(d_used)
+        self.disturbance.setToolTip("" if d_used else tr("D is not used when mb, s and a are fitted."))
+        self.level.setEnabled(self.interval.isChecked())
         self._states_form.setRowVisible(self.phi_b, strength == "barton_bandis")
         selected = self.selected_states()
         if not any(cal.has_points(s) for s in selected):
@@ -231,4 +271,20 @@ class CalibrationDialog(QDialog):
             "<b>" + " · ".join(lines) + "</b><br>"
             + summary.format(r.n_points, error, format_number(ssr))
             + f"<br><i>{r.method_note}</i>"
+            + self._interval_text(r)
         )
+
+    def _interval_text(self, r: cal.CalibrationResult) -> str:
+        """The interval the material will keep, or why there is none (spec 041 RF-4, RF-7)."""
+
+        if not self.interval.isChecked():
+            return ""
+        reason = r.statistics.get("reason")
+        if reason is not None:
+            return f"<br>{tr(reason)}"  # i18n: registry (core.calibration TOO_FEW_POINTS, ILL_CONDITIONED)
+        text = tr("Prediction interval {0} % ({1} degrees of freedom), kept with the calibrated material.")
+        held = r.statistics.get("at_bound") or []
+        out = "<br>" + text.format(format_number(self.level.value()), r.statistics["dof"])
+        if held:
+            out += "<br>" + tr("A parameter at its limit is held fixed in the interval: {0}").format(", ".join(held))
+        return out

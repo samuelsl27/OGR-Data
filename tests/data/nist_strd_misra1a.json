@@ -1,0 +1,49 @@
+{
+ "source": "NIST Statistical Reference Datasets (StRD), nonlinear regression, Misra1a: https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1a.dat (U.S. Government work, public domain). Reference: Misra, D., NIST (1978), Dental Research Monomolecular Adsorption Study.",
+ "model": "y = b1 * (1 - exp(-b2 * x))",
+ "certified": {
+  "parameters": [
+   238.94212918,
+   0.00055015643181
+  ],
+  "standard_deviations": [
+   2.7070075241,
+   7.2668688436e-06
+  ],
+  "residual_sum_of_squares": 0.12455138894,
+  "residual_standard_deviation": 0.1018787633,
+  "degrees_of_freedom": 12
+ },
+ "y": [
+  10.07,
+  14.73,
+  17.94,
+  23.93,
+  29.61,
+  35.18,
+  40.02,
+  44.82,
+  50.76,
+  55.05,
+  61.01,
+  66.4,
+  75.47,
+  81.78
+ ],
+ "x": [
+  77.6,
+  114.9,
+  141.1,
+  190.8,
+  239.9,
+  289.0,
+  332.8,
+  378.4,
+  434.8,
+  477.3,
+  536.8,
+  593.1,
+  689.1,
+  760.0
+ ]
+}

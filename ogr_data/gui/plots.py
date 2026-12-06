@@ -45,6 +45,7 @@ class EnvelopeCanvas(FigureCanvasQTAgg):
         self.primary_label = ""
         self._primary_visible = True
         self._others: list = []  # Line2D of the other materials
+        self._bands: list = []  # spec 041: prediction intervals (two dashed Line2D per band)
         self._layers: list = []  # spec 012: test points, Mohr circles, stress paths
         # spec 017: data stay in internal MPa; ticks show the display unit
         self.display_scale = 1.0
@@ -208,6 +209,23 @@ class EnvelopeCanvas(FigureCanvasQTAgg):
         self._apply_style()
         self._rescale()
 
+    def set_bands(self, bands) -> None:
+        """Prediction intervals (spec 041 RF-5): iterable of (label, x, lower, upper, color), in MPa.
+
+        Two dashed lines in the material's colour, one legend entry per band.
+        """
+
+        for line in self._bands:
+            line.remove()
+        self._bands = []
+        for label, x, lower, upper, color in bands:
+            for k, y in enumerate((lower, upper)):
+                (line,) = self.axes.plot(x, y, linestyle="--", linewidth=1.0, color=color, zorder=1.9)
+                line.ogr_band_label = label if k == 0 else ""
+                self._bands.append(line)
+        self._update_legend()
+        self._rescale()
+
     def set_layers(self, layers) -> None:
         """Draw data layers (spec 012) above the envelopes.
 
@@ -261,6 +279,7 @@ class EnvelopeCanvas(FigureCanvasQTAgg):
         if self._primary_visible and self.options.styles["envelope"].visible and len(self._line.get_xdata()):
             handles.append((self._line, self.primary_label or "Material"))
         handles += [(line, line.ogr_label) for line in self._others]
+        handles += [(line, line.ogr_band_label) for line in self._bands if line.ogr_band_label]  # spec 041
         handles += [(line, line.ogr_legend) for line in getattr(self, "_layers", []) if line.ogr_legend]
         if len(handles) < 2:
             return

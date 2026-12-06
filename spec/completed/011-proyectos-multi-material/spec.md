@@ -42,3 +42,11 @@ posterior tendría que improvisar el contenedor.
   versión anterior del programa lee `"general"` como modo desconocido, es
   decir como `"custom"`, con el `sig3max_mpa` guardado (que ya es σci/4),
   así que la envolvente no cambia.
+- **2026-12-06 (spec 041)**: cada material puede llevar la clave opcional
+  `calibration` (el ajuste del que salió: modelo, parámetros, covarianza,
+  varianza residual, grados de libertad, parámetros en límite, estados y
+  nivel del intervalo de predicción, en las unidades del ajuste, MPa).
+  Con la clave, el criterio y sus parámetros son de solo lectura. El
+  formato v2 no cambia de versión: un fichero anterior no la tiene y sus
+  materiales siguen editables; una versión anterior del programa ignora la
+  clave y ve un material normal.

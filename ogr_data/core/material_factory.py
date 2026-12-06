@@ -57,11 +57,16 @@ def state_from_record(record: dict, existing: Iterable[st.FailureState] = ()) ->
     )
 
 
-def from_calibration(name: str, result, sig3max_mpa: float = DEFAULT_SIG3MAX_MPA) -> Material:
-    """New material from a calibration (the source material is not changed)."""
+def from_calibration(name: str, result, sig3max_mpa: float = DEFAULT_SIG3MAX_MPA, record: dict | None = None) -> Material:
+    """New material from a calibration (the source material is not changed).
+
+    ``record`` (core.calibration.calibration_record) makes it a calibrated,
+    read-only material with its prediction interval (spec 041); without it,
+    an ordinary material as before.
+    """
 
     return Material(name=name.strip() or "Calibrated Material", criterion=result.criterion,
-                    parameters=dict(result.parameters), sig3max_mpa=sig3max_mpa)
+                    parameters=dict(result.parameters), sig3max_mpa=sig3max_mpa, calibration=record)
 
 
 def equivalent_mc(material: Material, name: str) -> Material:

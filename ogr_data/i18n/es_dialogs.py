@@ -104,6 +104,25 @@ ES: dict[str, str] = {
     "Select at least one failure state with test points.": (
         "Seleccione al menos un estado de rotura con puntos de ensayo."
     ),
+    # spec 041: what a rock-mass calibration fits, and the prediction interval
+    "Fit:": "Ajustar:",
+    "GSI and mi": "GSI y mi",
+    "mb and s (a = 0.5)": "mb y s (a = 0,5)",
+    "D is not used when mb, s and a are fitted.": "D no interviene cuando se ajustan mb, s y a.",
+    "Prediction Interval": "Intervalo de predicción",
+    "Prediction interval level": "Nivel del intervalo de predicción",
+    "Prediction interval {0} % ({1} degrees of freedom), kept with the calibrated material.": (
+        "Intervalo de predicción del {0} % ({1} grados de libertad), guardado con el material calibrado."
+    ),
+    "A parameter at its limit is held fixed in the interval: {0}": (
+        "Un parámetro en su límite se mantiene fijo en el intervalo: {0}"
+    ),
+    "Not enough points for a prediction interval: there must be more points than fitted parameters.": (
+        "No hay puntos suficientes para un intervalo de predicción: debe haber más puntos que parámetros ajustados."
+    ),
+    "The data do not determine the fitted parameters well enough for a prediction interval.": (
+        "Los datos no determinan los parámetros ajustados con precisión suficiente para un intervalo de predicción."
+    ),
     # ------------------------------------------------ fit lab data
     "Fit strength criterion to lab data": "Ajustar el criterio de rotura a datos de laboratorio",
     "Paste from clipboard": "Pegar del portapapeles",

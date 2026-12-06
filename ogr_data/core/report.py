@@ -610,6 +610,7 @@ class _Builder:
             display = _kv_table(
                 [(self._t("Criterion"), self._t(crit.label)), ("Color", m.color or self._t("theme default")),
                  (self._t("Symbol"), self._t(SYMBOLS.get(m.symbol, m.symbol))), ("Visible", self._yes_no(m.visible))]
+                + self._calibration_rows(m)
             )
             try:
                 results = self._groups_html(rg.groups(m), self.unit)
@@ -622,6 +623,23 @@ class _Builder:
                 f"{results}</div></div>"
             )
         return "".join(parts)
+
+    def _calibration_rows(self, m) -> list[tuple[str, str]]:
+        """Calibrated, from which states, and the level of the prediction interval (spec 041 RF-6)."""
+
+        record = m.calibration
+        if record is None:
+            return []
+        states = ", ".join(record.get("states", [])) or "-"
+        rows = [(self._t("Calibrated"), self._t("Yes, from: {0}").format(states))]
+        if record.get("level") is None:
+            interval = self._t("Not kept")
+        elif record.get("reason"):
+            interval = self._t(record["reason"])
+        else:
+            interval = f"{record['level']:g} %"  # the decimal comma is the table cells' (build_html)
+        rows.append((self._t("Prediction interval"), interval))
+        return rows
 
     def failure_states(self) -> str:
         parts = []

@@ -15,6 +15,7 @@ from ...core.models import defaults
 from ...core.project import APPLICATION_MODES, SYMBOLS, TEMPLATES, Material
 from ..errors import Conflict, InvalidArgument, NotFound, choice
 from . import operation
+from ._common import refuse_read_only
 from ._common import (MPA_TO_KPA, edited_parameters, get_material, kpa_dict, material_detail, number,
                       project_summary, sample, validate_parameters)
 from ._common import criterion as get_criterion
@@ -73,6 +74,7 @@ def material_set(ws, project_id: str | None = None, material: str | None = None,
     index, m = get_material(p, material)
     new_criterion = m.criterion if criterion is None else get_criterion(criterion).key
     params = validate_parameters(new_criterion, parameters)
+    refuse_read_only(m, new_criterion, params)  # spec 041 RF-9: name, colour, range... still pass
     base = defaults(new_criterion) if new_criterion != m.criterion else m.parameters
     new_params = edited_parameters(new_criterion, base, params)  # spec 028 RF-4, RF-8, RF-11
     mode = m.application.mode if application_mode is None else choice("application_mode", application_mode, APPLICATION_MODES)
@@ -129,6 +131,7 @@ def material_equivalent_gsi(ws, project_id: str | None = None, material: str | N
 
     p = ws.get(project_id).project
     index, m = get_material(p, material)
+    refuse_read_only(m, always=True)  # spec 041 RF-9
     if m.criterion != "generalized_hoek_brown" or not hoek_brown.is_direct(m.parameters):
         raise Conflict("Only a Generalized Hoek-Brown material defined by mb, s, a has an equivalent GSI.",
                        hint="Set parameters={'define_by': 'mb, s, a'} first.")
@@ -190,7 +193,7 @@ def material_delete(ws, project_id: str | None = None, material: str | None = No
 
 @operation("material_duplicate", toolset="material", mutates=True)
 def material_duplicate(ws, project_id: str | None = None, material: str | None = None) -> dict:
-    """Duplicate a material (with its data and tests) under a new name."""
+    """Duplicate a material (with its data and tests) under a new name; the copy is always editable (spec 041 RF-11)."""
 
     p = ws.get(project_id).project
     index, _ = get_material(p, material)

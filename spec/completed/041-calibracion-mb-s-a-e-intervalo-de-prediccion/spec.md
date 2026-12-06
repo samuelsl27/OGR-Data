@@ -1,6 +1,6 @@
 # Spec 041 — Calibración: ajuste por mb, s y a, intervalo de predicción y material de solo lectura
 
-> Estado: aprobada (2026-12-06). Abierta al cerrar la spec 014 con sus
+> Estado: hecha (2026-12-06): implementada (T1–T11) y validada (T12). Abierta al cerrar la spec 014 con sus
 > tres pendientes; entrevista hecha el 2026-12-06 (decisiones al final).
 
 ## Contexto y objetivo
@@ -120,9 +120,9 @@ API y MCP:
 
 Lista de comprobación (se marca al validar):
 
-- [ ] El motivo del solo lectura se ve sin abrir nada más.
-- [ ] La elección de qué se ajusta solo aparece con datos de macizo y GHB.
-- [ ] Las curvas del intervalo se distinguen de la envolvente y la
+- [x] El motivo del solo lectura se ve sin abrir nada más.
+- [x] La elección de qué se ajusta solo aparece con datos de macizo y GHB.
+- [x] Las curvas del intervalo se distinguen de la envolvente y la
   leyenda dice el nivel, en los dos temas.
 
 ## Casos límite

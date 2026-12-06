@@ -19,6 +19,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.ticker import ScalarFormatter
 
+from ..core import calibration as cal
 from ..core import criteria_envelopes as ce
 from ..core import material_results as mr
 from ..core import units
@@ -91,6 +92,13 @@ def envelope_figure(materials: list[Material], plot: str = "principal", unit: st
                         line = ce.mc_line(mc.cohesion_mpa, mc.friction_deg, float(x.max()))[1]
                     ax.plot(np.asarray(line[0]) * scale, np.asarray(line[1]) * scale, "--", color=MC_COLOUR, lw=1.1,
                             label=f"{m.name}: MC c={mc.cohesion_mpa * scale:.4g} {unit}, phi={mc.friction_deg:.2f}")
+        band = cal.material_band(m)  # spec 041 RF-6: the prediction interval, as the window draws it
+        if band is not None and band["space"] == ("principal" if principal else "shear"):
+            level = localize(f"{band['level']:g}", language)
+            label = f"{m.name}: " + tr("prediction interval {0} %").format(level)
+            for k, y in enumerate((band["lower"], band["upper"])):
+                ax.plot(band["x"] * scale, y * scale, linestyle="--", color=colour, lw=1.0,
+                        label=label if k == 0 else "_nolegend_")
         if show_data:
             for state in m.failure_states:
                 pts = state.principal_points() if principal else state.shear_points()

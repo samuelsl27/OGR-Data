@@ -12,6 +12,7 @@ as a project of one material.
 
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -103,6 +104,10 @@ def start_in_general(material: "Material") -> None:
         material_results.apply_application(material)
 
 
+#: spec 041 RF-9: why a calibrated material's criterion and parameters cannot be edited (translated by the window)
+READ_ONLY_REASON = "Calibrated from failure states: read only. Duplicate it to edit its parameters."
+
+
 @dataclass
 class Material:
     name: str
@@ -118,6 +123,8 @@ class Material:
     # spec 013: Stiffness tab (Linear Isotropic) and test simulations
     stiffness: dict = field(default_factory=lambda: stiffness_from(None))
     test_simulations: list[TestSimulation] = field(default_factory=list)
+    # spec 041: the fit it came from (core.calibration.calibration_record); None = an ordinary, editable material
+    calibration: dict | None = None
 
     def __post_init__(self) -> None:
         if self.criterion not in CRITERIA:
@@ -146,6 +153,12 @@ class Material:
     def copy(self) -> "Material":
         return Material.from_dict(self.to_dict())
 
+    @property
+    def read_only(self) -> bool:
+        """Calibrated (spec 041 RF-9): its criterion and parameters are those of the fit and cannot be edited."""
+
+        return self.calibration is not None
+
     def to_dict(self) -> dict:
         return {
             "name": self.name,
@@ -160,6 +173,8 @@ class Material:
             "stress_paths": [p.to_dict() for p in self.stress_paths],
             "stiffness": dict(self.stiffness),
             "test_simulations": [t.to_dict() for t in self.test_simulations],
+            # spec 041: only a calibrated material writes the key (spec 011, additive key of format v2)
+            **({"calibration": copy.deepcopy(self.calibration)} if self.calibration is not None else {}),
         }
 
     @classmethod
@@ -180,7 +195,26 @@ class Material:
             stress_paths=[StressPath.from_dict(p) for p in data.get("stress_paths", [])],
             stiffness=stiffness_from(data.get("stiffness")),
             test_simulations=[TestSimulation.from_dict(t) for t in data.get("test_simulations", [])],
+            calibration=copy.deepcopy(data["calibration"]) if isinstance(data.get("calibration"), Mapping) else None,
         )
+
+
+def strength_edit_refused(material: Material, criterion: str | None = None, parameters: Mapping | None = None) -> str | None:
+    """Why ``material`` refuses this change of criterion or parameters (spec 041 RF-9), or None if allowed.
+
+    Only a calibrated material refuses, and only a real change: the same
+    criterion and the same values pass (a form that writes back what it
+    shows). Name, colour, range, stiffness, states, paths and tests are
+    never refused (RF-10).
+    """
+
+    if not material.read_only:
+        return None
+    if criterion is not None and criterion != material.criterion:
+        return READ_ONLY_REASON
+    if parameters is not None and any(material.parameters.get(k) != v for k, v in parameters.items()):
+        return READ_ONLY_REASON
+    return None
 
 
 @dataclass
@@ -248,8 +282,11 @@ class Project:
         return index + 1
 
     def duplicate(self, index: int) -> int:
+        """A copy next to the original; always editable (spec 041 RF-11: «Duplicate as Editable»)."""
+
         source = self.materials[index]
         material = source.copy()
+        material.calibration = None
         material.name = self.unique_name(f"{source.name} - Copy")
         material.color = self.next_color()
         self.materials.insert(index + 1, material)
