@@ -33,6 +33,16 @@ ES = {
         "Título, ejes, rejilla y líneas de las gráficas; las variables de los ejes y el número de las gráficas de "
         "trayectorias."
     ),
+    "Add, remove or restore the graphs of the Stress Path Graphs tab.": (
+        "Añade, quita o restaura las gráficas de la pestaña de trayectorias."
+    ),
+    "Add a graph to the Stress Path Graphs tab (up to six) and choose its axes.": (
+        "Añade una gráfica a la pestaña de trayectorias (hasta seis) y elige sus ejes."
+    ),
+    "Remove one of the stress path graphs; the tab keeps at least one.": (
+        "Quita una de las gráficas de trayectorias; la pestaña conserva al menos una."
+    ),
+    "The four default stress path graphs again.": "Vuelve a las cuatro gráficas de trayectorias por defecto.",
     "Show or fold the animation under the stress path graphs; remembered for the next session.": (
         "Muestra o pliega la animación bajo las gráficas de trayectorias; se recuerda en la siguiente sesión."
     ),

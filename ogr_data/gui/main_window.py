@@ -503,6 +503,13 @@ class MainWindow(QMainWindow):
         self._section_actions: dict[str, QAction] = {}
         view_menu.addSeparator()
         view_menu.addAction(tr("Graph Editor…"), self._open_graph_editor)
+        # spec 042 RF-8: add, remove and restore the Stress Path Graphs (rule 3: also in the editor)
+        graphs_menu = view_menu.addMenu(tr("Stress Path Graphs"))
+        self._add_graph_act = graphs_menu.addAction(tr("Add Graph…"), lambda: self.add_path_graph())
+        self._remove_graph_menu = graphs_menu.addMenu(tr("Remove Graph"))
+        self._remove_graph_menu.aboutToShow.connect(self._rebuild_remove_graph_menu)
+        self._restore_graphs_act = graphs_menu.addAction(tr("Restore Default Graphs"), self.restore_path_graphs)
+        graphs_menu.aboutToShow.connect(self._update_graph_actions)
         # spec 042 RF-15: the animation panel of the Stress Path Graphs folds (rule 3: also here)
         self._animation_act = view_menu.addAction(tr("Animation Panel"))
         self._animation_act.setCheckable(True)
@@ -1664,6 +1671,56 @@ class MainWindow(QMainWindow):
         if self._animation_act.isChecked() != expanded:
             self._animation_act.setChecked(expanded)
 
+    def _remove_graph_reason(self) -> str:
+        reason = pg.remove_reason(self._path_layout)
+        return tr(reason) if reason else ""  # i18n: ignore (core.path_graphs labels)
+
+    def _update_graph_actions(self) -> None:
+        """Add and Remove disabled, with their reason, at six graphs and at one (RF-6, RF-7)."""
+
+        for target, reason in ((self._add_graph_act, pg.add_reason(self._path_layout)),
+                               (self._remove_graph_menu.menuAction(), pg.remove_reason(self._path_layout))):
+            target.setEnabled(reason is None)
+            target.setToolTip(tr(reason) if reason else "")  # i18n: ignore (core.path_graphs labels)
+        self._restore_graphs_act.setEnabled(not pg.is_default(self._path_layout))
+
+    def _rebuild_remove_graph_menu(self) -> None:
+        """View > Stress Path Graphs > Remove Graph: one entry per graph, by its title."""
+
+        menu = self._remove_graph_menu
+        menu.clear()
+        for gid, canvas in self._path_canvases.items():
+            action = menu.addAction(canvas.title, lambda g=gid: self.remove_path_graph(g))
+            action.setStatusTip(tr("Remove this graph from the Stress Path Graphs tab."))
+
+    def add_path_graph(self, edit: bool = True) -> str | None:
+        """Add a graph (RF-6): one undo step; then the editor opens on it to choose its axes. Its id, or None."""
+
+        if pg.add_reason(self._path_layout):
+            return None
+        spec = pg.new_graph(self._path_layout)
+        self.set_path_layout([*self._path_layout, spec])
+        self._checkpoint()
+        self._graph_tabs.setCurrentIndex(1)
+        if edit:
+            self._open_graph_editor(self._path_canvases[spec.id])
+        return spec.id
+
+    def remove_path_graph(self, gid: str) -> bool:
+        """Remove the graph ``gid``; never the last one (RF-7). One undo step."""
+
+        if pg.remove_reason(self._path_layout) or gid not in self._path_canvases:
+            return False
+        self.set_path_layout([spec for spec in self._path_layout if spec.id != gid])
+        self._checkpoint()
+        return True
+
+    def restore_path_graphs(self) -> None:
+        """The four default graphs again (RF-8). One undo step."""
+
+        self.set_path_layout(pg.default_layout())
+        self._checkpoint()
+
     def refresh_path_graphs(self) -> None:
         """Draw the Stress Path Graphs again (a variable of an axis changed in the editor)."""
 
@@ -1697,6 +1754,7 @@ class MainWindow(QMainWindow):
             if canvas is None:
                 canvas = PathCanvas.for_graph(spec, self._theme)
                 canvas.menu_handler = self._on_path_canvas_menu
+                canvas.remove_reason = self._remove_graph_reason
                 cell = QWidget()
                 cell_layout = QVBoxLayout(cell)
                 cell_layout.setContentsMargins(0, 0, 0, 0)
@@ -1729,6 +1787,8 @@ class MainWindow(QMainWindow):
 
         if kind == "editor":
             self._open_graph_editor(canvas)
+        elif kind == "remove":
+            self.remove_path_graph(next(g for g, c in self._path_canvases.items() if c is canvas))
         elif kind == "copy":
             QApplication.clipboard().setPixmap(canvas.grab())
         elif kind == "save":

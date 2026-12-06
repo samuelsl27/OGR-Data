@@ -115,7 +115,11 @@ ES = {
     "Animation Panel": "Panel de animación",
     "Axis Type": "Variables de los ejes",
     "Add Graph": "Añadir gráfica",
-    "Restore default graphs": "Restaurar las gráficas por defecto",
+    "Add Graph…": "Añadir gráfica…",
+    "Remove Graph": "Quitar gráfica",
+    "Remove This Graph": "Quitar esta gráfica",
+    "Remove this graph from the Stress Path Graphs tab.": "Quita esta gráfica de la pestaña de trayectorias.",
+    "Restore Default Graphs": "Restaurar las gráficas por defecto",
     "Each series of a stress path graph has the colour of its stress path or test simulation.": (
         "Cada serie de una gráfica de trayectorias tiene el color de su trayectoria o de su simulación."
     ),

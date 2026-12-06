@@ -108,7 +108,7 @@ class GraphEditorDialog(QDialog):
         self._add_button.clicked.connect(self.add_graph)
         self._remove_button = QPushButton(tr("Remove"))
         self._remove_button.clicked.connect(self.remove_graph)
-        self._restore_button = QPushButton(tr("Restore default graphs"))
+        self._restore_button = QPushButton(tr("Restore Default Graphs"))
         self._restore_button.clicked.connect(self.restore_graphs)
         row = QHBoxLayout()
         row.addWidget(self._add_button)

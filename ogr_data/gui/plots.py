@@ -435,6 +435,7 @@ class PathCanvas(FigureCanvasQTAgg):
         self._stress_axes = (x_stress, y_stress)
         self._unit = "kPa"
         self.spec = None  # spec 042: the GraphSpec drawn (None for a canvas made by hand)
+        self.remove_reason = None  # spec 042: fn() -> why the graph cannot be removed ("" if it can)
         self.options = PlotOptions()
         self.menu_handler = None  # fn(canvas, kind)
         self.figure = Figure(figsize=(4.0, 3.0), tight_layout=True)
@@ -649,6 +650,10 @@ class PathCanvas(FigureCanvasQTAgg):
         menu = QMenu(self)
         menu.setToolTipsVisible(True)
         menu.addAction(tr("Graph Editor…"), lambda: self.menu_handler(self, "editor"))  # spec 042 RF-1
+        remove = menu.addAction(tr("Remove This Graph"), lambda: self.menu_handler(self, "remove"))  # RF-7
+        reason = self.remove_reason() if self.remove_reason is not None else None
+        remove.setEnabled(not reason)
+        remove.setToolTip(reason or "")
         menu.addSeparator()
         menu.addAction(tr("Copy Graph as Image"), lambda: self.menu_handler(self, "copy"))
         menu.addAction(tr("Save Graph as Image…"), lambda: self.menu_handler(self, "save"))

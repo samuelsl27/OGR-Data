@@ -968,7 +968,7 @@ def test_editor_restores_default_graphs() -> None:
         try:
             dlg.restore_graphs()
             assert pg.is_default(w.path_layout()) and dlg._plot_list.count() == 4
-            assert dlg._restore_button.text() == "Restore default graphs"
+            assert dlg._restore_button.text() == "Restore Default Graphs"
             dlg.accept()
         finally:
             dlg.deleteLater()
@@ -991,3 +991,82 @@ def test_editor_cancel_restores_the_layout() -> None:
             dlg.deleteLater()
         assert pg.is_default(w.path_layout()) and list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq"]
         assert all(len(c.series_data()) == 2 for c in w._path_canvases.values())
+
+
+# ------------------------------------------------------------------ T17: menus and undo
+
+
+def _graphs_menu(w):
+    view = next(a.menu() for a in w.menuBar().actions() if a.menu() and a.text().replace("&", "") == "View")
+    return next(a.menu() for a in view.actions() if a.menu() and a.text().replace("&", "") == "Stress Path Graphs")
+
+
+def test_menu_adds_removes_and_restores() -> None:
+    with _window() as (w, app):
+        menu = _graphs_menu(w)
+        texts = [a.text().replace("&", "") for a in menu.actions()]
+        assert texts == ["Add Graph…", "Remove Graph", "Restore Default Graphs"]
+        edited = []
+        w._open_graph_editor = lambda canvas=None: edited.append(canvas)  # the editor is modal: a hook
+        w._add_graph_act.trigger()
+        assert list(w._path_canvases)[-1] == "graph5" and edited == [w._path_canvases["graph5"]]
+        assert w._graph_tabs.currentIndex() == 1
+        w._rebuild_remove_graph_menu()
+        entries = w._remove_graph_menu.actions()
+        assert [a.text() for a in entries][-1] == "Pore Water Pressure vs Axial Strain"
+        entries[0].trigger()  # the first graph
+        assert list(w._path_canvases) == ["volumetric", "deviatoric", "pq", "graph5"]
+        w._update_graph_actions()
+        assert w._restore_graphs_act.isEnabled()
+        w._restore_graphs_act.trigger()
+        assert pg.is_default(w.path_layout())
+        w._update_graph_actions()
+        assert not w._restore_graphs_act.isEnabled()  # already the default ones
+        # the graph's own context menu removes it too
+        w._on_path_canvas_menu(w._path_canvases["pq"], "remove")
+        assert list(w._path_canvases) == ["axial", "volumetric", "deviatoric"]
+
+
+def test_menu_limits_disabled_with_reason() -> None:
+    from ogr_data.gui import i18n
+
+    with _window("es") as (w, app):
+        w._open_graph_editor = lambda canvas=None: None
+        while w.add_path_graph() is not None:
+            pass
+        assert len(w.path_layout()) == 6
+        w._update_graph_actions()
+        assert not w._add_graph_act.isEnabled() and w._add_graph_act.toolTip() == i18n.tr(pg.TOO_MANY_GRAPHS)
+        for gid in list(w._path_canvases)[1:]:
+            assert w.remove_path_graph(gid)
+        assert not w.remove_path_graph(next(iter(w._path_canvases)))  # the last one stays
+        w._update_graph_actions()
+        remove = w._remove_graph_menu.menuAction()
+        assert not remove.isEnabled() and remove.toolTip() == "La pestaña conserva al menos una gráfica."
+        menu = w._path_canvases["axial"].context_menu()
+        try:
+            entry = next(a for a in menu.actions() if a.text() == "Quitar esta gráfica")
+            assert not entry.isEnabled() and entry.toolTip() == "La pestaña conserva al menos una gráfica."
+        finally:
+            menu.deleteLater()
+
+
+def test_graph_actions_undo_and_redo() -> None:
+    with _window() as (w, app):
+        _with_data(w, app)
+        w._open_graph_editor = lambda canvas=None: None
+        w.add_path_graph()
+        assert w._history.undo_text_in(lambda t: t) == "Add Stress Path Graph"
+        w.remove_path_graph("axial")
+        assert w._history.undo_text_in(lambda t: t) == "Remove Stress Path Graph"
+        w.restore_path_graphs()
+        assert w._history.undo_text_in(lambda t: t) == "Restore Default Stress Path Graphs"
+        w.undo()
+        assert list(w._path_canvases) == ["volumetric", "deviatoric", "pq", "graph5"]
+        w.undo()
+        assert list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq", "graph5"]
+        w.undo()
+        assert pg.is_default(w.path_layout())
+        w.redo()
+        assert list(w._path_canvases)[-1] == "graph5"
+        assert all(len(c.series_data()) == 2 for c in w._path_canvases.values())  # drawn again after undo

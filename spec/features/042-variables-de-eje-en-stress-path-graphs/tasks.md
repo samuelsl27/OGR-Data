@@ -127,7 +127,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Menús y deshacer**
 
-- [ ] **T17** «View → Stress Path Graphs»: «Add Graph…» (añade la gráfica
+- [x] **T17** «View → Stress Path Graphs»: «Add Graph…» (añade la gráfica
   por defecto y abre el editor sobre ella, con gancho para los tests),
   «Remove Graph» (submenú con los títulos), «Restore Default Graphs»; y
   «Remove This Graph» en el menú contextual. Un paso de deshacer por
