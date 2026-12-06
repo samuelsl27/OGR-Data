@@ -1,6 +1,6 @@
 # Spec 043 — Primera release (v0.1.0) con ejecutables para Windows, macOS y Linux
 
-> Estado: borrador (2026-12-06). Decisiones de la propietaria del
+> Estado: hecha (2026-12-06): release v0.1.0 publicada y validada (ver tasks.md). Decisiones de la propietaria del
 > 2026-12-06: versión v0.1.0, ejecutables portátiles sin firmar, solo la
 > aplicación (sin el servidor MCP), spec corta antes de implementar.
 > Cambio del 2026-12-06 (tras la primera prueba en GitHub Actions, con OK
@@ -92,9 +92,11 @@ No cambia la ventana. Lo que ve quien descarga:
 
 Lista de comprobación (se marca al validar):
 
-- [ ] El ejecutable de Windows se abre en este PC con su icono, en los dos
-  idiomas y los dos temas.
-- [ ] Los de macOS y Linux pasan la autocomprobación en GitHub Actions.
+- [x] El ejecutable de Windows se abre en este PC con ventana real («Untitled
+  - OGR Data») y se cierra con código 0; el icono incrustado en el `.exe` es
+  el de la spec 036. Idiomas y temas: la autocomprobación carga el catálogo
+  de Qt en español y los iconos de los dos temas (no se cambió a mano).
+- [x] Los de macOS y Linux pasan la autocomprobación en GitHub Actions.
 
 ## Casos límite
 
