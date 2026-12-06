@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FuncFormatter, ScalarFormatter
 import numpy as np
 
 from ..core.graph_options import PlotOptions
 from ..core.numbers import symbols
-from .i18n import localize, tr
+from ..i18n import graph_title
+from .i18n import current_language, localize, tr
 from .themes import mpl_colors
 
 _EMPTY_OFFSETS = np.empty((0, 2))
@@ -426,12 +427,15 @@ class PathCanvas(FigureCanvasQTAgg):
     with the labels and the empty-graph notice.
     """
 
-    def __init__(self, title: str, xlabel: str, ylabel: str, x_stress: bool, y_stress: bool, theme: str = "light") -> None:
+    def __init__(self, title: str | None, xlabel: str, ylabel: str, x_stress: bool, y_stress: bool,
+                 theme: str = "light") -> None:
         self._theme = theme
-        self._title_key = title
+        self._title_key = title  # None: "<y> vs <x>" from the axis names (spec 042)
         self._labels = (xlabel, ylabel)
         self._stress_axes = (x_stress, y_stress)
         self._unit = "kPa"
+        self.spec = None  # spec 042: the GraphSpec drawn (None for a canvas made by hand)
+        self.options = PlotOptions()
         self.menu_handler = None  # fn(canvas, kind)
         self.figure = Figure(figsize=(4.0, 3.0), tight_layout=True)
         super().__init__(self.figure)
@@ -447,10 +451,42 @@ class PathCanvas(FigureCanvasQTAgg):
         self.set_display(1.0, "kPa")
         self.apply_theme(theme)
 
+    @classmethod
+    def for_graph(cls, spec, theme: str = "light") -> "PathCanvas":
+        """The canvas of a Stress Path Graph of the layout (spec 042)."""
+
+        canvas = cls(None, spec.x_variable.name, spec.y_variable.name, False, False, theme)
+        canvas.set_graph(spec)
+        return canvas
+
+    def set_graph(self, spec) -> None:
+        """Draw ``spec``: the variables of its axes (name, unit) and its options.
+
+        The series are the window's to set again (they depend on the variables).
+        """
+
+        from ..core.path_graphs import STRESS
+
+        self.spec = spec
+        self._title_key = None
+        self._labels = (spec.x_variable.name, spec.y_variable.name)
+        self._stress_axes = (spec.x_variable.kind == STRESS, spec.y_variable.kind == STRESS)
+        self.options = spec.options
+        for axis in (self.axes.xaxis, self.axes.yaxis):
+            axis.set_major_formatter(ScalarFormatter())
+        self.set_display(getattr(self, "display_scale", 1.0), self._unit)
+
     @property
     def title(self) -> str:
-        """The graph's title in the active language (the caption of a report view)."""
+        """The graph's title in the active language (the caption of a report view).
 
+        Spec 016 / 042: a title of the user's own is kept as written.
+        """
+
+        if self.options.title:
+            return self.options.title
+        if self._title_key is None:  # spec 042: "<y> vs <x>"
+            return symbols(graph_title(*reversed(self._labels), current_language()))
         return tr(self._title_key)  # i18n: ignore (keys marked where the canvases are made)
 
     def retranslate(self) -> None:

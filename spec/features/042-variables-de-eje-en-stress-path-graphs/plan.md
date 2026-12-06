@@ -22,7 +22,7 @@ revisada del 2026-12-06 y el código de `7196e1e`.
 | **Opciones de las gráficas de rutas = `PlotOptions` de la spec 016** sin los estilos de serie: título, posición de las etiquetas, rangos, ejes cuadrados y rejilla. `PathCanvas` las aplica como `PlotCanvas` | Una clase de opciones nueva: dos formatos para lo mismo | RF-14 |
 | Rangos guardados en la unidad interna **de la gráfica** (MPa en ejes de tensión, como hacen hoy las de resistencia; adimensional en deformación) y editados con la escala **de cada eje**: el editor de hoy usa una sola escala para los dos ejes, que no vale con un eje de tensión y otro de deformación | Guardarlos en la unidad de pantalla: cambiar de unidad (spec 017) los dejaría mal | RF-14 |
 | **Cambiar la variable de un eje devuelve ese eje a rango automático**; el otro conserva el suyo | Conservarlo: un rango en kPa aplicado a una deformación deja la gráfica vacía | RF-1 |
-| **Título por defecto compuesto**: «{0} vs {1}» con los nombres de Y y X; en español «{0} frente a {1}» con la primera letra del segundo nombre en minúscula. La regla del idioma va en `ogr_data/i18n`. Reproduce los cuatro títulos de hoy en los dos idiomas, y sus cuatro claves sueltas salen de `es_main.py` | Una clave por combinación: 729 títulos | RF-14, RF-3 |
+| **Título por defecto compuesto**: «{0} vs {1}» con los nombres de Y y X; en español «{0} frente a {1}» con la primera letra del segundo nombre en minúscula. La regla del idioma va en `ogr_data/i18n`. Reproduce los cuatro títulos de hoy en los dos idiomas; esos cuatro conservan su entrada en `es_main.py` (un título con traducción propia la usa), así los tests de la spec 038 no cambian | Una clave por combinación: 729 títulos | RF-14, RF-3 |
 | **El editor lista las gráficas de la pestaña activa** (como el programa de referencia) y se abre seleccionando la gráfica de cuyo menú contextual viene. En las de rutas, el grupo «Axis Type» (X e Y, las 27 variables) en «Title and Axis», y «Series Display» desactivada con su motivo | Un editor aparte para las de rutas: dos diálogos para lo mismo (U14) | RF-1, RF-14 |
 | **Añadir, quitar y restaurar en el editor** (botones «+», papelera y «Restore default graphs» bajo la lista) y en **«View → Stress Path Graphs»**: «Add Graph…» (añade y abre el editor sobre la nueva), «Remove Graph» (submenú con los títulos) y «Restore Default Graphs». El menú contextual de cada gráfica gana «Graph Editor…» y «Remove This Graph» | Quitar «la gráfica seleccionada» desde el menú: la pestaña no tiene selección de gráfica, y crearla es otra interfaz | RF-6, RF-7, RF-8 |
 | **Gráfica nueva por defecto**: presión intersticial frente a deformación axial (la gráfica de triaxial más común que no está entre las cuatro) | Copiar la última: sale repetida y el usuario no ve que se añadió | RF-6 |
@@ -89,8 +89,8 @@ Respetando `core → api → {gui, mcp_server}` (el núcleo no importa Qt):
 - `ogr_data/core/numbers.py` — `sigma2` → σ₂ en `symbols()`.
 - `ogr_data/i18n/__init__.py` — el título «Y vs X» por idioma.
 - `ogr_data/i18n/es_main.py`, `es_history.py` — nombres de las 27
-  variables, menús, motivos, notas y pasos de deshacer; salen las cuatro
-  claves de título que dejan de usarse.
+  variables, la plantilla «{0} vs {1}», menús, motivos, notas y pasos de
+  deshacer.
 - `ogr_data/gui/plots.py` — `PathCanvas` se construye desde un
   `GraphSpec`: rótulos, título por defecto, magnitud de cada eje, opciones
   de la spec 016, menú contextual con «Graph Editor…» y «Remove This

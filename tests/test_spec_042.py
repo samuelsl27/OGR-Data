@@ -376,3 +376,77 @@ def test_api_keeps_the_layout() -> None:
         call(ws, "project_save", path="b.ogrdata")
         again = projects.load_project(Path(tmp) / "b.ogrdata")
     assert again.title == "Edited by an agent" and again.graph_options["path_graphs"] == raw
+
+
+# ------------------------------------------------------------------ T8: the canvas of a graph
+
+
+def _app():
+    from PySide6.QtWidgets import QApplication
+
+    return QApplication.instance() or QApplication([])
+
+
+TITLES = {
+    "en": ["Axial Stress vs Axial Strain", "Volumetric Strain vs Axial Strain", "q vs Deviatoric Strain", "q vs p"],
+    "es": ["Tensión axial frente a deformación axial", "Deformación volumétrica frente a deformación axial",
+           "q frente a deformación desviadora", "q frente a p"],
+}
+
+
+def test_axis_labels_name_and_unit() -> None:
+    from ogr_data.gui import i18n
+    from ogr_data.gui.plots import PathCanvas
+
+    _app()
+    spec = pg.GraphSpec("g", "axial_strain", "total_sigma1")
+    canvas = PathCanvas.for_graph(spec)
+    try:
+        for unit in ("kPa", "MPa"):
+            canvas.set_display(1.0, unit)
+            assert canvas.axes.get_xlabel() == "Axial Strain" and canvas.axes.get_ylabel() == f"Total σ₁ ({unit})"
+            assert canvas.export_labels() == ("Axial Strain", f"Total sigma1 ({unit})")
+            with i18n.drawing_language("es"):
+                canvas.retranslate()
+                assert canvas.axes.get_xlabel() == "Deformación axial"
+                assert canvas.axes.get_ylabel() == f"σ₁ total ({unit})"
+            canvas.retranslate()
+        # a strain on Y and a stress on X: the unit moves with the variable
+        spec.set_variable("x", "pore_pressure")
+        spec.set_variable("y", "strain_zy")
+        canvas.set_graph(spec)
+        canvas.set_display(1.0, "kPa")
+        assert canvas.axes.get_xlabel() == "Pore Water Pressure (kPa)" and canvas.axes.get_ylabel() == "Shear Strain ZY"
+        assert canvas.title == "Shear Strain ZY vs Pore Water Pressure"
+        with i18n.drawing_language("es"):
+            canvas.retranslate()
+            assert canvas.axes.get_xlabel() == "Presión intersticial (kPa)"
+            assert canvas.title == "Deformación angular ZY frente a presión intersticial" == canvas.axes.get_title()
+        canvas.retranslate()
+    finally:
+        canvas.deleteLater()
+        i18n.set_language("en")
+
+
+def test_default_titles_are_today_in_both_languages() -> None:
+    from ogr_data.gui import i18n
+    from ogr_data.gui.plots import PathCanvas
+
+    _app()
+    canvases = [PathCanvas.for_graph(spec) for spec in pg.default_layout()]
+    try:
+        for code in ("en", "es"):
+            with i18n.drawing_language(code):
+                for canvas in canvases:
+                    canvas.retranslate()
+                assert [c.title for c in canvases] == TITLES[code] == [c.axes.get_title() for c in canvases]
+        sigma = PathCanvas.for_graph(pg.GraphSpec("s", "axial_strain", "sigma1"))
+        canvases.append(sigma)
+        assert sigma.title == "σ₁ vs Axial Strain"
+        with i18n.drawing_language("es"):
+            assert sigma.title == "σ₁ frente a deformación axial"
+            assert i18n.tr("{0} vs {1}") == "{0} frente a {1}"
+    finally:
+        for canvas in canvases:
+            canvas.deleteLater()
+        i18n.set_language("en")

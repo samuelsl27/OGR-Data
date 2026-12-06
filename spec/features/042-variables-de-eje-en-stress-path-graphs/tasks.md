@@ -63,10 +63,10 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Gráfica**
 
-- [ ] **T8** `PathCanvas` desde un `GraphSpec`: rótulo de cada eje con
+- [x] **T8** `PathCanvas` desde un `GraphSpec`: rótulo de cada eje con
   nombre y unidad (deformación sin unidad), magnitud de cada eje, título
-  compuesto con la regla del español en `ogr_data/i18n` (salen las cuatro
-  claves de título sueltas) — RF-3, RF-14.
+  compuesto con la regla del español en `ogr_data/i18n` (los cuatro de
+  hoy conservan su traducción) — RF-3, RF-14.
   - Hecho cuando: `test_axis_labels_name_and_unit` (EN y ES, kPa y MPa) y
     `test_default_titles_are_today_in_both_languages` en verde, y los
     tests de la spec 038 sin cambios.

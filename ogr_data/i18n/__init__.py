@@ -75,3 +75,28 @@ def localize(text: str, code: str) -> str:
 
     separator = DECIMAL_POINT[code]
     return _DECIMAL_DOT.sub(separator, text) if separator != "." else text
+
+
+#: Title of a Stress Path Graph from the names of its axes (spec 042): "<y> vs <x>".
+GRAPH_TITLE = "{0} vs {1}"
+
+
+def graph_title(y: str, x: str, code: str) -> str:
+    """The title "<y> vs <x>" of a Stress Path Graph in ``code``; ``y`` and ``x`` are English names.
+
+    A whole title with a translation of its own (the four default graphs)
+    takes it. Otherwise the names are translated into the template; Spanish
+    writes the second name as running text, first letter in lower case
+    ("Tensión axial frente a deformación axial"), unless it starts with an
+    acronym or a symbol.
+    """
+
+    translate = translator(code)
+    english = GRAPH_TITLE.format(y, x)
+    whole = translate(english)
+    if whole != english:
+        return whole
+    first, second = translate(y), translate(x)
+    if code == "es" and second[:1].isupper() and not second[1:2].isupper():
+        second = second[0].lower() + second[1:]
+    return translate(GRAPH_TITLE).format(first, second)
