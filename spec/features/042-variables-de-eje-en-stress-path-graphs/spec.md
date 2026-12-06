@@ -150,10 +150,10 @@ Guardar y salidas:
 
 Lista de comprobación (se marca al validar):
 
-- [ ] Ejes rotulados con nombre y unidad en los dos idiomas.
-- [ ] Ninguna serie desaparece sin que se diga.
-- [ ] Añadir, quitar y restaurar están en un menú y se deshacen.
-- [ ] Seis gráficas sin desplazar a 1366×768, con el panel de animación
+- [x] Ejes rotulados con nombre y unidad en los dos idiomas.
+- [x] Ninguna serie desaparece sin que se diga.
+- [x] Añadir, quitar y restaurar están en un menú y se deshacen.
+- [x] Seis gráficas sin desplazar a 1366×768, con el panel de animación
   plegado y desplegado.
 
 ## Casos límite

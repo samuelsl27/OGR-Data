@@ -165,8 +165,12 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   no se lea — criterios de finalización.
   - Hecho cuando: las cuatro capturas están en la carpeta de trabajo y la
     propietaria las ha visto.
+  - **Pendiente** (2026-12-07): las capturas están hechas y enviadas; falta
+    que la propietaria las vea. Lo que no se leía (títulos cortados y
+    rótulos del eje Y a tres columnas) se corrigió en esta tarea:
+    `test_narrow_graphs_use_smaller_texts`.
 
-- [ ] **T22** Validación final — todos los RF.
+- [x] **T22** Validación final — todos los RF.
   - Hecho cuando: cada RF tiene su test en verde, la lista UX de la spec
     está marcada y la suite entera pasa.
 
@@ -174,3 +178,77 @@ Cobertura: RF-1 (T10, T14, T15), RF-2 (T2–T4), RF-3 (T2, T8), RF-4 (T5,
 T11), RF-5 (T4, T5), RF-6 (T6, T16, T17, T20), RF-7 (T6, T7, T16, T17),
 RF-8 (T16, T17), RF-9 (T1, T6, T7, T13), RF-10 (T1, T6, T7, T10, T13),
 RF-11 (T18), RF-12 (T19), RF-13 (T5), RF-14 (T8, T9, T15), RF-15 (T12).
+Ninguno sin tarea.
+
+## Validación (2026-12-07)
+
+Suite entera: Passed: 594, Failed: 0, sin `Skipped` (en paralelo, 13
+procesos, 1 min 15 s). Tests en `tests/test_spec_042.py` (54).
+
+| RF | Tests | Resultado |
+|---|---|---|
+| RF-1 | `test_changing_a_variable_changes_the_data`, `test_editor_lists_the_active_tab`, `test_axis_type_redraws_the_graph`, `test_new_variable_resets_its_axis_range`, `test_path_graph_menu_opens_the_editor_on_it` | ✓ |
+| RF-2 | `test_catalog_has_the_27_reference_variables`, `test_drained_triaxial_closed_form`, `test_simple_shear_closed_form`, `test_undrained_triaxial_closed_form` | ✓ |
+| RF-3 | `test_variable_names_on_screen`, `test_axis_labels_name_and_unit` | ✓ |
+| RF-4 | `test_unverified_path_and_failed_test_give_a_reason`, `test_note_names_unverified_path`, `test_note_names_failed_simulation`, `test_no_note_when_everything_is_drawn` | ✓ |
+| RF-5 | `test_drained_pore_pressure_is_zero`, `test_uniaxial_path_pore_pressure_is_zero` | ✓ |
+| RF-6 | `test_add_and_remove_limits_with_reason`, `test_grid_shape`, `test_editor_adds_up_to_six`, `test_menu_limits_disabled_with_reason`, `test_six_graphs_fit_1366x768` | ✓ |
+| RF-7 | `test_editor_keeps_the_last_graph`, `test_menu_limits_disabled_with_reason`, `test_graph_actions_undo_and_redo`, `test_history_names_graph_steps` | ✓ |
+| RF-8 | `test_editor_restores_default_graphs`, `test_menu_adds_removes_and_restores` | ✓ |
+| RF-9 | `test_layout_round_trip`, `test_project_keeps_the_layout`, `test_api_keeps_the_layout`, `test_layout_survives_save_and_open`, `test_language_switch_keeps_the_layout` | ✓ |
+| RF-10 | `test_default_layout_is_today`, `test_invalid_layouts_are_read_safely`, `test_old_project_opens_with_four_graphs`, `test_window_draws_the_four_default_graphs`, `test_new_project_restores_four_graphs` | ✓ |
+| RF-11 | `test_csv_headers_follow_the_variables`, `test_report_view_uses_the_current_graphs` | ✓ |
+| RF-12 | `test_animation_marks_each_graph_variables`, `test_yield_surface_only_on_p_q`, `test_removing_the_animated_graph`, `test_animation_follows_a_new_variable` | ✓ |
+| RF-13 | `test_lab_path_matches_the_reference_numbers` | ✓ |
+| RF-14 | `test_default_titles_are_today_in_both_languages`, `test_each_path_graph_option_moves_the_graph`, `test_editor_ranges_use_each_axis_scale`, `test_series_tab_disabled_with_reason_for_path_graphs`, `test_editor_cancel_restores_path_graph` | ✓ |
+| RF-15 | `test_animation_panel_folds_and_is_remembered`, `test_animation_panel_in_view_menu` | ✓ |
+
+Referencias externas (regla 1): soluciones cerradas de la elasticidad
+lineal isótropa (triaxial drenado y no drenado, corte simple drenado) a
+1e-9 relativa, y los números del programa de referencia de la ruta
+triaxial no drenada de la spec 021 (σ'a, p', q) más los que se siguen de
+su tabla (u, totales, σ2) a 1e-9. Sin referencia, y así dicho en el test:
+que el corte simple simulado caiga en ZY y que el corte sea ingenieril.
+Regla 7: `test_changing_a_variable_changes_the_data` y
+`test_each_path_graph_option_moves_the_graph`. U17: cambiar una variable
+con seis gráficas, tres rutas y tres ensayos de 200 pasos tarda ≈ 80 ms
+(solo se redibuja la gráfica que cambia). U1: a 1366×728 cada una de las
+seis gráficas mide 246×175 px con la animación desplegada y 246×286
+plegada.
+
+Los tests de las specs 012, 013, 021, 025d y 038 no cambiaron. Sí cambió
+`tests/test_i18n.py`: recoge del núcleo los nombres de las variables, los
+motivos y los títulos «<y> vs <x>».
+
+Desviaciones del plan:
+
+- Los cuatro títulos de hoy conservan su entrada en `es_main.py` (un
+  título con traducción propia la usa); así los tests de la spec 038 no
+  cambian. Ya anotado en el plan.
+- La marca de la animación con las variables de cada gráfica (T19) se
+  hizo en T16: quitar una gráfica por defecto rompía la marca fija de las
+  cuatro.
+- El paso de deshacer se llama «Restaurar…» cuando se vuelve a las cuatro
+  por defecto y no es quitar una sola gráfica; quitar la quinta de cinco
+  (si las otras cuatro son las de siempre) sigue siendo «Quitar…».
+- Con tres columnas (menos de 330 px de ancho) las gráficas usan textos
+  más pequeños y el título se parte en dos líneas: en las capturas de T21
+  los títulos se cortaban.
+- Cambiar una variable redibuja solo esa gráfica y su marca de animación
+  (U17): la primera medida, redibujando las seis, era de ≈ 0,3 s.
+
+Lista UX: marcada con capturas offscreen (`QT_QPA_FONTDIR`) en inglés y
+español y en los dos temas: seis gráficas, una con variables nuevas, la
+nota de una ruta biaxial y el panel de animación desplegado.
+
+Anomalías vistas al validar, fuera de esta spec (regla 6):
+
+- Tema oscuro: el boceto de la probeta de la animación tiene el fondo
+  blanco, y el color por defecto de rutas y ensayos (#800000) apenas se
+  distingue sobre el fondo oscuro.
+- El panel de animación desplegado ocupa 245 px de alto con mucho hueco
+  bajo sus controles; con seis gráficas es lo que más espacio les quita.
+
+Veredicto: **incompleta solo por la demostración manual** (criterio de
+finalización y T21): falta que la propietaria vea las capturas. Con su OK,
+el roadmap pasa a «hecha» y la carpeta a `spec/completed/`.
