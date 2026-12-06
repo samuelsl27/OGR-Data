@@ -385,7 +385,7 @@ class GraphEditorDialog(QDialog):
             return
         canvas.spec.set_variable(axis, key)
         canvas.set_graph(canvas.spec)
-        self._window.refresh_path_graphs()
+        self._window.refresh_path_graphs(canvas.spec.id)
         row = self._plot_list.currentRow()
         self._fill_list(row)
         self._load_canvas()

@@ -349,6 +349,8 @@ class MainWindow(QMainWindow):
         self._path_cells: dict = {}  # id -> (cell widget, note label)
         path_page = QWidget()
         path_layout = QVBoxLayout(path_page)
+        path_layout.setContentsMargins(4, 4, 4, 4)  # spec 042 RF-6: room for six graphs at 1366x768
+        path_layout.setSpacing(4)
         # spec 025d RF-1: with nothing to draw, say so and offer the way in
         self._path_hint = QWidget()
         hint_layout = QHBoxLayout(self._path_hint)
@@ -371,6 +373,7 @@ class MainWindow(QMainWindow):
         self._path_grid_host = QWidget()
         self._path_grid = QGridLayout(self._path_grid_host)
         self._path_grid.setContentsMargins(0, 0, 0, 0)
+        self._path_grid.setSpacing(4)
         path_layout.addWidget(self._path_grid_host, stretch=1)
         self._sync_path_canvases()
         # spec 013c: Animation (Animation tab of the reference program)
@@ -1596,7 +1599,7 @@ class MainWindow(QMainWindow):
         self._shear.set_layers(shear)
         self._draw_path_graphs()
 
-    def _draw_path_graphs(self) -> None:
+    def _draw_path_graphs(self, only: str | None = None) -> None:
         """The Stress Path Graphs for the visible paths and tests of visible materials (spec 042).
 
         Each series becomes one state (core.path_graphs), shared by all the
@@ -1633,7 +1636,9 @@ class MainWindow(QMainWindow):
         for _cell, label in self._path_cells.values():
             label.setText(note)
             label.setVisible(bool(note))
-        for canvas in self._path_canvases.values():
+        for gid, canvas in self._path_canvases.items():
+            if only is not None and gid != only:
+                continue  # U17: a new variable on one graph redraws that graph only
             spec = canvas.spec
             series = []
             for label, state, color, style in sources:
@@ -1643,8 +1648,14 @@ class MainWindow(QMainWindow):
             canvas.set_series(series)
         if hasattr(self, "_path_hint"):
             self._path_hint.setVisible(not sources)
-        if hasattr(self, "_animation"):
+        if not hasattr(self, "_animation"):
+            return
+        if only is None:
             self._animation.refresh_items()
+        else:  # the same tests: the marker of the redrawn graph only (U17)
+            target = self._animation._current()
+            if target is not None:
+                self.show_animation_step(target[1], self._animation.slider.value(), only)
 
     @staticmethod
     def _path_values(state, key: str):
@@ -1721,10 +1732,10 @@ class MainWindow(QMainWindow):
         self.set_path_layout(pg.default_layout())
         self._checkpoint()
 
-    def refresh_path_graphs(self) -> None:
-        """Draw the Stress Path Graphs again (a variable of an axis changed in the editor)."""
+    def refresh_path_graphs(self, only: str | None = None) -> None:
+        """Draw the Stress Path Graphs again, or only the graph ``only`` (a variable of its axis changed in the editor)."""
 
-        self._draw_path_graphs()
+        self._draw_path_graphs(only)
 
     def path_layout(self) -> list:
         """The Stress Path Graphs shown (GraphSpec, in order)."""
@@ -2040,7 +2051,7 @@ class MainWindow(QMainWindow):
                 if isinstance(result, sm.SimulationResult):
                     yield f"{material.name} - {test.name}", result, test.color
 
-    def show_animation_step(self, result, step: int) -> None:
+    def show_animation_step(self, result, step: int, only: str | None = None) -> None:
         """Mark a step of an animated test on each Stress Path Graph with its variables (spec 042 RF-12).
 
         The current yield surface is drawn on the graphs of q against p
@@ -2058,7 +2069,9 @@ class MainWindow(QMainWindow):
         state = cached[1]
         p_s, q_s = sm.yield_surface_pq(result, step)
         surface = (p_s / 1000.0, q_s / 1000.0) if len(p_s) else None
-        for canvas in canvases.values():
+        for gid, canvas in canvases.items():
+            if only is not None and gid != only:
+                continue
             spec = canvas.spec
             point = (self._path_values(state, spec.x)[step], self._path_values(state, spec.y)[step])
             canvas.show_animation(point, surface if (spec.x, spec.y) == ("p", "q") else None)

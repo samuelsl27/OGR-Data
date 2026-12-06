@@ -1168,3 +1168,127 @@ def test_removing_the_animated_graph() -> None:
             assert abs(y[0] * 1000.0 - result.axial_stress[40]) < 1e-9 and "pq" not in w._path_canvases
         finally:
             anim.stop()
+
+
+# ------------------------------------------------------------------ T20: size (U1) and time (U17)
+
+_MEASURE = r"""
+import json, os, sys, tempfile
+root = sys.argv[1]
+sys.path[:0] = [root, os.path.join(root, "tests")]
+from PySide6.QtCore import QRect
+from PySide6.QtWidgets import QApplication, QScrollBar
+app = QApplication([])
+from ogr_data.gui import settings
+settings.isolate_for_tests(tempfile.mkdtemp())
+from ogr_data.core import path_graphs as pg
+from ogr_data.gui import i18n
+from ogr_data.gui.main_window import MainWindow
+import test_spec_042 as t
+out = []
+for language in ("en", "es"):
+    i18n.set_language(language)
+    w = MainWindow()
+    w.ask_unsaved = lambda: "discard"
+    w.resize(1366, 728)  # 1366x768 less the taskbar
+    w.show()
+    app.processEvents()
+    t._with_data(w, app)
+    layout = pg.default_layout()
+    while len(layout) < pg.MAX_GRAPHS:
+        layout.append(pg.new_graph(layout))
+    w.set_path_layout(layout)
+    w._graph_tabs.setCurrentIndex(1)
+    for expanded in (True, False):
+        w._animation_section.set_expanded(expanded)
+        app.processEvents()
+        tab = w._graph_tabs.currentWidget()
+        inside = all(tab.rect().contains(QRect(c.mapTo(tab, c.rect().topLeft()), c.size()))
+                     for c in w._path_canvases.values())
+        scrollbars = sum(1 for b in tab.findChildren(QScrollBar) if b.isVisible())
+        out.append({"language": language, "expanded": expanded, "inside": inside, "scrollbars": scrollbars,
+                    "sizes": [[c.width(), c.height()] for c in w._path_canvases.values()]})
+    w._animation_section.set_expanded(True)
+    w.close()
+print(json.dumps(out))
+"""
+
+
+def test_six_graphs_fit_1366x768() -> None:
+    """RF-6, U1: six graphs at 1366x768 (window 1366x728), each at least 240x170 px, nothing to scroll."""
+
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from tests._needs import windows_fonts
+
+    fonts = windows_fonts()  # the measurements were made with the Windows fonts
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QPA_FONTDIR=fonts.as_posix())
+    root = Path(__file__).resolve().parents[1]
+    done = subprocess.run([sys.executable, "-c", _MEASURE, str(root)], env=env, capture_output=True, text=True,
+                          timeout=300)
+    assert done.stdout.strip(), done.stderr[-2000:]
+    results = json.loads(done.stdout.strip().splitlines()[-1])
+    assert len(results) == 4, results
+    for r in results:
+        assert r["inside"] and r["scrollbars"] == 0 and len(r["sizes"]) == 6, r
+        assert all(wd >= 240 and ht >= 170 for wd, ht in r["sizes"]), r
+        if not r["expanded"]:
+            assert all(ht >= 260 for _wd, ht in r["sizes"]), r  # folded: the room goes to the graphs
+
+
+def test_axis_change_under_400_ms() -> None:
+    """U17: a new variable on an axis with six graphs, three paths and three tests of 200 steps."""
+
+    import time
+
+    from ogr_data.core import simulation as sm
+    from tests._needs import timing
+
+    with _window() as (w, app):
+        w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("mohr_coulomb"))
+        w.set_stress_paths([_lab_path() for _ in range(3)])
+        w.set_test_simulations([sm.TestSimulation(name=f"T{i}", test_type=kind, confining=150.0, max_strain=0.05,
+                                                  steps=200)
+                                for i, kind in enumerate(("triaxial", "simple_shear", "biaxial"))])
+        layout = pg.default_layout()
+        while len(layout) < pg.MAX_GRAPHS:
+            layout.append(pg.new_graph(layout))
+        w.set_path_layout(layout)
+        w._graph_tabs.setCurrentIndex(1)
+        w.resize(1366, 728)
+        w.show()
+        app.processEvents()
+        assert all(len(c.series_data()) == 6 for c in w._path_canvases.values())
+        dlg = _editor(w, w._path_canvases["pq"])
+        app.processEvents()  # whatever was pending before the change
+        try:
+            start = time.perf_counter()
+            combo = dlg._axis_type["y"]
+            combo.setCurrentIndex(combo.findData("sigma2"))
+            w._path_canvases["pq"].draw()  # the graph that changed, drawn (the others are not touched)
+            app.processEvents()
+            elapsed = time.perf_counter() - start
+        finally:
+            dlg.deleteLater()
+        assert w.path_layout()[3].y == "sigma2"
+        timing(elapsed, 0.4, "axis variable change, six graphs")
+
+
+def test_animation_follows_a_new_variable() -> None:
+    """RF-12 with U17: a graph whose variable changes is marked again at the current step."""
+
+    with _window() as (w, app):
+        anim = _animated(w, app)
+        anim.set_step(25)
+        result = anim._current()[1]
+        dlg = _editor(w, w._path_canvases["s1"])
+        try:
+            combo = dlg._axis_type["y"]
+            combo.setCurrentIndex(combo.findData("pore_pressure"))
+        finally:
+            dlg.deleteLater()
+        (_x, y), _ = w._path_canvases["s1"].animation_data()
+        assert abs(y[0] * 1000.0 - result.pore_pressure[25]) < 1e-9

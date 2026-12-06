@@ -154,7 +154,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Medidas y demostración**
 
-- [ ] **T20** Tamaño y tiempo: seis gráficas a 1366×728 con la animación
+- [x] **T20** Tamaño y tiempo: seis gráficas a 1366×728 con la animación
   plegada y desplegada; redibujo al cambiar una variable — RF-6, U1, U17.
   - Hecho cuando: `test_six_graphs_fit_1366x768` (cada gráfica ≥ 240×170
     px, sin barras de desplazamiento) y `test_axis_change_under_400_ms`
