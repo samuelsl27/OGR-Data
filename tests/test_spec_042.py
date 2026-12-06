@@ -688,3 +688,72 @@ def test_animation_panel_in_view_menu() -> None:
             settings.remove(ANIMATION_SETTING)
         else:
             settings.setValue(ANIMATION_SETTING, saved)
+
+
+# ------------------------------------------------------------------ T13: the layout in the window's project
+
+
+def _five():
+    layout = pg.default_layout()
+    layout[3].set_variable("y", "sigma1")
+    extra = pg.new_graph(layout)
+    from ogr_data.core.graph_options import PlotOptions
+
+    extra.options = PlotOptions(title="Pore pressure", grid=False)
+    return layout + [extra]
+
+
+def _ids_axes(w):
+    return [(g.id, g.x, g.y, g.options.title) for g in w.path_layout()]
+
+
+def test_layout_survives_save_and_open() -> None:
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = str(Path(tmp) / "graphs.ogrdata")
+        with _window() as (w, app):
+            w.set_path_layout(_five())
+            expected = _ids_axes(w)
+            assert w.save_project_to(path)
+        with _window() as (w, app):
+            w.open_project_file(path)
+            assert _ids_axes(w) == expected and list(w._path_canvases) == [g[0] for g in expected]
+            assert w._path_canvases["graph5"].axes.get_title() == "Pore pressure"
+            assert not any(line.get_visible() for line in w._path_canvases["graph5"].axes.xaxis.get_gridlines())
+            assert w._path_canvases["pq"].axes.get_ylabel().startswith("σ₁")
+
+
+def test_new_project_restores_four_graphs() -> None:
+    with _window() as (w, app):
+        w.set_path_layout(_five())
+        w._new_project(confirm=False)
+        assert pg.is_default(w.path_layout()) and list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq"]
+
+
+def test_language_switch_keeps_the_layout() -> None:
+    from ogr_data.gui import i18n
+    from ogr_data.gui.settings import app_settings
+
+    settings = app_settings()
+    saved = settings.value("language", None)
+    try:
+        with _window() as (w, app):
+            w.set_path_layout(_five())
+            expected = _ids_axes(w)
+            w2 = w.set_language("es")
+            app.processEvents()
+            try:
+                assert _ids_axes(w2) == expected
+                assert w2._path_canvases["pq"].title == "σ₁ frente a p"
+            finally:
+                w2.ask_unsaved = lambda: "discard"
+                w2.close()
+                w2.deleteLater()
+    finally:
+        i18n.set_language("en")
+        if saved is None:
+            settings.remove("language")
+        else:
+            settings.setValue("language", saved)

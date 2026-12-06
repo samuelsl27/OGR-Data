@@ -94,7 +94,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   marcable en «View» — RF-15, regla 3.
   - Hecho cuando: `test_animation_panel_folds_and_is_remembered` y
     `test_animation_panel_in_view_menu` en verde.
-- [ ] **T13** La disposición en `_state`, `_project_for_save`,
+- [x] **T13** La disposición en `_state`, `_project_for_save`,
   `_show_project` y el cambio de idioma; proyecto nuevo → cuatro por
   defecto — RF-9, RF-10.
   - Hecho cuando: `test_layout_survives_save_and_open`,

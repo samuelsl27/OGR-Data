@@ -1648,6 +1648,15 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------- spec 042: layout of the path graphs
 
+    def _graph_options(self) -> dict:
+        """The options of every graph, as the project stores them (specs 016 and 042)."""
+
+        return {
+            "principal": self._principal.options.to_dict(),
+            "shear": self._shear.options.to_dict(),
+            "path_graphs": pg.write_layout(self._path_layout),
+        }
+
     def _on_animation_toggled(self, expanded: bool) -> None:
         """The animation panel folded or unfolded (RF-15): the menu follows, the setting keeps it."""
 
@@ -2238,10 +2247,7 @@ class MainWindow(QMainWindow):
         self._store_current()
         self._project.selected = self._current
         self._project.stress_unit = self._stress_unit
-        self._project.graph_options = {
-            "principal": self._principal.options.to_dict(),
-            "shear": self._shear.options.to_dict(),
-        }
+        self._project.graph_options = self._graph_options()
         return self._project
 
     def save_project_to(self, path: str) -> bool:
@@ -2296,6 +2302,9 @@ class MainWindow(QMainWindow):
         for name, canvas in (("principal", self._principal), ("shear", self._shear)):
             raw = project.graph_options.get(name)
             canvas.apply_options(PlotOptions.from_dict(raw) if raw else PlotOptions())
+        # spec 042 RF-9, RF-10: the project's Stress Path Graphs, the four default ones if it has none
+        self._path_layout = pg.read_layout(project.graph_options.get("path_graphs"))
+        self._sync_path_canvases()
         self._load_material(project.selected)
         self._populate_tree()
 
@@ -2377,10 +2386,7 @@ class MainWindow(QMainWindow):
         """The project as the undo history sees it (title and graph options of the window included)."""
 
         self._project.selected = self._current
-        self._project.graph_options = {
-            "principal": self._principal.options.to_dict(),
-            "shear": self._shear.options.to_dict(),
-        }
+        self._project.graph_options = self._graph_options()
         return hist.snapshot(self._project)
 
     def _checkpoint(self) -> None:
@@ -2543,6 +2549,7 @@ class MainWindow(QMainWindow):
             self._show_project(project)
             for name, canvas in (("principal", self._principal), ("shear", self._shear)):
                 canvas.apply_options(copy.deepcopy(getattr(old, f"_{name}").options))
+            self.set_path_layout([spec.copy() for spec in old.path_layout()])  # spec 042
         finally:
             self._history_hold -= 1
         self._history = old._history
