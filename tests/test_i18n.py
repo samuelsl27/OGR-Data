@@ -193,10 +193,9 @@ def registry_labels() -> set[str]:
     from ogr_data.i18n import GRAPH_TITLE
 
     # spec 042: the titles "<y> vs <x>": the template and the four default graphs' own
-    labels.add(GRAPH_TITLE)
-    labels.update(GRAPH_TITLE.format(pg.variable(y).name, pg.variable(x).name) for _id, x, y in pg.DEFAULT_GRAPHS)
+    titles = {GRAPH_TITLE, *(GRAPH_TITLE.format(pg.variable(y).name, pg.variable(x).name) for _id, x, y in pg.DEFAULT_GRAPHS)}
     # "{0} to {1}" has no word of three letters, but it is translated ("de {0} a {1}")
-    return {x for x in labels if _needs_translation(x)} | {rg.RANGE_TEXT, GRAPH_TITLE}
+    return {x for x in labels if _needs_translation(x)} | {rg.RANGE_TEXT} | titles  # "q vs p" is translated too
 
 
 def history_labels() -> set[str]:

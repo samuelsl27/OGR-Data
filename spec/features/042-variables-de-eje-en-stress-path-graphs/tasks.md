@@ -78,7 +78,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Ventana**
 
-- [ ] **T10** La rejilla se construye desde la disposición (gráfica +
+- [x] **T10** La rejilla se construye desde la disposición (gráfica +
   nota por celda, forma del núcleo) y `_draw_path_graphs` toma los valores
   del núcleo con un estado por serie — RF-1, RF-10.
   - Hecho cuando: `test_window_draws_the_four_default_graphs` (mismos

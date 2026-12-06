@@ -502,3 +502,94 @@ def test_each_path_graph_option_moves_the_graph() -> None:
     finally:
         canvas.deleteLater()
         i18n.set_language("en")
+
+
+# ------------------------------------------------------------------ T10: the window draws the layout
+
+from contextlib import contextmanager  # noqa: E402
+
+
+@contextmanager
+def _window(language: str = "en"):
+    from ogr_data.gui import i18n
+    from ogr_data.gui.main_window import MainWindow
+
+    app = _app()
+    i18n.set_language(language)
+    w = MainWindow()
+    w.ask_unsaved = lambda: "discard"
+    try:
+        yield w, app
+    finally:
+        w.close()
+        w.deleteLater()
+        app.processEvents()
+        i18n.set_language("en")
+
+
+def _lab_path():
+    from ogr_data.core import states as st
+
+    steps = [[0.0, 100.0, 0.0], [0.01, 200.0, 10.0], [0.02, 300.0, 20.0]]
+    return st.StressPath(name="Lab", test_type="triaxial", loading="Axial", seepage="Undrained", lateral_stress=100.0,
+                         steps=steps)
+
+
+def _with_data(w, app):
+    """A Mohr-Coulomb material with an undrained lab path and a drained simulated triaxial test."""
+
+    from ogr_data.core import simulation as sm
+
+    w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("mohr_coulomb"))
+    w.set_stress_paths([_lab_path()])
+    w.set_test_simulations([sm.TestSimulation(name="TX", test_type="triaxial", confining=150.0, max_strain=0.05, steps=40)])
+    app.processEvents()
+    material = w._current_material()
+    return material, w.simulation_result(material, material.test_simulations[0])
+
+
+def test_window_draws_the_four_default_graphs() -> None:
+    """The same data as before spec 042: (ea, sa), (ea, ev), (eq, q), (p, q); stresses in MPa."""
+
+    with _window() as (w, app):
+        assert list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq"]
+        _material, result = _with_data(w, app)
+        inv = _lab_path().invariants()
+        expected = {
+            "axial": [(inv.eps_a, inv.sigma_a / 1000), (result.axial_strain, result.axial_stress / 1000)],
+            "volumetric": [(inv.eps_a, inv.eps_v), (result.axial_strain, result.eps_v)],
+            "deviatoric": [(inv.eps_q, inv.q / 1000), (result.eps_q, result.q / 1000)],
+            "pq": [(inv.p / 1000, inv.q / 1000), (result.p / 1000, result.q / 1000)],
+        }
+        for gid, pairs in expected.items():
+            data = w._path_canvases[gid].series_data()
+            assert [label for label, _x, _y in data] == ["Lab", "TX"], gid
+            for (label, x, y), (ex, ey) in zip(data, pairs):
+                assert np.allclose(x, ex, rtol=1e-12, atol=1e-12) and np.allclose(y, ey, rtol=1e-12, atol=1e-12), (gid, label)
+        assert w._path_canvases["axial"]._lines[1].get_marker() == "None"  # tests are plain lines (spec 013)
+
+
+def test_changing_a_variable_changes_the_data() -> None:
+    """Rule 7: another variable on an axis, other data on the graph."""
+
+    with _window() as (w, app):
+        _material, result = _with_data(w, app)
+        before = w._path_canvases["axial"].series_data()
+        layout = [spec.copy() for spec in w.path_layout()]
+        layout[0].set_variable("y", "total_axial_stress")
+        w.set_path_layout(layout)
+        canvas = w._path_canvases["axial"]
+        after = canvas.series_data()
+        assert not np.allclose(after[0][2], before[0][2])
+        assert np.allclose(after[0][2], [0.1, 0.2, 0.3])  # the lab table's total axial stress, MPa
+        assert canvas.axes.get_ylabel() == f"Total Axial Stress ({w._stress_unit})"
+        # a strain on X instead: the data follow
+        layout[0].set_variable("x", "strain_xx")
+        w.set_path_layout(layout)
+        assert np.allclose(w._path_canvases["axial"].series_data()[0][1], [0.0, -0.005, -0.01])
+        # a graph made new, then the defaults again
+        w.set_path_layout(layout + [pg.new_graph(layout)])
+        assert list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq", "graph5"]
+        assert np.allclose(w._path_canvases["graph5"].series_data()[1][2], result.pore_pressure / 1000)
+        w.set_path_layout(pg.default_layout())
+        assert list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq"]

@@ -67,6 +67,7 @@ from .parameter_tooltip import parameter_tooltip
 from .results_panel import PanelGroup, ResultsPanel
 from ..core.numbers import format_number, symbols
 from ..core import parameter_blocks as pb
+from ..core import path_graphs as pg
 from .settings import app_settings
 from .themes import THEMES, apply_theme
 
@@ -339,18 +340,12 @@ class MainWindow(QMainWindow):
         plots.addWidget(self._principal)
         plots.addWidget(self._shear)
 
-        # spec 012: Stress Path Graphs tab (the reference program's four default graphs; the
-        # second shows volumetric strain: path tables hold no pore pressure).
-        # Axis labels go in English (_t): the canvas translates them on screen
-        # and keeps the English for the CSV headers; so does the title (spec 038).
-        self._path_canvases = {
-            "axial": PathCanvas(_t("Axial Stress vs Axial Strain"), _t("Axial Strain"), _t("Axial Stress"), False, True, self._theme),
-            "volumetric": PathCanvas(
-                _t("Volumetric Strain vs Axial Strain"), _t("Axial Strain"), _t("Volumetric Strain"), False, False, self._theme
-            ),
-            "deviatoric": PathCanvas(_t("q vs Deviatoric Strain"), _t("Deviatoric Strain"), "q", False, True, self._theme),
-            "pq": PathCanvas(_t("q vs p"), "p", "q", True, True, self._theme),
-        }
+        # spec 012: Stress Path Graphs tab. Spec 042: the graphs of the layout (by default the
+        # reference program's four), each with the variables of its axes, in a grid; a
+        # note under each graph names the series it does not draw (RF-4).
+        self._path_layout = pg.default_layout()
+        self._path_canvases: dict = {}  # id -> PathCanvas, in the layout's order
+        self._path_cells: dict = {}  # id -> (cell widget, note label)
         path_page = QWidget()
         path_layout = QVBoxLayout(path_page)
         # spec 025d RF-1: with nothing to draw, say so and offer the way in
@@ -372,19 +367,16 @@ class MainWindow(QMainWindow):
             hint_layout.addWidget(button)
             self._path_hint_buttons.append(button)
         path_layout.addWidget(self._path_hint)
-        path_grid_host = QWidget()
-        path_grid = QGridLayout(path_grid_host)
-        path_grid.setContentsMargins(0, 0, 0, 0)
-        path_layout.addWidget(path_grid_host, stretch=1)
-        for index, canvas in enumerate(self._path_canvases.values()):
-            canvas.menu_handler = self._on_path_canvas_menu
-            canvas.set_display(self._scale(), self._stress_unit)
-            path_grid.addWidget(canvas, index // 2, index % 2)
+        self._path_grid_host = QWidget()
+        self._path_grid = QGridLayout(self._path_grid_host)
+        self._path_grid.setContentsMargins(0, 0, 0, 0)
+        path_layout.addWidget(self._path_grid_host, stretch=1)
+        self._sync_path_canvases()
         # spec 013c: Animation (Animation tab of the reference program)
         from .animation_panel import AnimationPanel
 
         self._animation = AnimationPanel(self)
-        path_grid.addWidget(self._animation, 2, 0, 1, 2)
+        path_layout.addWidget(self._animation)
         self._graph_tabs = QTabWidget()
         self._graph_tabs.addTab(plots, tr("Strength Graphs"))
         self._graph_tabs.addTab(path_page, tr("Stress Path Graphs"))
@@ -1582,41 +1574,105 @@ class MainWindow(QMainWindow):
         self._draw_path_graphs()
 
     def _draw_path_graphs(self) -> None:
-        """The four Stress Path Graphs for the visible paths of visible materials."""
+        """The Stress Path Graphs for the visible paths and tests of visible materials (spec 042).
 
-        series = {key: [] for key in self._path_canvases}
+        Each series becomes one state (core.path_graphs), shared by all the
+        graphs; each graph takes the variables of its axes from it. Stresses
+        are drawn in MPa, as the other canvases.
+        """
+
+        sources = []  # (label, state, color, style)
         multi = len(self._project.materials) > 1
         for material in self._project.materials:
             if not material.visible:
                 continue
             for path in material.stress_paths:
-                inv = path.invariants() if path.visible else None
-                if inv is None:
+                state = pg.from_stress_path(path) if path.visible else None
+                if state is None:
                     continue
                 label = f"{material.name}: {path.name}" if multi else path.name
-                kpa = 1000.0  # kPa -> internal MPa
-                series["axial"].append((label, inv.eps_a, inv.sigma_a / kpa, path.color))
-                series["volumetric"].append((label, inv.eps_a, inv.eps_v, path.color))
-                series["deviatoric"].append((label, inv.eps_q, inv.q / kpa, path.color))
-                series["pq"].append((label, inv.p / kpa, inv.q / kpa, path.color))
+                sources.append((label, state, path.color, None))
             # spec 013: simulated tests as plain lines
             for test in material.test_simulations:
                 result = self.simulation_result(material, test) if test.visible else None
                 if not isinstance(result, sm.SimulationResult):
                     continue
                 label = f"{material.name}: {test.name}" if multi else test.name
-                style = {"marker": "None", "linewidth": 1.6}
-                kpa = 1000.0
-                series["axial"].append((label, result.axial_strain, result.axial_stress / kpa, test.color, style))
-                series["volumetric"].append((label, result.axial_strain, result.eps_v, test.color, style))
-                series["deviatoric"].append((label, result.eps_q, result.q / kpa, test.color, style))
-                series["pq"].append((label, result.p / kpa, result.q / kpa, test.color, style))
-        for key, canvas in self._path_canvases.items():
-            canvas.set_series(series[key])
+                sources.append((label, pg.from_simulation(result), test.color, {"marker": "None", "linewidth": 1.6}))
+        for canvas in self._path_canvases.values():
+            spec = canvas.spec
+            series = []
+            for label, state, color, style in sources:
+                x = self._path_values(state, spec.x)
+                y = self._path_values(state, spec.y)
+                series.append((label, x, y, color, style) if style else (label, x, y, color))
+            canvas.set_series(series)
         if hasattr(self, "_path_hint"):
-            self._path_hint.setVisible(not any(series.values()))
+            self._path_hint.setVisible(not sources)
         if hasattr(self, "_animation"):
             self._animation.refresh_items()
+
+    @staticmethod
+    def _path_values(state, key: str):
+        """A variable of a series as the canvases draw it: stresses in MPa (internal), strains as given."""
+
+        values = state.values(key)
+        return values / 1000.0 if pg.variable(key).kind == pg.STRESS else values
+
+    # ------------------------------------------------------- spec 042: layout of the path graphs
+
+    def path_layout(self) -> list:
+        """The Stress Path Graphs shown (GraphSpec, in order)."""
+
+        return self._path_layout
+
+    def set_path_layout(self, layout: list) -> None:
+        """Show ``layout`` (a list of GraphSpec): the graphs are made, kept or removed by id and redrawn."""
+
+        self._path_layout = list(layout)
+        self._sync_path_canvases()
+        self._draw_path_graphs()
+
+    def _sync_path_canvases(self) -> None:
+        """Canvases and cells for the graphs of the layout, placed in its grid (core.path_graphs.grid_shape)."""
+
+        wanted = {spec.id: spec for spec in self._path_layout}
+        for gid in [g for g in self._path_canvases if g not in wanted]:
+            cell, _note = self._path_cells.pop(gid)
+            self._path_canvases.pop(gid)
+            self._path_grid.removeWidget(cell)
+            cell.setParent(None)
+            cell.deleteLater()
+        canvases = {}
+        for spec in self._path_layout:
+            canvas = self._path_canvases.get(spec.id)
+            if canvas is None:
+                canvas = PathCanvas.for_graph(spec, self._theme)
+                canvas.menu_handler = self._on_path_canvas_menu
+                cell = QWidget()
+                cell_layout = QVBoxLayout(cell)
+                cell_layout.setContentsMargins(0, 0, 0, 0)
+                cell_layout.setSpacing(0)
+                cell_layout.addWidget(canvas, stretch=1)
+                note = QLabel()
+                note.setWordWrap(True)
+                note.setVisible(False)
+                cell_layout.addWidget(note)
+                self._path_cells[spec.id] = (cell, note)
+            elif canvas.spec is not spec:
+                canvas.set_graph(spec)
+            canvas.set_display(self._scale(), self._stress_unit)
+            canvases[spec.id] = canvas
+        self._path_canvases = canvases
+        for cell, _note in self._path_cells.values():
+            self._path_grid.removeWidget(cell)
+        rows, columns = pg.grid_shape(len(self._path_layout))
+        for index, spec in enumerate(self._path_layout):
+            self._path_grid.addWidget(self._path_cells[spec.id][0], index // columns, index % columns)
+        for row in range(3):
+            self._path_grid.setRowStretch(row, 1 if row < rows else 0)
+        for column in range(3):
+            self._path_grid.setColumnStretch(column, 1 if column < columns else 0)
 
     def _on_path_canvas_menu(self, canvas, kind: str) -> None:
         from PySide6.QtWidgets import QApplication, QFileDialog
