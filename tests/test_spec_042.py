@@ -593,3 +593,50 @@ def test_changing_a_variable_changes_the_data() -> None:
         assert np.allclose(w._path_canvases["graph5"].series_data()[1][2], result.pore_pressure / 1000)
         w.set_path_layout(pg.default_layout())
         assert list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq"]
+
+
+# ------------------------------------------------------------------ T11: the note of the series not drawn
+
+
+def _notes(w) -> list[str]:
+    return [note.text() if not note.isHidden() else "" for _cell, note in w._path_cells.values()]
+
+
+def test_note_names_unverified_path() -> None:
+    from ogr_data.core import states as st
+
+    for language, expected in (
+        ("en", "Not drawn: Biax (the stress invariants of this configuration are not verified (spec 021))"),
+        ("es", "Sin dibujar: Biax (los invariantes de tensión de esta configuración no están verificados (spec 021))"),
+    ):
+        with _window(language) as (w, app):
+            biaxial = st.StressPath(name="Biax", test_type="biaxial", loading="Axial", steps=[[0.0, 100.0, 0.0]])
+            w.set_stress_paths([_lab_path(), biaxial])
+            app.processEvents()
+            assert _notes(w) == [expected] * 4, _notes(w)
+            assert all(len(c.series_data()) == 1 for c in w._path_canvases.values())  # the lab path is drawn
+
+
+def test_note_names_failed_simulation() -> None:
+    from ogr_data.core import simulation as sm
+
+    for language, start in (("en", "Not drawn: Gen (not simulated: "), ("es", "Sin dibujar: Gen (sin simular: ")):
+        with _window(language) as (w, app):
+            w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("mohr_coulomb"))
+            w.set_test_simulations([sm.TestSimulation(name="Gen", test_type="triaxial", max_strain=2.0)])  # refused
+            app.processEvents()
+            notes = _notes(w)
+            assert len(notes) == 4 and all(n.startswith(start) for n in notes), notes
+
+
+def test_no_note_when_everything_is_drawn() -> None:
+    from ogr_data.core import states as st
+
+    with _window() as (w, app):
+        _with_data(w, app)
+        assert _notes(w) == [""] * 4
+        # a hidden series is the user's choice, and an empty path has nothing to draw: no note
+        hidden = st.StressPath(name="Hidden", test_type="simple_shear", steps=[[1.0, 0.001, 0.0]], visible=False)
+        w.set_stress_paths([_lab_path(), hidden, st.StressPath(name="Empty", test_type="biaxial")])
+        app.processEvents()
+        assert _notes(w) == [""] * 4

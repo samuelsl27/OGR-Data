@@ -111,6 +111,11 @@ ES = {
     "Deviatoric Strain": "Deformación desviadora",
     # spec 042: title of a Stress Path Graph (i18n.graph_title) and the 27 axis variables (core.path_graphs)
     "{0} vs {1}": "{0} frente a {1}",
+    "Not drawn: {0} ({1})": "Sin dibujar: {0} ({1})",
+    "the stress invariants of this configuration are not verified (spec 021)": (
+        "los invariantes de tensión de esta configuración no están verificados (spec 021)"
+    ),
+    "not simulated: {0}": "sin simular: {0}",
     "Strain XX": "Deformación XX",
     "Strain YY": "Deformación YY",
     "Shear Strain XY": "Deformación angular XY",

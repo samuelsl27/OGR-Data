@@ -84,7 +84,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_window_draws_the_four_default_graphs` (mismos
     datos que hoy) y `test_changing_a_variable_changes_the_data` (regla 7)
     en verde, y los tests de las specs 012, 013, 021 y 025d sin cambios.
-- [ ] **T11** Nota bajo cada gráfica con las series que no se dibujan y su
+- [x] **T11** Nota bajo cada gráfica con las series que no se dibujan y su
   motivo; oculta si no hay nada que decir — RF-4, U15.
   - Hecho cuando: `test_note_names_unverified_path` y
     `test_note_names_failed_simulation` (EN y ES) y

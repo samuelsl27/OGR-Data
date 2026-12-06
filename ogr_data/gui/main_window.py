@@ -1582,23 +1582,34 @@ class MainWindow(QMainWindow):
         """
 
         sources = []  # (label, state, color, style)
+        skipped = []  # spec 042 RF-4: (label, reason) of the visible series that are not drawn
         multi = len(self._project.materials) > 1
         for material in self._project.materials:
             if not material.visible:
                 continue
             for path in material.stress_paths:
-                state = pg.from_stress_path(path) if path.visible else None
-                if state is None:
+                if not path.visible:
                     continue
                 label = f"{material.name}: {path.name}" if multi else path.name
-                sources.append((label, state, path.color, None))
+                state = pg.from_stress_path(path)
+                if state is not None:
+                    sources.append((label, state, path.color, None))
+                elif pg.path_reason(path):
+                    skipped.append((label, tr(pg.path_reason(path))))  # i18n: ignore (core.path_graphs labels)
             # spec 013: simulated tests as plain lines
             for test in material.test_simulations:
-                result = self.simulation_result(material, test) if test.visible else None
-                if not isinstance(result, sm.SimulationResult):
+                if not test.visible:
                     continue
                 label = f"{material.name}: {test.name}" if multi else test.name
-                sources.append((label, pg.from_simulation(result), test.color, {"marker": "None", "linewidth": 1.6}))
+                result = self.simulation_result(material, test)
+                if isinstance(result, sm.SimulationResult):
+                    sources.append((label, pg.from_simulation(result), test.color, {"marker": "None", "linewidth": 1.6}))
+                else:
+                    skipped.append((label, tr(pg.NOT_SIMULATED).format(result)))  # i18n: ignore (core.path_graphs labels)
+        note = "\n".join(tr("Not drawn: {0} ({1})").format(label, reason) for label, reason in skipped)
+        for _cell, label in self._path_cells.values():
+            label.setText(note)
+            label.setVisible(bool(note))
         for canvas in self._path_canvases.values():
             spec = canvas.spec
             series = []
