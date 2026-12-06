@@ -1,5 +1,8 @@
 # Spec 013 — Simulación de ensayos (test simulations)
 
+> Estado: hecha (2026-12-06): 13a, 13b y 13c. El Cap Softening de
+> NorSand pasa a la spec 040.
+
 ## Qué se construye
 
 El módulo de **Tests** del programa de referencia (captura `20_*`): definir ensayos

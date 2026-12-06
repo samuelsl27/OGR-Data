@@ -35,8 +35,8 @@ Softening-Hardening, los campos reales del diálogo (σ'h0, K0) y **013c**
 (animación). **019 — API y MCP** hecha (`ogr_data.api`, 36
 operaciones sin Qt con las mismas funciones de núcleo que la ventana, y
 `ogr-data-mcp` por stdio, extra `[mcp]`). Con ella se cierra el backlog
-de specs; quedan pendientes menores dentro de 010, 012/021, 013, 014,
-015 y 018 (ver sus tasks).
+de specs. Los pendientes menores de 012/021, 013, 014 y 018 se cerraron
+el 2026-12-06 (ver abajo, 040–042).
 
 Backlog de specs (spec.md redactadas; plan y tasks se hacen al
 desarrollar cada una). Orden propuesto tras la evaluación en profundidad
@@ -140,6 +140,20 @@ Siguientes (03-12-2026, anomalías vistas al validar la spec 037):
     (hecha, 2026-12-03): `report_generate` con idioma opcional («en»,
     «es»; inglés si no se indica), gráficas de las vistas incluidas; los
     diccionarios pasan a `ogr_data/i18n/`, sin Qt.
+
+Cierre de las specs abiertas (06-12-2026, decisiones de la propietaria):
+**012**, **013**, **014**, **018** y **021** hechas y movidas a
+`spec/completed/`. 018 añade la fila SP de los suelos compactados desde
+NAVFAC DM-7.2 (1982), Tabla 1, y descarta los perfiles de JRC (sin fuente
+libre). Lo que quedaba pasa a tres borradores:
+
+30. **040 — Ablandamiento del casquete de NorSand** (borrador): la casilla
+    «Cap Softening», con el término publicado por Jefferies, Shuttle y
+    Been (2015), Tabla 1; falta acordar la referencia numérica.
+31. **041 — Calibración: mb, s, a, intervalo de predicción y solo
+    lectura** (borrador): los tres pendientes de la 014.
+32. **042 — Variables de los ejes en las Stress Path Graphs** (borrador):
+    el «Axis Type» del editor de gráfica, pendiente de la 021.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

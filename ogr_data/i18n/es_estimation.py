@@ -135,8 +135,8 @@ ES = {
         "(Barton y Bandis 1982). La meteorización puede reducir la resistencia de las paredes de la discontinuidad "
         "hasta la cuarta parte de la resistencia a compresión simple de la roca intacta (FHWA 1989, p. 5.18, según Barton).",
     # --- compacted soils (UFC 3-220-01N)
-    "Pick c and phi — typical properties of compacted soils (UFC 3-220-01N)":
-        "Elegir c y phi — propiedades típicas de suelos compactados (UFC 3-220-01N)",
+    "Pick c and phi — typical properties of compacted soils (UFC 3-220-01N; SP: NAVFAC DM-7.2)":
+        "Elegir c y phi — propiedades típicas de suelos compactados (UFC 3-220-01N; SP: NAVFAC DM-7.2)",
     "Cohesion (saturated)": "Cohesión (saturado)",
     "Cohesion (as compacted)": "Cohesión (recién compactado)",
     "Cohesion to use": "Cohesión que se usa",
@@ -155,8 +155,8 @@ ES = {
     "Highly organic soil (peat-like)": "Suelo muy orgánico (tipo turba)",
     "USCS classification": "Clasificación USCS",
     "Engineering properties (NRCS NEH 631, figure 3-22)": "Propiedades geotécnicas (NRCS NEH 631, figura 3-22)",
-    "Typical strength, compacted (UFC 3-220-01N Table 8-3.1, USBR data)":
-        "Resistencia típica del suelo compactado (UFC 3-220-01N, tabla 8-3.1, datos del USBR)",
+    "Typical strength, compacted (UFC 3-220-01N Table 8-3.1; SP: NAVFAC DM-7.2 Table 1; USBR data)":
+        "Resistencia típica del suelo compactado (UFC 3-220-01N, tabla 8-3.1; SP: NAVFAC DM-7.2, tabla 1; datos del USBR)",
     "Create Mohr-Coulomb material (c' saturated, phi')": "Crear material Mohr-Coulomb (c' saturado, phi')",
     "Typical names: {0}": "Denominaciones típicas: {0}",
     "Shear strength: {0}": "Resistencia al corte: {0}",
@@ -165,10 +165,10 @@ ES = {
     "Permeability when compacted: {0}": "Permeabilidad una vez compactado: {0}",
     "Notes:": "Notas:",
     "No class": "Sin clase",
-    "{0}: not listed in UFC 3-220-01N Table 8-3.1 (no numeric values).":
-        "{0}: no figura en la tabla 8-3.1 de UFC 3-220-01N (sin valores numéricos).",
+    "{0}: not listed in UFC 3-220-01N Table 8-3.1 or NAVFAC DM-7.2 Table 1 (no numeric values).":
+        "{0}: no figura en la tabla 8-3.1 de UFC 3-220-01N ni en la tabla 1 de NAVFAC DM-7.2 (sin valores numéricos).",
     "{0}: c' as compacted {1}, c' saturated {2}, phi' {3} deg (effective envelope); max dry unit weight "
-    "{4} g/cm3 (pcf). '>' = greater than the value shown.":
+    "{4} g/cm3 (pcf). '>' = greater than the value shown. Source: {5}.":
         "{0}: c' recién compactado {1}, c' saturado {2}, phi' {3} deg (envolvente en tensiones efectivas); peso "
-        "específico seco máximo {4} g/cm3 (pcf). '>' = mayor que el valor indicado.",
+        "específico seco máximo {4} g/cm3 (pcf). '>' = mayor que el valor indicado. Fuente: {5}.",
 }

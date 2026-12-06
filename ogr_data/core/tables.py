@@ -74,6 +74,6 @@ def soil_field_strength() -> dict[str, Any]:
 
 
 def uscs_compacted_properties() -> dict[str, Any]:
-    """UFC 3-220-01N (2005) Table 8-3.1: typical properties of compacted soils (spec 018)."""
+    """UFC 3-220-01N (2005) Table 8-3.1: typical properties of compacted soils (spec 018); SP from NAVFAC DM-7.2 Table 1."""
 
     return _load("uscs_compacted_properties.json")

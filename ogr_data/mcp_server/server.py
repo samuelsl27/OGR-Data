@@ -382,7 +382,7 @@ def build_server(ws) -> MCPServer:
                       pi: Annotated[Optional[float], Field(description="Plasticity index.")] = None,
                       organic_ratio: Annotated[Optional[float], Field(description="LL oven dry / LL air dry.")] = None,
                       highly_organic: Annotated[bool, Field(description="Peat-like soil.")] = False,
-                      create_material: Annotated[bool, Field(description="Add the Mohr-Coulomb material of the group (UFC 3-220-01N).")] = False,
+                      create_material: Annotated[bool, Field(description="Add the Mohr-Coulomb material of the group (UFC 3-220-01N; SP: NAVFAC DM-7.2).")] = False,
                       saturated: Annotated[bool, Field(description="Use the saturated cohesion (else as compacted).")] = True,
                       project_id: ProjectId = None) -> dict[str, Any]:
         """USCS classification (ASTM D2487) with typical properties and strength; optionally create the material."""

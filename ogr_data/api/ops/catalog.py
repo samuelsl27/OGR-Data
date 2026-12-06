@@ -31,7 +31,7 @@ TABLES = {
     "modulus_ratio": "Modulus ratio MR = Ei/sigci (Practical Rock Engineering 2023, Fig. 13)",
     "basic_friction_angle": "Basic friction angles phi_b (FHWA-TS-89-045, after Barton)",
     "soil_field_strength": "Soil grades S1-S5 (FHWA-TS-89-045, Table II)",
-    "uscs_compacted_properties": "Typical properties of compacted soils by USCS group (UFC 3-220-01N Table 8-3.1)",
+    "uscs_compacted_properties": "Typical properties of compacted soils by USCS group (UFC 3-220-01N Table 8-3.1; SP: NAVFAC DM-7.2 Table 1)",
 }
 
 

@@ -1,5 +1,8 @@
 # Spec 021 — Estados de fallo y rutas de tensión fieles al programa de referencia
 
+> Estado: hecha (2026-12-06). Las variables de eje de las Stress Path
+> Graphs pasan a la spec 042.
+
 ## Qué se construye
 
 Rehacer los objetos de la spec 012 con la disposición verificada en la
@@ -54,7 +57,7 @@ privado en `Referencias/Ejemplos/`, capturas 44–74, exportaciones Excel):
 
 - Selección de variables de eje en las Stress Path Graphs (el programa de referencia: Graph
   Editor → Axis Type, 27 variables: componentes, p, q, σ1–σ3, presión de
-  poro, totales…) → ampliación de la spec 016.
+  poro, totales…) → spec 042 (la 016 ya está cerrada).
 - Que la 2.ª gráfica pase a Pore Water Pressure cuando todas las rutas
   son no drenadas (no verificado en el programa de referencia).
 - Uso interno de K0 en el programa de referencia (posiblemente inicialización de la

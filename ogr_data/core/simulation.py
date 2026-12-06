@@ -1057,9 +1057,10 @@ class NorSandModel:
       puts the initial stress on the yield surface.
     Integration: explicit substeps of at most 1e-4 strain, consistency with the
     full dF/dp_i (M_i depends on p_i through psi_i) and drift correction of p_i.
-    "Cap Softening" (check box of the reference program) is stored but not modelled: its
-    formulation is not published (FLAC3D calls its softening term
-    "still in debate" and not supported).
+    "Cap Softening" (check box of the reference program) is stored but not modelled. Its
+    term is published (Jefferies, Shuttle & Been 2015, Table 1: the Boolean S of the
+    hardening rule) but there is no numerical reference to validate it yet; FLAC3D does
+    not support it ("still in debate"). Spec 040.
     """
 
     SUBSTEP = 1e-4

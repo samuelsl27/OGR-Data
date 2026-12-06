@@ -766,7 +766,7 @@ class JcsDialog(FilteredTableDialog):
 
 
 class CompactedSoilDialog(FilteredTableDialog):
-    """Typical c' and phi' of compacted soils by USCS group (UFC 3-220-01N Table 8-3.1)."""
+    """Typical c' and phi' of compacted soils by USCS group (UFC 3-220-01N Table 8-3.1; SP: NAVFAC DM-7.2 Table 1)."""
 
     def __init__(self, symbol: str = "", parent=None) -> None:
         extra = QWidget()
@@ -785,7 +785,7 @@ class CompactedSoilDialog(FilteredTableDialog):
                 "dry unit weight g/cm3 (pcf)": v["max_dry_unit_weight"],
             })
         super().__init__(
-            tr("Pick c and phi — typical properties of compacted soils (UFC 3-220-01N)"),
+            tr("Pick c and phi — typical properties of compacted soils (UFC 3-220-01N; SP: NAVFAC DM-7.2)"),
             ["symbol", "soil_type", "c' compacted (kPa)", "c' saturated (kPa)", "phi' (deg)", "dry unit weight g/cm3 (pcf)", "note"],
             rows, "symbol", [], f'{data["source"]} {data["legend"]} {data["missing"]}', parent, extra,
             headers=[tr("symbol"), tr("soil_type"), tr("c' compacted (kPa)"), tr("c' saturated (kPa)"), "phi' (deg)", tr("dry unit weight g/cm3 (pcf)"), tr("note")],

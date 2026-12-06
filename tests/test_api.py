@@ -231,6 +231,11 @@ def test_estimation_without_tests() -> None:
     call(ws, "project_new")
     clay = call(ws, "classify_uscs", fines_pct=80.0, sand_pct=15.0, ll=40.0, pi=20.0, create_material=True)
     assert clay["symbol"] == "CL" and clay["new_material"]["criterion"] == "mohr_coulomb"
+    assert clay["mohr_coulomb_source"].startswith("UFC 3-220-01N (2005) Table 8-3.1")
+    # spec 018: SP is not in the UFC table; its row and its citation are NAVFAC DM-7.2's
+    sand = call(ws, "classify_uscs", fines_pct=2.0, sand_pct=90.0, cu=2.0, cc=0.5)
+    assert sand["symbol"] == "SP" and sand["mohr_coulomb"] == {"peak_cohesion": 0.0, "peak_friction": 37.0}
+    assert sand["mohr_coulomb_source"].startswith("NAVFAC DM-7.2 (1982) Table 1")
     barton = call(ws, "barton_estimate", jrc0=10.0, jcs0_kpa=100000.0, block_length_m=1.0, phi_b_deg=30.0, schmidt_r=30.0, schmidt_big_r=40.0)
     assert barton["phi_r_deg"] == 25.0 and barton["jrc_n"] < 10.0 and barton["jcs_n_kpa"] < 100000.0
 

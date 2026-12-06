@@ -109,8 +109,8 @@ class SoilClassifierDialog(QDialog):
         source = QLabel(tr("Source: {0}").format(uscs.uscs_properties_source()))
         source.setWordWrap(True)
         right.addWidget(source)
-        # spec 018: numeric typical strength of the compacted soil (UFC 3-220-01N)
-        strength_title = QLabel(tr("Typical strength, compacted (UFC 3-220-01N Table 8-3.1, USBR data)"))
+        # spec 018: numeric typical strength of the compacted soil (UFC 3-220-01N; SP: NAVFAC DM-7.2)
+        strength_title = QLabel(tr("Typical strength, compacted (UFC 3-220-01N Table 8-3.1; SP: NAVFAC DM-7.2 Table 1; USBR data)"))
         strength_title.setWordWrap(True)
         right.addWidget(strength_title)
         self._numeric = QLabel()
@@ -193,15 +193,16 @@ class SoilClassifierDialog(QDialog):
 
         row = barton.compacted_properties(self.symbol) if self.symbol else None
         if row is None:
-            self._numeric.setText(tr("{0}: not listed in UFC 3-220-01N Table 8-3.1 (no numeric values).").format(self.symbol or tr("No class")))
+            self._numeric.setText(tr("{0}: not listed in UFC 3-220-01N Table 8-3.1 or NAVFAC DM-7.2 Table 1 (no numeric values).").format(self.symbol or tr("No class")))
         else:
             c_comp, c_sat = row["cohesion_compacted_kpa"], row["cohesion_saturated_kpa"]
             fmt = lambda v: "-----" if v is None else localize(f"{v:g} kPa")
             self._numeric.setText(
                 tr(
                     "{0}: c' as compacted {1}, c' saturated {2}, phi' {3} deg (effective envelope); max dry unit weight "
-                    "{4} g/cm3 (pcf). '>' = greater than the value shown."
-                ).format(row["symbol"], fmt(c_comp), fmt(c_sat), row["phi_effective"] or "-----", localize(str(row["max_dry_unit_weight"])))
+                    "{4} g/cm3 (pcf). '>' = greater than the value shown. Source: {5}."
+                ).format(row["symbol"], fmt(c_comp), fmt(c_sat), row["phi_effective"] or "-----", localize(str(row["max_dry_unit_weight"])),
+                         barton.compacted_source(self.symbol))
             )
         self._create.setEnabled(self.numeric_parameters() is not None and self.on_create is not None)
 

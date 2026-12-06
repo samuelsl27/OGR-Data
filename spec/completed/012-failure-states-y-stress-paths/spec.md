@@ -1,5 +1,9 @@
 # Spec 012 — Estados de fallo y rutas de tensión
 
+> Estado: hecha (2026-12-06). La disposición de pico/residual y de las
+> rutas la sustituyó la spec 021 tras verificarla en el programa de
+> referencia; los ficheros de la 012 siguen abriendo (migración de la 021).
+
 ## Qué se construye
 
 Los dos tipos de objeto observados en el programa de referencia (capturas `31_*`, `32_*`),

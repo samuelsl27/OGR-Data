@@ -31,8 +31,9 @@ inventar datos):
 - (El criterio del pick de D pasó a la spec 022.)
 
 Estado: **hecha** (ver `plan.md`). Fuentes: FHWA-TS-89-045, UFC
-3-220-01N (en lugar de NAVFAC DM 7.1, del que es heredera) y Hoek PRE
-2023. Perfiles de JRC sin fuente libre: pendientes.
+3-220-01N (en lugar de NAVFAC DM 7.1, del que es heredera), NAVFAC
+DM-7.2 (1982) para el grupo SP, que la UFC no trae (2026-12-06), y Hoek
+PRE 2023. Perfiles de JRC sin fuente libre: descartados (2026-12-06).
 
 ## Dependencias
 

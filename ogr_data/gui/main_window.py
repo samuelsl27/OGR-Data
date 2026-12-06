@@ -96,7 +96,7 @@ def _pick_tooltip(key: str) -> str:
         "barton_phi": tr("Basic friction angle and the residual one with the Schmidt rebound correction (FHWA 1989, after Barton)."),
         "barton_jrc": tr("JRC from the profiles of Barton and Choubey (1977), with the scale correction of Barton and Bandis (1982)."),
         "barton_jcs": tr("JCS from field estimates of strength (Hoek, Table 2; FHWA 1989, Table II), with the scale correction of Barton and Bandis (1982)."),
-        "compacted_soil": tr("Typical c and phi of compacted soils by USCS group (UFC 3-220-01N, Table 8-3.1)."),
+        "compacted_soil": tr("Typical c and phi of compacted soils by USCS group (UFC 3-220-01N, Table 8-3.1; SP: NAVFAC DM-7.2, Table 1)."),
     }
     return symbols(tips.get(key, ""))
 

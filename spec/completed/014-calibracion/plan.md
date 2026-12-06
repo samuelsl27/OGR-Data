@@ -53,7 +53,7 @@ la spec 006, los materiales de la 011 y los estados de la 012/021.
 - Menú **Calibrate → Calibrate…** (como el programa de referencia). OK añade el material y
   lo selecciona; el material de origen no cambia.
 
-## Pendiente
+## Pendiente → spec 041 (2026-12-06)
 
 - **Prediction Interval** (casilla + %): semántica en el programa de referencia no
   verificada.

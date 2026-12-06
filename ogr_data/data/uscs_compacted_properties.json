@@ -1,7 +1,7 @@
 {
   "source": "UFC 3-220-01N (15 August 2005), Geotechnical Engineering Procedures for Foundation Design of Buildings and Structures, Unified Facilities Criteria, U.S. Department of Defense (public domain; superseded by UFC 3-220-01, pages watermarked CANCELLED). Table 8-3.1 'Typical Engineering Properties of Compacted Materials', pp. 8-53 to 8-55; notes: properties for Standard Proctor maximum density, typical strength characteristics are for effective strength envelopes and are obtained from USBR data. PDF: Referencias/Bibliografia/Suelos/UFC_3-220-01N_2005_Geotechnical-Engineering-Procedures.pdf (wbdg.org).",
   "legend": "Values as printed: '>' = typical property greater than the value shown; null = '-----' (insufficient data). Cohesion in kPa (the printed psf in brackets is in 'cohesion_*_psf'). GW-SW: cohesion printed in psf (0).",
-  "missing": "SP (poorly graded sands) is not listed in this table (it is not filled in).",
+  "missing": "SP (poorly graded clean sands) is not listed in this table. Its row comes from the UFC's predecessor, NAVFAC DM-7.2 (May 1982), Foundations and Earth Structures, Chapter 2, Table 1 'Typical Properties of Compacted Soils', p. 7.2-39 (the same USBR data), with the imperial values converted as the UFC converts the SW row, which prints the same ones (pcf -> g/cm3, ft/min -> cm/s, lb/cu in -> kPa/mm). Copy: annotated reproduction at vulcanhammer.net, Referencias/Bibliografia/Suelos/NAVFAC_DM-7.2_1982_Foundations-and-Earth-Structures.pdf, PDF page 56.",
   "values": [
     {
       "symbol": "GW",
@@ -87,6 +87,24 @@
       "note": "",
       "cohesion_compacted_psf": 0,
       "cohesion_saturated_psf": 0
+    },
+    {
+      "symbol": "SP",
+      "soil_type": "Poorly graded clean sands, sand-gravel mix",
+      "max_dry_unit_weight": "1.60-1.92 (100-120)",
+      "optimum_water_pct": "21-12",
+      "compression_138kpa_pct": 0.8,
+      "compression_345kpa_pct": 1.4,
+      "cohesion_compacted_kpa": 0,
+      "cohesion_saturated_kpa": 0,
+      "phi_effective": "37",
+      "permeability_cm_s": "5e-4",
+      "cbr": "10-40",
+      "subgrade_modulus_kpa_mm": "54-81 (200-300)",
+      "note": "not in UFC 3-220-01N Table 8-3.1: from NAVFAC DM-7.2 Table 1 (printed: 1.4 and 3.6 tsf, >10-3 ft/min, tan phi 0.74)",
+      "cohesion_compacted_psf": 0,
+      "cohesion_saturated_psf": 0,
+      "source": "NAVFAC DM-7.2 (1982) Table 1, p. 7.2-39"
     },
     {
       "symbol": "SM",

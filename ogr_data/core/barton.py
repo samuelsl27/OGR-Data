@@ -13,7 +13,8 @@ JCS_n at the in-situ block size L_n (Barton and Bandis 1982).
 
 Typical basic friction angles: FHWA-TS-89-045 (1989), after Barton.
 Typical strengths of compacted soils by USCS group: UFC 3-220-01N (2005)
-Table 8-3.1 (USBR data).
+Table 8-3.1 (USBR data); SP, missing there, from its predecessor NAVFAC
+DM-7.2 (1982) Table 1 (the same USBR data).
 """
 
 from __future__ import annotations
@@ -55,14 +56,27 @@ def jcs_scaled(jcs0: float, jrc0: float, length_m: float, lab_length_m: float = 
 # ------------------------------------------------- compacted soils (UFC)
 
 EQUIVALENT_SYMBOLS = {"CL-ML": "ML-CL", "SC-SM": "SM-SC"}
+COMPACTED_TABLE = "UFC 3-220-01N (2005) Table 8-3.1"
+COMPACTED_TABLES = "UFC 3-220-01N Table 8-3.1 or NAVFAC DM-7.2 Table 1"
 
 
 def compacted_properties(symbol: str) -> dict | None:
-    """Row of UFC 3-220-01N Table 8-3.1 for a USCS symbol (or its equivalent dual symbol)."""
+    """Row of the compacted-soils table for a USCS symbol (or its equivalent dual symbol).
+
+    UFC 3-220-01N (2005) Table 8-3.1; the SP row, missing there, is NAVFAC DM-7.2 (1982)
+    Table 1 (the row's ``source``).
+    """
 
     rows = {r["symbol"]: r for r in tables.uscs_compacted_properties()["values"]}
     symbol = symbol.strip().upper()
     return rows.get(symbol) or rows.get(EQUIVALENT_SYMBOLS.get(symbol, ""))
+
+
+def compacted_source(symbol: str) -> str:
+    """Citation of the row of ``symbol``: its own ``source`` (spec 018: SP) or the UFC table."""
+
+    row = compacted_properties(symbol)
+    return (row or {}).get("source") or COMPACTED_TABLE
 
 
 def phi_value(text: str | None) -> tuple[float | None, bool]:
@@ -80,9 +94,9 @@ def mohr_coulomb_from_symbol(symbol: str, saturated: bool = True) -> dict:
 
     row = compacted_properties(symbol)
     if row is None:
-        raise ValueError(f"USCS group {symbol!r} is not listed in UFC 3-220-01N Table 8-3.1")
+        raise ValueError(f"USCS group {symbol!r} is not listed in {COMPACTED_TABLES}")
     phi, _ = phi_value(row["phi_effective"])
     cohesion = row["cohesion_saturated_kpa" if saturated else "cohesion_compacted_kpa"]
     if phi is None or cohesion is None:
-        raise ValueError(f"UFC 3-220-01N Table 8-3.1 gives no strength data for {row['symbol']} (insufficient data)")
+        raise ValueError(f"{compacted_source(symbol)} gives no strength data for {row['symbol']} (insufficient data)")
     return {"peak_cohesion": float(cohesion), "peak_friction": phi}

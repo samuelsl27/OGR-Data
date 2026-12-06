@@ -42,8 +42,16 @@ def test_source_tables() -> None:
     assert [g["grade"] for g in soils["grades"]] == ["S1", "S2", "S3", "S4", "S5"]
     assert [g["ucs_pick_mpa"] for g in soils["grades"]] == [0.04, 0.06, 0.115, 0.375, 0.8]
     ufc = tables.uscs_compacted_properties()
-    assert "UFC 3-220-01N" in ufc["source"] and len(ufc["values"]) == 15
-    assert "SP" not in {v["symbol"] for v in ufc["values"]}
+    assert "UFC 3-220-01N" in ufc["source"] and len(ufc["values"]) == 16
+    # spec 018: SP is not in UFC 3-220-01N Table 8-3.1; its row is NAVFAC DM-7.2 (1982),
+    # Table 1 'Typical Properties of Compacted Soils', p. 7.2-39, read on the page image
+    sp = next(v for v in ufc["values"] if v["symbol"] == "SP")
+    assert "DM-7.2" in sp["source"] and "7.2-39" in sp["source"]
+    assert (sp["cohesion_compacted_psf"], sp["cohesion_saturated_psf"], sp["phi_effective"]) == (0, 0, "37")
+    assert (sp["compression_138kpa_pct"], sp["compression_345kpa_pct"]) == (0.8, 1.4)
+    assert sp["max_dry_unit_weight"].endswith("(100-120)") and sp["optimum_water_pct"] == "21-12"
+    assert sp["cbr"] == "10-40" and sp["subgrade_modulus_kpa_mm"].endswith("(200-300)")
+    assert all("source" not in v for v in ufc["values"] if v["symbol"] != "SP")  # the rest: the UFC table
 
 
 def test_uscs_typical_strength() -> None:
@@ -52,8 +60,11 @@ def test_uscs_typical_strength() -> None:
     assert barton.mohr_coulomb_from_symbol("CL-ML") == {"peak_cohesion": 22.0, "peak_friction": 32.0}  # = ML-CL
     assert barton.mohr_coulomb_from_symbol("gw") == {"peak_cohesion": 0.0, "peak_friction": 38.0}  # '>38'
     assert barton.phi_value(">38") == (38.0, True) and barton.phi_value("28") == (28.0, False)
-    assert barton.compacted_properties("SP") is None
-    _raises(lambda: barton.mohr_coulomb_from_symbol("SP"))  # not in the table
+    # SP: NAVFAC DM-7.2 Table 1 (p. 7.2-39), c = 0 psf, phi' = 37 deg
+    assert barton.mohr_coulomb_from_symbol("SP") == {"peak_cohesion": 0.0, "peak_friction": 37.0}
+    assert "DM-7.2" in barton.compacted_source("SP") and "UFC 3-220-01N" in barton.compacted_source("CL")
+    assert barton.compacted_properties("PT") is None
+    _raises(lambda: barton.mohr_coulomb_from_symbol("PT"))  # in neither table
     _raises(lambda: barton.mohr_coulomb_from_symbol("GM"))  # cohesion '-----'
     _raises(lambda: barton.mohr_coulomb_from_symbol("OH"))  # insufficient data
 
@@ -176,6 +187,11 @@ def test_classifier_creates_material() -> None:
         dlg._fields["cc"].setValue(0.5)
         dlg._fields["sand_pct"].setValue(90.0)
         assert dlg.symbol == "SP", dlg.symbol
+        # spec 018: SP comes from NAVFAC DM-7.2 Table 1 (not in the UFC table)
+        assert "phi' 37 deg" in dlg._numeric.text() and "DM-7.2" in dlg._numeric.text()
+        assert dlg._create.isEnabled()
+        dlg._highly_organic.setChecked(True)  # PT: in neither table
+        assert dlg.symbol == "PT", dlg.symbol
         assert "not listed" in dlg._numeric.text() and not dlg._create.isEnabled()
     finally:
         dlg.deleteLater()

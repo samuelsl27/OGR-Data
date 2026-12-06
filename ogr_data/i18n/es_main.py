@@ -265,8 +265,8 @@ ES = {
         "JCS a partir de estimaciones de campo de la resistencia (Hoek, tabla 2; FHWA 1989, tabla II), con la corrección de escala "
         "de Barton y Bandis (1982)."
     ),
-    "Typical c and phi of compacted soils by USCS group (UFC 3-220-01N, Table 8-3.1).": (
-        "c y phi típicos de suelos compactados por grupo USCS (UFC 3-220-01N, tabla 8-3.1)."
+    "Typical c and phi of compacted soils by USCS group (UFC 3-220-01N, Table 8-3.1; SP: NAVFAC DM-7.2, Table 1).": (
+        "c y phi típicos de suelos compactados por grupo USCS (UFC 3-220-01N, tabla 8-3.1; SP: NAVFAC DM-7.2, tabla 1)."
     ),
     # ------------------------------------------------ spec 026
     "OGR Data does not use this value in any calculation yet; it is kept in the project and the clipboard.": (

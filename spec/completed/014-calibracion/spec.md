@@ -47,9 +47,11 @@ el documento `07_estados_y_rutas_verificado.md` del análisis privado del progra
 - Con Algorithm = Linear Regression y Error = None el modelo salió igual
   al de partida (no verificado si es que no ajusta): aclarar en el plan.
 
-## Estado (2026-11-23)
+## Estado (2026-12-06)
 
-Desarrollada: ver plan.md (contraste numérico con el programa de referencia y decisiones).
+Hecha: ver plan.md (contraste numérico con el programa de referencia y
+decisiones). Intervalo de predicción, material de solo lectura y ajuste
+por mb, s, a pasan a la spec 041.
 
 ## Pendiente (fase de plan)
 

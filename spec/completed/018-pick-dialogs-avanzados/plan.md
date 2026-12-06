@@ -27,8 +27,8 @@ las imágenes de las páginas; lo que no tiene fuente libre queda anotado.
    (pp. 8-53 a 8-55, datos USBR): por grupo USCS, peso unitario seco
    máximo, humedad óptima, compresibilidad, **cohesión compactada y
    saturada, φ' (envolvente efectiva)**, permeabilidad, CBR y módulo de
-   balasto → `data/uscs_compacted_properties.json` (15 grupos). **SP no
-   figura** en la tabla; GM, GC, OL y OH no tienen cohesión o φ
+   balasto → `data/uscs_compacted_properties.json` (15 grupos; 16 con SP). **SP no
+   figura** en la tabla (ver la fuente 4); GM, GC, OL y OH no tienen cohesión o φ
    («-----», datos insuficientes). «>38» se usa como 38 (cota inferior).
 3. **Hoek, *Practical Rock Engineering* 2023**, capítulo de resistencia
    al corte de discontinuidades (ya en la biblioteca): ec. 5
@@ -36,10 +36,21 @@ las imágenes de las páginas; lo que no tiene fuente libre queda anotado.
    meteorizada, R en superficie serrada seca sana), ecs. 6 y 7 de
    Barton y Bandis (1982): JRCn = JRC0 (Ln/L0)^(−0,02 JRC0) y
    JCSn = JCS0 (Ln/L0)^(−0,03 JRC0), L0 = 100 mm.
+4. **NAVFAC DM-7.2 (mayo de 1982)**, *Foundations and Earth Structures*
+   (U.S. Navy, dominio público; la antecesora de la UFC; reproducción
+   anotada de vulcanhammer.net, porque DTIC bloquea la descarga) →
+   `Suelos/NAVFAC_DM-7.2_1982_Foundations-and-Earth-Structures.pdf`. Cap. 2,
+   Tabla 1 «Typical Properties of Compacted Soils», p. 7.2-39: los mismos
+   datos USBR que la Tabla 8-3.1 **más la fila SP** (c = 0, φ' = 37°).
+   Solo se toma esa fila (2026-12-06), con su cita propia (`source`) en el
+   JSON; las unidades imperiales se pasan como la UFC pasa la fila SW, que
+   imprime los mismos valores. `barton.compacted_source()` da la cita de
+   cada fila a la ventana y a la API.
 
 **Sin fuente libre**: los perfiles tipo de JRC (Barton y Choubey 1977,
 fig. 5 del capítulo) son una figura con copyright; no se reproducen. El
-diálogo de JRC pide JRC0 y remite a la figura del libro.
+diálogo de JRC pide JRC0 y remite a la figura del libro. Descartado
+definitivamente el 2026-12-06 (decisión de la propietaria).
 
 ## Núcleo
 

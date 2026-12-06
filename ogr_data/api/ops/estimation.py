@@ -134,7 +134,7 @@ def classify_uscs(ws, fines_pct: float, sand_pct: float, cu: float | None = None
                   ll: float | None = None, pi: float | None = None, organic_ratio: float | None = None,
                   highly_organic: bool = False, create_material: bool = False, saturated: bool = True,
                   project_id: str | None = None) -> dict:
-    """USCS classification (ASTM D2487) with the typical properties; optionally add the Mohr-Coulomb material of the group (UFC 3-220-01N)."""
+    """USCS classification (ASTM D2487) with the typical properties; optionally add the Mohr-Coulomb material of the group (UFC 3-220-01N; SP: NAVFAC DM-7.2)."""
 
     try:
         inp = uscs.UsCSInput(fines_pct=number("fines_pct", fines_pct), sand_pct=number("sand_pct", sand_pct),
@@ -146,7 +146,8 @@ def classify_uscs(ws, fines_pct: float, sand_pct: float, cu: float | None = None
            "properties": uscs.uscs_properties(result.symbol), "properties_source": uscs.uscs_properties_source()}
     try:
         out["mohr_coulomb"] = barton.mohr_coulomb_from_symbol(result.symbol, saturated=saturated)
-        out["mohr_coulomb_source"] = "UFC 3-220-01N (2005) Table 8-3.1, effective envelope; c' " + ("saturated" if saturated else "as compacted")
+        # spec 018: the row's own table (SP: NAVFAC DM-7.2), not always the UFC
+        out["mohr_coulomb_source"] = barton.compacted_source(result.symbol) + ", effective envelope; c' " + ("saturated" if saturated else "as compacted")
     except ValueError as exc:
         out["mohr_coulomb"] = None
         out["mohr_coulomb_note"] = str(exc)

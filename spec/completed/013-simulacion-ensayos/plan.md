@@ -171,8 +171,10 @@ Fraser River sand, sin ecuaciones).
   de ψi (dψi/dpi = λ/pi). Integración explícita con subpasos de 1e-4 y
   corrección de deriva de pi. Rigidez NorSand del programa de referencia (G de referencia,
   presión de referencia, exponente, ν, G mínimo). *Cap Softening* se
-  guarda pero no se modela: su formulación no está publicada (FLAC3D lo
-  llama «still in debate» y no soportado). El campo OCR, rotulado «(kPa)»
+  guarda pero no se modela. Su formulación **sí está publicada**
+  (Jefferies, Shuttle y Been 2015, Tabla 1, p. 77: término S·(η/ηL)·σ̇mx/σmx
+  en la regla de endurecimiento, con S = 0 o 1; corregido el 2026-12-06);
+  FLAC3D no lo admite («still in debate»). Pasa a la spec 040. El campo OCR, rotulado «(kPa)»
   en el programa de referencia, es un cociente (corregido el escalado de unidades).
 - **Cam-Clay / MCC**, opciones del diálogo del programa de referencia (tutorial MCC):
   *Specific Volume at Unit Pressure* = N (línea virgen) o Γ (CSL, ecs.
@@ -211,8 +213,9 @@ Fraser River sand, sin ecuaciones).
 
 ## Pendiente (sin fuente)
 
-- Cap Softening de NorSand; rotación de tensiones principales (Z) y
-  cargas cíclicas específicas de NorSand.
+- Cap Softening de NorSand → spec 040 (fuente encontrada; falta una
+  referencia numérica). Rotación de tensiones principales (Z) y cargas
+  cíclicas específicas de NorSand: fuera de alcance.
 - Diferencia de ≈ 10 % al final del ensayo del tutorial NorSand.
 - Convergence Settings / Solution Algorithm de Project Settings del programa de referencia
   (Accelerated Initial Stiffness, Min./Max. Alpha, Maximum Stress Increment
