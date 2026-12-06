@@ -562,10 +562,27 @@ class PathCanvas(FigureCanvasQTAgg):
         self._apply_style()
         self._rescale()
 
+    #: spec 042 RF-6: below this width (three columns at 1366x768) the texts are smaller, the title wraps
+    COMPACT_WIDTH = 330
+
+    def _compact(self) -> bool:
+        return 0 < self.width() < self.COMPACT_WIDTH
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt)
+        super().resizeEvent(event)
+        if getattr(self, "_styled_compact", None) != self._compact():
+            self._apply_style()
+            self._legend()
+            self.draw_idle()
+
     def _apply_style(self) -> None:
         options = self.options
         colors = mpl_colors(self._theme)
-        self.axes.set_title(self.title, color=colors["axes"])
+        compact = self._styled_compact = self._compact()
+        self.axes.set_title(self.title, color=colors["axes"], fontsize=9 if compact else "large", wrap=compact)
+        for label in (self.axes.xaxis.label, self.axes.yaxis.label):
+            label.set_fontsize(8 if compact else "medium")
+        self.axes.tick_params(labelsize=8 if compact else "medium")
         if options.grid:
             self.axes.grid(True, alpha=0.6, color=colors["grid"])
         else:
@@ -616,7 +633,8 @@ class PathCanvas(FigureCanvasQTAgg):
         if not self._lines:
             return
         colors = mpl_colors(self._theme)
-        legend = self.axes.legend(self._lines, [l.ogr_label for l in self._lines], fontsize="small")
+        legend = self.axes.legend(self._lines, [l.ogr_label for l in self._lines],
+                                  fontsize="x-small" if self._compact() else "small")
         legend.get_frame().set_facecolor(colors["figure"])
         legend.get_frame().set_edgecolor(colors["grid"])
         for text in legend.get_texts():

@@ -1292,3 +1292,31 @@ def test_animation_follows_a_new_variable() -> None:
             dlg.deleteLater()
         (_x, y), _ = w._path_canvases["s1"].animation_data()
         assert abs(y[0] * 1000.0 - result.pore_pressure[25]) < 1e-9
+
+
+# ------------------------------------------------------------------ T21: legible in three columns
+
+
+def test_narrow_graphs_use_smaller_texts() -> None:
+    """Found in the T21 captures: at 1366x768 with three columns the titles were cut; they now wrap, smaller."""
+
+    _app()
+    canvas = pg.GraphSpec("g", "axial_strain", "volumetric_strain")
+    from ogr_data.gui.plots import PathCanvas
+
+    canvas = PathCanvas.for_graph(canvas)
+    try:
+        canvas.resize(500, 300)
+        canvas.show()
+        _app().processEvents()
+        assert canvas.axes.title.get_fontsize() > 10 and not canvas.axes.title.get_wrap()
+        canvas.resize(246, 175)
+        _app().processEvents()
+        assert canvas.axes.title.get_fontsize() == 9 and canvas.axes.title.get_wrap()
+        assert canvas.axes.xaxis.label.get_fontsize() == 8
+        canvas.resize(500, 300)
+        _app().processEvents()
+        assert canvas.axes.title.get_fontsize() > 10
+    finally:
+        canvas.close()
+        canvas.deleteLater()
