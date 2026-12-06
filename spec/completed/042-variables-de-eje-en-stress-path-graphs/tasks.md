@@ -160,15 +160,14 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
     px, sin barras de desplazamiento) y `test_axis_change_under_400_ms`
     (se salta en la CI, `tests/_needs.py`) en verde en el PC de
     desarrollo, sin `Skipped`.
-- [ ] **T21** Capturas de la pestaña con seis gráficas y una nota en EN y
+- [x] **T21** Capturas de la pestaña con seis gráficas y una nota en EN y
   ES, temas claro y oscuro, para la demostración manual; corregir lo que
   no se lea — criterios de finalización.
   - Hecho cuando: las cuatro capturas están en la carpeta de trabajo y la
     propietaria las ha visto.
-  - **Pendiente** (2026-12-07): las capturas están hechas y enviadas; falta
-    que la propietaria las vea. Lo que no se leía (títulos cortados y
-    rótulos del eje Y a tres columnas) se corrigió en esta tarea:
-    `test_narrow_graphs_use_smaller_texts`.
+  - Hecho (2026-12-07): la propietaria dio el OK a las capturas. Lo que no
+    se leía (títulos cortados y rótulos del eje Y a tres columnas) se
+    corrigió en esta tarea: `test_narrow_graphs_use_smaller_texts`.
 
 - [x] **T22** Validación final — todos los RF.
   - Hecho cuando: cada RF tiene su test en verde, la lista UX de la spec
@@ -249,6 +248,5 @@ Anomalías vistas al validar, fuera de esta spec (regla 6):
 - El panel de animación desplegado ocupa 245 px de alto con mucho hueco
   bajo sus controles; con seis gráficas es lo que más espacio les quita.
 
-Veredicto: **incompleta solo por la demostración manual** (criterio de
-finalización y T21): falta que la propietaria vea las capturas. Con su OK,
-el roadmap pasa a «hecha» y la carpeta a `spec/completed/`.
+Veredicto: **completa** (2026-12-07, con el OK de la propietaria a las
+capturas de la demostración manual); se mueve a `spec/completed/`.

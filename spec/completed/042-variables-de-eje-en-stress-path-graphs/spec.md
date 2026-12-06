@@ -1,7 +1,8 @@
 # Spec 042 — Variables de los ejes en las «Stress Path Graphs», y gráficas que se añaden y se quitan
 
-> Estado: aprobada (2026-12-06); revisada contra el código y aprobada de
-> nuevo el 2026-12-06 (cambios al final). Abierta al cerrar
+> Estado: hecha (2026-12-07; validación en `tasks.md`). Aprobada el
+> 2026-12-06; revisada contra el código y aprobada de nuevo el 2026-12-06
+> (cambios al final). Abierta al cerrar
 > la spec 021, que lo dejó fuera de alcance para una ampliación de la 016
 > (ya cerrada: según `AGENTS.md`, ampliar una spec cerrada es una spec
 > nueva). Entrevista hecha el 2026-12-06 (decisiones al final).
