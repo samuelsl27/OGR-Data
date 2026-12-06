@@ -191,6 +191,12 @@ class PathInvariants:
     sigma_r: np.ndarray
     eps_a: np.ndarray
     eps_r: np.ndarray
+    # spec 042: the pore pressure of an undrained path (its table's column), 0 otherwise
+    pore_pressure: np.ndarray | None = None
+
+    def __post_init__(self) -> None:
+        if self.pore_pressure is None:
+            self.pore_pressure = np.zeros_like(np.asarray(self.sigma_a, dtype=float))
 
     @property
     def sigma1(self) -> np.ndarray:
@@ -311,6 +317,7 @@ class StressPath:
             u = self._column("Pore Water Pressure")
             sigma_a, sigma_r = sigma_a - u, sigma_r - u
             eps_r = -eps_a / 2.0  # undrained: ev = 0
+            return PathInvariants(sigma_a, sigma_r, eps_a, eps_r, u)
         return PathInvariants(sigma_a, sigma_r, eps_a, eps_r)
 
     def principal_path(self) -> tuple[np.ndarray, np.ndarray] | None:

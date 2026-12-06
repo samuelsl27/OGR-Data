@@ -168,3 +168,66 @@ def test_drained_pore_pressure_is_zero() -> None:
         for total, effective in (("total_stress_xx", "stress_xx"), ("total_axial_stress", "axial_stress"),
                                  ("total_p", "p"), ("total_sigma1", "sigma1"), ("total_sigma3", "sigma3")):
             _close(v(total), v(effective), f"{test_type} {total}")
+
+
+# ------------------------------------------------------------------ T5: lab stress paths
+
+
+def test_lab_path_matches_the_reference_numbers() -> None:
+    """Undrained triaxial path, axial loading, sigma'h0 = 100, SigmaZZ 100/200/300, u 0/10/20.
+
+    The reference program plots sigma'a = 100/190/280, p' = 100/123.33/146.67
+    and q = 0/100/200 (spec 021, private analysis 07). The pore pressure is
+    the table's column and the totals are the table's stresses: axial
+    100/200/300, radial (cell) 100; sigma2 = sigma'r = 100 - u.
+    """
+
+    from ogr_data.core import states as st
+
+    steps = [[0.0, 100.0, 0.0], [0.01, 200.0, 10.0], [0.02, 300.0, 20.0]]
+    path = st.StressPath(test_type="triaxial", loading="Axial", seepage="Undrained", lateral_stress=100.0, steps=steps)
+    v = pg.from_stress_path(path).values
+    _close(v("axial_stress"), [100, 190, 280], "s'a")
+    _close(v("p"), [100, 370 / 3, 440 / 3], "p'")
+    _close(v("q"), [0, 100, 200], "q")
+    _close(v("pore_pressure"), [0, 10, 20], "u")
+    _close(v("total_axial_stress"), [100, 200, 300], "sa total")
+    _close(v("total_stress_xx"), 100, "sr total")
+    _close(v("total_stress_yy"), 100, "sr total")
+    _close(v("stress_xx"), [100, 90, 80], "s'r")
+    _close(v("sigma2"), [100, 90, 80], "s2")
+    _close(v("sigma3"), [100, 90, 80], "s3")
+    _close(v("sigma1"), [100, 190, 280], "s1")
+    _close(v("total_p"), [100, 370 / 3 + 10, 440 / 3 + 20], "p total")
+    for key in ("stress_xy", "stress_xz", "stress_zy", "strain_xy", "strain_xz", "strain_zy", "volumetric_strain"):
+        _close(v(key), 0.0, key)
+    _close(v("strain_xx"), [0, -0.005, -0.01], "exx")
+    _close(v("deviatoric_strain"), [0, 0.01, 0.02], "eq")
+
+
+def test_uniaxial_path_pore_pressure_is_zero() -> None:
+    from ogr_data.core import states as st
+
+    path = st.StressPath(test_type="uniaxial", strain_type="Volumetric", steps=[[0.0, 0.0, 0.0], [0.01, 100.0, 0.004]])
+    v = pg.from_stress_path(path).values
+    _close(v("pore_pressure"), 0.0, "u")
+    _close(v("stress_xx"), 0.0, "radial")
+    _close(v("sigma1"), [0, 100], "s1")
+    _close(v("total_sigma1"), [0, 100], "s1 total")
+    drained = st.StressPath(test_type="triaxial", loading="Axial", steps=[[0.0, 100.0, 0.0], [0.01, 200.0, 0.002]])
+    _close(pg.from_stress_path(drained).values("pore_pressure"), 0.0, "drained u")
+
+
+def test_unverified_path_and_failed_test_give_a_reason() -> None:
+    from ogr_data.core import states as st
+
+    steps = [[0.0, 100.0, 0.0]]
+    for path in (st.StressPath(test_type="triaxial", loading="Lateral", steps=steps),
+                 st.StressPath(test_type="biaxial", loading="Axial", steps=steps),
+                 st.StressPath(test_type="simple_shear", steps=steps)):
+        assert pg.from_stress_path(path) is None and pg.path_reason(path) == pg.NOT_VERIFIED
+    empty = st.StressPath(test_type="biaxial")
+    assert pg.from_stress_path(empty) is None and pg.path_reason(empty) is None  # nothing to draw, nothing to say
+    drawn = st.StressPath(test_type="triaxial", loading="Axial", steps=steps)
+    assert pg.from_stress_path(drawn) is not None and pg.path_reason(drawn) is None
+    assert pg.NOT_SIMULATED.format("the simulation did not converge") == "not simulated: the simulation did not converge"

@@ -35,7 +35,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_undrained_triaxial_closed_form` (u = q/3 y las
     siete totales, 1e-9 relativa) y `test_drained_pore_pressure_is_zero`
     en verde.
-- [ ] **T5** `PathInvariants` guarda u; estado axisimétrico de una ruta
+- [x] **T5** `PathInvariants` guarda u; estado axisimétrico de una ruta
   de laboratorio dibujable; motivo para la ruta no dibujable y para el
   ensayo con error — RF-13, RF-5, RF-4 (núcleo).
   - Hecho cuando: `test_lab_path_matches_the_reference_numbers` (σ'a, p',

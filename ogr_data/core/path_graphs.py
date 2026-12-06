@@ -162,6 +162,41 @@ class SeriesState:
         raise KeyError(key)
 
 
+#: Why a series is not drawn on the Stress Path Graphs (English; shown translated, RF-4).
+NOT_VERIFIED = "the stress invariants of this configuration are not verified (spec 021)"
+NOT_SIMULATED = "not simulated: {0}"  # {0}: the simulation's message
+
+
+def from_stress_path(path) -> SeriesState | None:
+    """The state of a lab stress path (core.states.StressPath), or None if it is not drawn.
+
+    Drawn paths (uniaxial, triaxial with axial loading, spec 021) are
+    axisymmetric: XX = YY = the radial stress and strain, ZZ the axial
+    ones, no shear; sigma2 is then the radial stress. The pore pressure is
+    the table's column of an undrained path, 0 otherwise (RF-13, RF-5).
+    """
+
+    inv = path.invariants()
+    if inv is None:
+        return None
+    n = len(inv.sigma_a)
+    zero = np.zeros(n)
+    stress = np.column_stack([inv.sigma_r, inv.sigma_r, inv.sigma_a, zero, zero, zero])
+    strain = np.column_stack([inv.eps_r, inv.eps_r, inv.eps_a, zero, zero, zero])
+    return SeriesState(stress, strain, np.asarray(inv.pore_pressure, dtype=float), np.asarray(inv.eps_q, dtype=float))
+
+
+def path_reason(path) -> str | None:
+    """Why a lab path with data is not drawn (:data:`NOT_VERIFIED`), or None.
+
+    A path without steps has nothing to draw and nothing to say.
+    """
+
+    if not path.steps or path.drawable:
+        return None
+    return NOT_VERIFIED
+
+
 def from_simulation(result) -> SeriesState:
     """The state of a simulated test (core.simulation.SimulationResult)."""
 
