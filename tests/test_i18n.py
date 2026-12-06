@@ -191,6 +191,7 @@ def registry_labels() -> set[str]:
 
     labels.update(pg.NAMES)  # spec 042: the axis variables of the Stress Path Graphs
     labels.update({pg.NOT_VERIFIED, pg.NOT_SIMULATED})  # spec 042: why a series is not drawn
+    labels.update({pg.TOO_MANY_GRAPHS, pg.LAST_GRAPH})  # spec 042: why a graph cannot be added or removed
     from ogr_data.i18n import GRAPH_TITLE
 
     # spec 042: the titles "<y> vs <x>": the template and the four default graphs' own

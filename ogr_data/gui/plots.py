@@ -475,6 +475,7 @@ class PathCanvas(FigureCanvasQTAgg):
         for axis in (self.axes.xaxis, self.axes.yaxis):
             axis.set_major_formatter(ScalarFormatter())
         self.set_display(getattr(self, "display_scale", 1.0), self._unit)
+        self._rescale()
 
     @property
     def title(self) -> str:
@@ -634,13 +635,20 @@ class PathCanvas(FigureCanvasQTAgg):
     def contextMenuEvent(self, event) -> None:
         if self.menu_handler is None:
             return
+        self.context_menu().exec(event.globalPos())
+
+    def context_menu(self):
+        """The graph's context menu (spec 042: the editor first), built for :meth:`contextMenuEvent`."""
+
         from PySide6.QtWidgets import QMenu
 
         menu = QMenu(self)
         menu.setToolTipsVisible(True)
+        menu.addAction(tr("Graph Editor…"), lambda: self.menu_handler(self, "editor"))  # spec 042 RF-1
+        menu.addSeparator()
         menu.addAction(tr("Copy Graph as Image"), lambda: self.menu_handler(self, "copy"))
         menu.addAction(tr("Save Graph as Image…"), lambda: self.menu_handler(self, "save"))
         export = menu.addAction(tr("Export Graph to Excel (CSV)…"), lambda: self.menu_handler(self, "export"))
         export.setEnabled(self.can_export())  # spec 025d RF-5: disabled with its reason
         export.setToolTip(self.export_reason())
-        menu.exec(event.globalPos())
+        return menu

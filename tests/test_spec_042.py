@@ -757,3 +757,95 @@ def test_language_switch_keeps_the_layout() -> None:
             settings.remove("language")
         else:
             settings.setValue("language", saved)
+
+
+# ------------------------------------------------------------------ T14: the editor lists the path graphs
+
+
+def _editor(w, canvas=None):
+    from ogr_data.gui.graph_editor import GraphEditorDialog
+
+    return GraphEditorDialog(w, canvas)
+
+
+def test_editor_lists_the_active_tab() -> None:
+    with _window() as (w, app):
+        dlg = _editor(w)
+        try:  # the strength tab: its two graphs, no Axis Type, no add / remove
+            assert dlg._plot_list.count() == 2 and not dlg._paths and dlg._axis_type_box.isHidden()
+            assert dlg._add_button.isHidden() and dlg._tabs.isTabEnabled(2)
+        finally:
+            dlg.deleteLater()
+        w._graph_tabs.setCurrentIndex(1)
+        dlg = _editor(w)
+        try:
+            assert [dlg._plot_list.item(i).text() for i in range(dlg._plot_list.count())] == TITLES["en"]
+            assert not dlg._axis_type_box.isHidden() and dlg._axis_type["x"].count() == 27
+            assert dlg._axis_type["x"].currentData() == "axial_strain" and dlg._axis_type["y"].currentData() == "axial_stress"
+        finally:
+            dlg.deleteLater()
+        # from the context menu of a graph: that graph selected
+        w._graph_tabs.setCurrentIndex(0)
+        dlg = _editor(w, w._path_canvases["pq"])
+        try:
+            assert dlg._paths and dlg._plot_list.currentRow() == 3 and dlg._axis_type["x"].currentData() == "p"
+        finally:
+            dlg.deleteLater()
+
+
+def test_axis_type_redraws_the_graph() -> None:
+    with _window() as (w, app):
+        _material, result = _with_data(w, app)
+        dlg = _editor(w, w._path_canvases["deviatoric"])
+        try:
+            combo = dlg._axis_type["y"]
+            combo.setCurrentIndex(combo.findData("pore_pressure"))
+            canvas = w._path_canvases["deviatoric"]
+            assert w.path_layout()[2].y == "pore_pressure"
+            assert np.allclose(canvas.series_data()[0][2], [0.0, 0.01, 0.02])  # the lab path's u, MPa
+            assert np.allclose(canvas.series_data()[1][2], result.pore_pressure / 1000)
+            assert canvas.axes.get_title() == "Pore Water Pressure vs Deviatoric Strain"
+            assert dlg._plot_list.item(2).text() == "Pore Water Pressure vs Deviatoric Strain"
+            dlg.accept()
+        finally:
+            dlg.deleteLater()
+        w._checkpoint()
+        assert w._history.undo_text_in(lambda t: t) == "Change Graph Options"
+        w.undo()
+        assert w.path_layout()[2].y == "q" and w._path_canvases["deviatoric"].axes.get_title() == "q vs Deviatoric Strain"
+
+
+def test_new_variable_resets_its_axis_range() -> None:
+    with _window() as (w, app):
+        _with_data(w, app)
+        dlg = _editor(w, w._path_canvases["pq"])
+        try:
+            dlg._default_range.setChecked(False)
+            for key, text in (("x_lo", "0"), ("x_hi", "400"), ("y_lo", "0"), ("y_hi", "300")):
+                dlg._range_edits[key].setText(text)
+            spec = w.path_layout()[3]
+            k = w._scale()
+            assert spec.options.x_range == (0.0, 400 / k) and spec.options.y_range == (0.0, 300 / k)
+            combo = dlg._axis_type["x"]
+            combo.setCurrentIndex(combo.findData("axial_strain"))
+            assert spec.x == "axial_strain" and spec.options.x_range is None and spec.options.y_range == (0.0, 300 / k)
+            assert dlg._range_edits["x_lo"].text() == "" and dlg._range_edits["y_hi"].text() == "300"
+        finally:
+            dlg.deleteLater()
+
+
+def test_path_graph_menu_opens_the_editor_on_it() -> None:
+    from PySide6.QtWidgets import QMenu
+
+    with _window() as (w, app):
+        opened = []
+        w._open_graph_editor = lambda canvas=None: opened.append(canvas)
+        canvas = w._path_canvases["volumetric"]
+        w._on_path_canvas_menu(canvas, "editor")
+        assert opened == [canvas]
+        # the entry heads the graph's context menu (built without showing it: exec would block)
+        menu = canvas.context_menu()
+        try:
+            assert [a.text() for a in menu.actions() if a.text()][0] == "Graph Editor…"
+        finally:
+            menu.deleteLater()

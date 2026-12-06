@@ -113,6 +113,14 @@ ES = {
     "{0} vs {1}": "{0} frente a {1}",
     "Not drawn: {0} ({1})": "Sin dibujar: {0} ({1})",
     "Animation Panel": "Panel de animación",
+    "Axis Type": "Variables de los ejes",
+    "Add Graph": "Añadir gráfica",
+    "Restore default graphs": "Restaurar las gráficas por defecto",
+    "Each series of a stress path graph has the colour of its stress path or test simulation.": (
+        "Cada serie de una gráfica de trayectorias tiene el color de su trayectoria o de su simulación."
+    ),
+    "The tab holds at most six graphs.": "La pestaña admite como mucho seis gráficas.",
+    "The tab keeps at least one graph.": "La pestaña conserva al menos una gráfica.",
     "the stress invariants of this configuration are not verified (spec 021)": (
         "los invariantes de tensión de esta configuración no están verificados (spec 021)"
     ),

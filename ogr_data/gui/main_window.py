@@ -1664,6 +1664,11 @@ class MainWindow(QMainWindow):
         if self._animation_act.isChecked() != expanded:
             self._animation_act.setChecked(expanded)
 
+    def refresh_path_graphs(self) -> None:
+        """Draw the Stress Path Graphs again (a variable of an axis changed in the editor)."""
+
+        self._draw_path_graphs()
+
     def path_layout(self) -> list:
         """The Stress Path Graphs shown (GraphSpec, in order)."""
 
@@ -1722,7 +1727,9 @@ class MainWindow(QMainWindow):
 
         from ..core import export as series_export
 
-        if kind == "copy":
+        if kind == "editor":
+            self._open_graph_editor(canvas)
+        elif kind == "copy":
             QApplication.clipboard().setPixmap(canvas.grab())
         elif kind == "save":
             path, _ = QFileDialog.getSaveFileName(
@@ -1887,10 +1894,12 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------- spec 016: graph options and export
 
-    def _open_graph_editor(self) -> None:
+    def _open_graph_editor(self, canvas=None) -> None:
+        """The Graph Editor of the active tab, or of ``canvas``'s tab with it selected (spec 042); one undo step."""
+
         from .graph_editor import GraphEditorDialog
 
-        GraphEditorDialog(self).exec()
+        GraphEditorDialog(self, canvas).exec()
         self._checkpoint()
 
     def _on_canvas_menu(self, canvas, kind: str) -> None:

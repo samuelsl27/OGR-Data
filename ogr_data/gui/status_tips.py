@@ -38,7 +38,7 @@ TIPS = {
     _t("Panel sections"): _t("Fold or unfold the sections of the sidebar; remembered for the next session."),
     _t("Expand All"): _t("Unfold every section of the sidebar."),
     _t("Collapse All"): _t("Fold every section of the sidebar, leaving their headers and summaries."),
-    _t("Graph Editor…"): _t("Axes, grid, lines and legend of the strength graphs."),
+    _t("Graph Editor…"): _t("Title, axes, grid and lines of the graphs; the axis variables and the number of the stress path graphs."),
     _t("Animation Panel"): _t("Show or fold the animation under the stress path graphs; remembered for the next session."),
     _t("Results panel"): _t("Show or hide the panel with the computed parameters."),
     _t("Toolbar"): _t("Show or hide the toolbar."),

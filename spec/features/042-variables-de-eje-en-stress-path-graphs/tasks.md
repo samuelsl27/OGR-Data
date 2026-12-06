@@ -103,7 +103,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Editor**
 
-- [ ] **T14** El editor lista las gráficas de la pestaña activa, se abre
+- [x] **T14** El editor lista las gráficas de la pestaña activa, se abre
   desde el menú contextual de una gráfica de rutas con ella seleccionada, y
   muestra «Axis Type» (X e Y, 27 variables) para las de rutas; cambiar una
   variable redibuja y devuelve ese eje a rango automático — RF-1.

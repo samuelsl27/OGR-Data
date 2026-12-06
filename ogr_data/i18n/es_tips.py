@@ -29,7 +29,10 @@ ES = {
     "Unit in which stresses are shown; files and clipboard stay in kPa.": (
         "Unidad en que se muestran las tensiones; archivos y portapapeles siguen en kPa."
     ),
-    "Axes, grid, lines and legend of the strength graphs.": "Ejes, rejilla, líneas y leyenda de las gráficas de resistencia.",
+    "Title, axes, grid and lines of the graphs; the axis variables and the number of the stress path graphs.": (
+        "Título, ejes, rejilla y líneas de las gráficas; las variables de los ejes y el número de las gráficas de "
+        "trayectorias."
+    ),
     "Show or fold the animation under the stress path graphs; remembered for the next session.": (
         "Muestra o pliega la animación bajo las gráficas de trayectorias; se recuerda en la siguiente sesión."
     ),
