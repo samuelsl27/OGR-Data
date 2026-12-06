@@ -30,7 +30,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_drained_triaxial_closed_form` y
     `test_simple_shear_closed_form` (las 20 efectivas, 1e-9 relativa; el
     corte en ZY y los otros dos nulos) en verde.
-- [ ] **T4** Presión intersticial y las siete totales de un ensayo
+- [x] **T4** Presión intersticial y las siete totales de un ensayo
   simulado; drenado → u = 0 — RF-2, RF-5, RNF validación.
   - Hecho cuando: `test_undrained_triaxial_closed_form` (u = q/3 y las
     siete totales, 1e-9 relativa) y `test_drained_pore_pressure_is_zero`

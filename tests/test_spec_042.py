@@ -127,3 +127,44 @@ def test_simple_shear_closed_form() -> None:
     _close(v("sigma1"), SIG0 + G * gamma, "s1")
     _close(v("sigma3"), SIG0 - G * gamma, "s3")
     _close(v("deviatoric_strain"), gamma / np.sqrt(3.0), "eq")
+
+
+# ------------------------------------------------------------------ T4: pore pressure and totals
+
+
+def test_undrained_triaxial_closed_form() -> None:
+    """Elastic undrained triaxial at constant cell pressure (Wood 1990): ev = 0, p' constant, u = q/3."""
+
+    result, state = _elastic("triaxial", seepage="Undrained")
+    ea = result.axial_strain
+    assert ea[-1] > 0.009
+    v = state.values
+    q = 3.0 * G * ea
+    u = q / 3.0
+    _close(v("strain_xx"), -ea / 2.0, "exx")
+    _close(v("volumetric_strain"), 0.0, "ev")
+    _close(v("q"), q, "q")
+    _close(v("p"), SIG0, "p'")
+    _close(v("pore_pressure"), u, "u")
+    _close(v("stress_xx"), SIG0 - u, "s'r")
+    _close(v("axial_stress"), SIG0 - u + q, "s'a")
+    _close(v("total_axial_stress"), SIG0 + q, "sa total")
+    _close(v("total_stress_xx"), SIG0, "sxx total")
+    _close(v("total_stress_yy"), SIG0, "syy total")
+    _close(v("total_p"), SIG0 + q / 3.0, "p total")
+    _close(v("total_sigma1"), SIG0 + q, "s1 total")
+    _close(v("total_sigma2"), SIG0, "s2 total")
+    _close(v("total_sigma3"), SIG0, "s3 total")
+
+
+def test_drained_pore_pressure_is_zero() -> None:
+    """RF-5: a drained test has a pore pressure, zero, and its totals are its effective stresses."""
+
+    for test_type in ("triaxial", "simple_shear", "uniaxial", "biaxial"):
+        _result, state = _elastic(test_type)
+        v = state.values
+        assert len(v("pore_pressure")) == state.steps > 0
+        _close(v("pore_pressure"), 0.0, test_type)
+        for total, effective in (("total_stress_xx", "stress_xx"), ("total_axial_stress", "axial_stress"),
+                                 ("total_p", "p"), ("total_sigma1", "sigma1"), ("total_sigma3", "sigma3")):
+            _close(v(total), v(effective), f"{test_type} {total}")
