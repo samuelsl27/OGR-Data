@@ -224,7 +224,8 @@ CRITERIA: dict[str, Criterion] = {
             # the reference program labels OCR "(kPa)" (tutorial capture); it is a ratio
             Field("initial_consolidation_condition", "Initial Consolidation Condition", "OCR", kind="enum", options=("OCR",), used=False),
             Field("ocr", "OCR", 1.0),
-            Field("cap_softening", "Cap Softening", False, kind="bool", used=False),
+            # spec 040: the Boolean S of Jefferies, Shuttle & Been (2015), Table 1, in the test simulations
+            Field("cap_softening", "Cap Softening", False, kind="bool"),
             Field("fluid_bulk_modulus", "Fluid Bulk Modulus", 1e9, "kPa", used=False),
         ),
     ),

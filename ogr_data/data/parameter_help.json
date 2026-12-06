@@ -906,8 +906,8 @@
    "criteria": [
     "norsand"
    ],
-   "definition_en": "Switch that adds an optional softening term to the NorSand hardening rule (the Boolean S of the hardening law). It speeds the softening of loose sand in undrained shear; Itasca advises against using it for drained loading.",
-   "definition_es": "Interruptor que añade un término opcional de reblandecimiento a la ley de endurecimiento de NorSand (el booleano S de la ley). Acelera el reblandecimiento de arenas sueltas en corte no drenado; Itasca desaconseja usarlo en carga drenada.",
+   "definition_en": "Switch that adds an optional softening term to the NorSand hardening rule (the Boolean S of the hardening law): on, the image stress also follows the change of its maximum, S (η/η_L) dp_i,max/p_i,max, while loading plastically in the test simulations. It speeds the softening of loose sand in undrained shear; Itasca advises against using it for drained loading.",
+   "definition_es": "Interruptor que añade un término opcional de reblandecimiento a la ley de endurecimiento de NorSand (el booleano S de la ley): activado, la tensión imagen sigue también el cambio de su máximo, S (η/η_L) dp_i,max/p_i,max, durante la carga plástica en las simulaciones de ensayos. Acelera el reblandecimiento de arenas sueltas en corte no drenado; Itasca desaconseja usarlo en carga drenada.",
    "range_en": "Off/on (S = 0 or 1)",
    "range_es": "Desactivado/activado (S = 0 o 1)",
    "sources": [

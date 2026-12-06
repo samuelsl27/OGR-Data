@@ -369,6 +369,7 @@ references**, never against a snapshot of the program's own output:
 | Element tests — Mohr-Coulomb, Hoek-Brown, Drucker-Prager | closed-form solutions |
 | Element tests — Cam-Clay / Modified Cam-Clay | closed forms and an independent fine-step integration of the rate equations |
 | Element tests — NorSand | published tutorial cases (Fraser River sand) and an independent implementation of the model |
+| Element tests — NorSand Cap Softening | no published numbers exist: the computed states obey the published hardening rule (Jefferies, Shuttle & Been 2015, Table 1), and the results are identical with the box off |
 | USCS | ASTM D2487 / NRCS criteria, A-line and U-line |
 
 Interface tests build the real windows off-screen: every visible text goes

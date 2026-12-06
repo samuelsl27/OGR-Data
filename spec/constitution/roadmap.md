@@ -147,9 +147,10 @@ Cierre de las specs abiertas (06-12-2026, decisiones de la propietaria):
 NAVFAC DM-7.2 (1982), Tabla 1, y descarta los perfiles de JRC (sin fuente
 libre). Lo que quedaba pasa a tres borradores:
 
-30. **040 — Ablandamiento del casquete de NorSand** (borrador): la casilla
-    «Cap Softening», con el término publicado por Jefferies, Shuttle y
-    Been (2015), Tabla 1; falta acordar la referencia numérica.
+30. **040 — Ablandamiento del casquete de NorSand** (hecha,
+    2026-12-07): la casilla «Cap Softening», con el término publicado por
+    Jefferies, Shuttle y Been (2015), Tabla 1; sin referencia numérica
+    externa: se valida con casos límite y con la propia ecuación.
 31. **041 — Calibración: mb, s, a, intervalo de predicción y solo
     lectura** (hecha, 2026-12-06): los tres pendientes de la 014.
 32. **042 — Variables de los ejes en las Stress Path Graphs** (hecha,

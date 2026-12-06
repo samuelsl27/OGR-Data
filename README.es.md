@@ -382,6 +382,7 @@ nunca con una instantánea de lo que imprime el propio programa:
 | Ensayos simulados — Mohr-Coulomb, Hoek-Brown, Drucker-Prager | soluciones cerradas |
 | Ensayos simulados — Cam-Clay / Cam-Clay modificado | soluciones cerradas y una integración independiente, a paso fino, de las ecuaciones |
 | Ensayos simulados — NorSand | casos de tutorial publicados (arena de Fraser River) y una implementación independiente del modelo |
+| Ensayos simulados — ablandamiento del casquete de NorSand | no hay cifras publicadas: los estados calculados cumplen la ley de endurecimiento publicada (Jefferies, Shuttle y Been 2015, tabla 1), y con la casilla desactivada los resultados son idénticos |
 | USCS | criterios ASTM D2487 / NRCS, línea A y línea U |
 
 Los tests de interfaz construyen las ventanas reales sin pantalla: todo

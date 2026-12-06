@@ -129,7 +129,9 @@ def test_rows_without_unused_fields() -> None:
             m = _material(criterion, **changes)
             labels = [label for label, _ in report.parameter_rows(m, "kPa")]
             assert labels == _expected_labels(m), (criterion, residual_to_peak)
-    assert unused_total == 12  # the twelve fields of spec 026 that no calculation reads (spec 037, context 3)
+    # the twelve fields of spec 026 that no calculation reads (spec 037, context 3), less
+    # Cap Softening, which the NorSand simulations read since spec 040
+    assert unused_total == 11
     # the measured example: a default Power Curve loses its six unused rows
     pc = report.parameter_rows(_material("power_curve"), "kPa")
     assert [label for label, _ in pc] == ["a Parameter", "b Parameter", "c Parameter", "d Parameter", "Waviness"]

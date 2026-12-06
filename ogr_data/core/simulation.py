@@ -53,7 +53,9 @@ and Modified Cam-Clay, Softening-Hardening):
   exact integration of K = v p / kappa over the step; radial in the
   deviatoric plane (the surfaces do not depend on Lode's angle).
 - NorSand: see NorSandModel (FLAC3D formulation with Nova's coupling,
-  checked against the Fraser River sand tutorial of the reference program).
+  checked against the Fraser River sand tutorial of the reference program;
+  Cap Softening as the S term of Jefferies, Shuttle & Been 2015, Table 1,
+  spec 040).
 
 Tests (mixed control; one imposed strain component per step):
 - Uniaxial: lateral stresses zero.
@@ -1055,12 +1057,18 @@ class NorSandModel:
       peak within 3 %; end of the test about 10 % below, see spec 013 plan).
     - Initial state: e0 = e_c(p0) + psi0; p_i = OCR x the image stress that
       puts the initial stress on the yield surface.
+    - "Cap Softening" (spec 040): the Boolean S of the hardening rule on the outer
+      yield surface of Jefferies, Shuttle & Been 2015, Table 1 (p. 77),
+      dp_i / p_i = T_H de_q^p + S (eta / eta_L) dp_i,max / p_i,max, with
+      p_i,max = p exp(-chi_i psi_i / M_i,tc) and eta_L = M_i (1 - chi_i psi_i / M_i,tc).
+      S = 1 with the box on, 0 off. The table writes chi_tc inside p_i,max but
+      chi_i in eta_L, which is deduced from it; OGR uses chi_i, as in T_H (Itasca
+      2025, eq. 19). Itasca (eqs. 20-21) calls it an optional cap softening term,
+      not officially supported and not advised for drained loading. No external
+      numerical reference exists for S = 1 (spec 040): it is checked against the
+      equation itself on the simulated states.
     Integration: explicit substeps of at most 1e-4 strain, consistency with the
     full dF/dp_i (M_i depends on p_i through psi_i) and drift correction of p_i.
-    "Cap Softening" (check box of the reference program) is stored but not modelled. Its
-    term is published (Jefferies, Shuttle & Been 2015, Table 1: the Boolean S of the
-    hardening rule) but there is no numerical reference to validate it yet; FLAC3D does
-    not support it ("still in debate"). Spec 040.
     """
 
     SUBSTEP = 1e-4
@@ -1075,6 +1083,10 @@ class NorSandModel:
         self.psi0 = float(params["psi0"])
         self.Gamma = float(params["gamma"])
         self.ocr = float(params.get("ocr", 1.0))
+        # spec 040: the Boolean S of Table 1 (Jefferies, Shuttle & Been 2015)
+        self.S = 1.0 if bool(params.get("cap_softening", False)) else 0.0
+        # spec 040 RF-5: why the last substep failed, for the driver's message
+        self.failure_reason: str | None = None
         st = stiffness_from(stiffness)
         self.g_ref, self.p_ref = st["g_ref"], st["p_ref"]
         self.g_exp, self.g_min, self.nu = st["g_exp"], st["g_min"], st["ns_poisson"]
@@ -1149,6 +1161,20 @@ class NorSandModel:
         return {"e": e0, "p_i": p_i}
 
     def _plastic(self, S, e, p_i, dE, K, G):
+        """Plastic multiplier, flow direction n and dp_i per unit multiplier, or None if elastic.
+
+        de_q^p equals the multiplier (the deviatoric part of n has unit norm). Hardening
+        rule: Itasca 2025, eq. 17 (the first term of Jefferies, Shuttle & Been 2015,
+        Table 1, since M_i / M_i,tc = g(theta)); with Cap Softening, plus the term
+        S (eta / eta_L) d ln p_i,max of Jefferies, Shuttle & Been 2015, Table 1 (spec 040),
+        where d ln p_i,max = dp / p - B dpsi_i, B = chi_i M_tc / M_i,tc^2 (exact
+        derivative of psi_i / M_i,tc), dpsi_i = de + lambda d ln p_i, de = -(1 + e) tr de,
+        dp = K (tr de - multiplier tr n). d ln p_i appears on both sides and is solved
+        for: dp_i = h' multiplier + k' tr de, h' = p_i (T_H - A K tr n / p) / (1 + A B lambda),
+        k' = p_i A (K / p + B (1 + e)) / (1 + A B lambda), A = S eta / eta_L. Like the rest
+        of the rule, the term acts only while loading plastically (multiplier > 0).
+        """
+
         p, s, q, sin3 = _invariants(S)
         gth = self.g(sin3)
         psi_i = e - self.e_c(p_i)
@@ -1173,11 +1199,40 @@ class NorSandModel:
         # dF/dp_i including M_i(psi_i(p_i)): d|psi_i|/dp_i = sign(psi_i) lambda / p_i
         dm_dpi = -gth * self.Nc * self.chi_i * math.copysign(1.0, psi_i) * self.lam / p_i
         dF_dpi = dF_dpi_m + dF_dm * dm_dpi
+        if self.S:
+            return self._plastic_cap_softening(p, q, e, p_i, m_i, m_itc, psi_i, n, Dn, h, dF_dpi, dE, K)
         denominator = float(np.sum(n * Dn)) - dF_dpi * h
         loading = float(np.sum(Dn * dE))
         if denominator <= 0.0 or loading <= 0.0:
             return None
         return loading / denominator, n, h
+
+    def _plastic_cap_softening(self, p, q, e, p_i, m_i, m_itc, psi_i, n, Dn, h, dF_dpi, dE, K):
+        """_plastic with the S term of Jefferies, Shuttle & Been 2015, Table 1 (spec 040)."""
+
+        eta_l = m_i * (1.0 - self.chi_i * psi_i / m_itc)
+        if not eta_l > 0.0 or not m_itc > 0.0:
+            # spec 040 RF-5: chi_i psi_i >= M_i,tc, the term is not defined
+            self.failure_reason = "Cap Softening: eta_L <= 0 (chi_i psi_i >= M_i,tc), the state is too loose for the term"
+            raise _StepFailure()
+        A = self.S * (q / p) / eta_l
+        B = self.chi_i * self.Mtc / m_itc**2
+        scale = 1.0 + A * B * self.lam
+        tr_n, tr_d = float(np.trace(n)), float(np.trace(dE))
+        h_s = (h - p_i * A * K * tr_n / p) / scale
+        k_s = p_i * A * (K / p + B * (1.0 + e)) / scale
+        denominator = float(np.sum(n * Dn)) - dF_dpi * h_s
+        loading = float(np.sum(Dn * dE))
+        if loading <= 0.0:
+            return None
+        if denominator <= 0.0:
+            # spec 040 RF-5: the softening outpaces the elastic stiffness
+            self.failure_reason = "Cap Softening: no consistent plastic state (the softening outpaces the elastic stiffness)"
+            raise _StepFailure()
+        lam_dot = (loading + dF_dpi * k_s * tr_d) / denominator
+        if lam_dot <= 0.0:
+            return None
+        return lam_dot, n, h_s + k_s * tr_d / lam_dot
 
     def update(self, S: np.ndarray, state: dict, dE: np.ndarray):
         e, p_i = state["e"], state["p_i"]
@@ -1485,6 +1540,8 @@ def simulate(criterion: str, params: Mapping, stiffness: Mapping | None, test: T
         pending = [d_total]
         while pending:
             d = pending.pop(0)
+            if hasattr(model, "failure_reason"):
+                model.failure_reason = None  # spec 040 RF-5: the reason of this step only
             solved = _solve_step(model, S, state, d, ctl)
             if solved is None and getattr(model, "brittle", False) and not state.get("failed"):
                 # the peak -> residual drop makes the mixed control discontinuous:
@@ -1494,7 +1551,10 @@ def simulate(criterion: str, params: Mapping, stiffness: Mapping | None, test: T
                     solved = (forced[0], forced[1], {"failed": True}, True)
             if solved is None:
                 if abs(d) < abs(d_total) / 1024.0:
-                    raise SimulationError("the simulation did not converge (step subdivision exhausted)")
+                    reason = getattr(model, "failure_reason", None)
+                    raise SimulationError(
+                        "the simulation did not converge (step subdivision exhausted)" + (f": {reason}" if reason else "")
+                    )
                 pending[:0] = [d / 2.0, d / 2.0]
                 continue
             dE, S, state, yielded = solved
