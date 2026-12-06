@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Spec 043: the release of OGR Data. On a tag vX.Y.Z: the tag must be the
+# package's version, the suite must pass on Windows, macOS and Linux, each
+# system freezes its executable and checks it (--self-test, outside the source
+# tree), and the release is created with the three archives and the notes of
+# docs/changelog/CHANGELOG_vX.Y.Z.md. Run by hand (workflow_dispatch) it does
+# everything but publish: the archives stay as artifacts of the run.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: tag is the package version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Check the tag
+        if: github.ref_type == 'tag'
+        run: python packaging/build.py --check-tag "${{ github.ref_name }}"
+
+  test:
+    name: test suite (${{ matrix.os }})
+    needs: check
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # the floor pyproject.toml declares
+          python-version: "3.11"
+          cache: pip
+      - name: Install system libraries for Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-cursor0
+      - name: Install OGR Data
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[mcp]"
+      - name: Test suite
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONFAULTHANDLER: "1"
+        # --parallel: a fresh clone has no record of a serial run and would go serial (spec 035)
+        run: python tests/_runner.py --parallel
+
+  freeze:
+    name: freeze (${{ matrix.os }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install system libraries for Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-cursor0
+      - name: Install OGR Data and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[build]"
+      - name: Freeze, self-test and pack
+        id: build
+        run: python packaging/build.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ogr-data-${{ matrix.os }}
+          path: ${{ steps.build.outputs.archive }}
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: publish the release
+    needs: freeze
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l release
+          notes="docs/changelog/CHANGELOG_${TAG}.md"
+          test -f "$notes" || { echo "missing $notes"; exit 1; }
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # a tag pushed again: same release, new files
+            gh release edit "$TAG" --notes-file "$notes"
+            gh release upload "$TAG" release/* --clobber
+          else
+            gh release create "$TAG" release/* --title "OGR Data ${TAG#v}" --notes-file "$notes"
+          fi

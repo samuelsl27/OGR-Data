@@ -25,6 +25,9 @@ Repository = "https://github.com/samuelsl27/OGR-Data"
 [project.optional-dependencies]
 # spec 019: the MCP server for AI agents (MIT SDK, as OGR-Slip2D).
 mcp = ["mcp>=2.1,<3"]
+# spec 043: the tool that freezes the executables (GPL-2.0 with a distribution
+# exception, compatible with AGPL; as OGR FEM2D). Not needed to run the program.
+build = ["pyinstaller>=6.16"]
 
 [project.scripts]
 ogr-data = "ogr_data.__main__:main"
