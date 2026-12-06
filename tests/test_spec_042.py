@@ -293,3 +293,86 @@ def test_add_and_remove_limits_with_reason() -> None:
 
 def test_grid_shape() -> None:
     assert [pg.grid_shape(n) for n in range(1, 7)] == [(1, 1), (1, 2), (2, 2), (2, 2), (2, 3), (2, 3)]
+
+
+# ------------------------------------------------------------------ T7: project, history and API
+
+
+def _layout_with_extra():
+    layout = pg.default_layout()
+    extra = pg.new_graph(layout)
+    extra.set_variable("x", "deviatoric_strain")
+    return layout + [extra]
+
+
+def test_project_keeps_the_layout() -> None:
+    import tempfile
+    from pathlib import Path
+
+    from ogr_data.core import project as projects
+
+    project = projects.Project.new()
+    project.graph_options = {"path_graphs": pg.write_layout(_layout_with_extra())}
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "graphs.ogrdata"
+        projects.save_project(path, project)
+        loaded = projects.load_project(path)
+    layout = pg.read_layout(loaded.graph_options.get("path_graphs"))
+    assert [(g.id, g.x, g.y) for g in layout][-1] == ("graph5", "deviatoric_strain", "pore_pressure")
+    assert len(layout) == 5
+
+
+def test_old_project_opens_with_four_graphs() -> None:
+    from ogr_data.core import project as projects
+
+    old = projects.Project.new().to_dict()
+    old["graph_options"] = {"principal": {"title": "P"}}  # saved before spec 042: no path_graphs
+    loaded = projects.Project.from_dict(old)
+    assert pg.is_default(pg.read_layout(loaded.graph_options.get("path_graphs")))
+    assert pg.is_default(pg.read_layout(projects.Project.new().graph_options.get("path_graphs")))
+
+
+def test_history_names_graph_steps() -> None:
+    from ogr_data.core import history as hist
+    from ogr_data.core import project as projects
+
+    project = projects.Project.new()
+    base = hist.snapshot(project)
+
+    def with_layout(layout):
+        state = hist.snapshot(project)
+        state["graph_options"] = {"path_graphs": pg.write_layout(layout)}
+        return state
+
+    five = with_layout(_layout_with_extra())
+    three = with_layout(pg.default_layout()[:3])
+    four = with_layout(pg.default_layout())
+    changed = pg.default_layout()
+    changed[0].set_variable("y", "sigma1")
+    other = with_layout(changed)
+    assert hist.describe(base, five)[0] == "Add Stress Path Graph"
+    assert hist.describe(four, three)[0] == "Remove Stress Path Graph"
+    assert hist.describe(other, four)[0] == "Restore Default Stress Path Graphs"
+    assert hist.describe(four, other)[0] == "Change Graph Options"
+    assert hist.describe(base, four)[0] == "Change Graph Options"  # the defaults written down: no visible change
+
+
+def test_api_keeps_the_layout() -> None:
+    import tempfile
+    from pathlib import Path
+
+    from ogr_data.api import Workspace, call
+    from ogr_data.core import project as projects
+
+    project = projects.Project.new()
+    raw = pg.write_layout(_layout_with_extra())
+    project.graph_options = {"path_graphs": raw}
+    with tempfile.TemporaryDirectory() as tmp:
+        projects.save_project(Path(tmp) / "a.ogrdata", project)
+        ws = Workspace(database_path=Path(tmp) / "no_db.json")
+        ws.workdir = Path(tmp)
+        call(ws, "project_open", path="a.ogrdata")
+        call(ws, "project_set", title="Edited by an agent")
+        call(ws, "project_save", path="b.ogrdata")
+        again = projects.load_project(Path(tmp) / "b.ogrdata")
+    assert again.title == "Edited by an agent" and again.graph_options["path_graphs"] == raw

@@ -51,7 +51,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_default_layout_is_today`,
     `test_layout_round_trip`, `test_invalid_layouts_are_read_safely`,
     `test_add_and_remove_limits_with_reason` y `test_grid_shape` en verde.
-- [ ] **T7** Proyecto, historial y API: `path_graphs` en `graph_options`
+- [x] **T7** Proyecto, historial y API: `path_graphs` en `graph_options`
   (fichero sin la clave → cuatro por defecto), textos de paso «Add / Remove
   Stress Path Graph» y «Restore Default Stress Path Graphs» (con su
   español en `es_history.py`), y la API conserva la clave — RF-9, RF-10,

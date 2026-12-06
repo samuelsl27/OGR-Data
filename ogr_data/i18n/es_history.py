@@ -21,5 +21,9 @@ ES = {
     "Edit Material": "Editar el material",
     "Change Project Title": "Cambiar el título del proyecto",
     "Change Graph Options": "Cambiar las opciones de gráfica",
+    # spec 042
+    "Add Stress Path Graph": "Añadir una gráfica de trayectorias de tensiones",
+    "Remove Stress Path Graph": "Quitar una gráfica de trayectorias de tensiones",
+    "Restore Default Stress Path Graphs": "Restaurar las gráficas de trayectorias por defecto",
     "Edit": "Editar",
 }

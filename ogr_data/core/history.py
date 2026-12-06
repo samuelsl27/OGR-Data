@@ -118,8 +118,25 @@ def describe_parts(before: dict, after: dict) -> tuple[Parts, tuple | None]:
     if b.get("title") != a.get("title"):
         return ("Change Project Title", ()), ("title",)
     if b.get("graph_options") != a.get("graph_options"):
-        return ("Change Graph Options", ()), None
+        return _graph_step(b.get("graph_options") or {}, a.get("graph_options") or {}), None
     return ("Edit", ()), None
+
+
+def _graph_step(before: dict, after: dict) -> Parts:
+    """Adding, removing or restoring Stress Path Graphs (spec 042); any other graph option change."""
+
+    from . import path_graphs as pg
+
+    old, new = before.get("path_graphs"), after.get("path_graphs")
+    if old != new:
+        old_layout, new_layout = pg.read_layout(old), pg.read_layout(new)
+        if len(new_layout) > len(old_layout):
+            return ("Add Stress Path Graph", ())
+        if len(new_layout) < len(old_layout):
+            return ("Remove Stress Path Graph", ())
+        if pg.is_default(new_layout) and not pg.is_default(old_layout):
+            return ("Restore Default Stress Path Graphs", ())
+    return ("Change Graph Options", ())
 
 
 #: Every step template, for the interface's dictionaries (spec 024).
@@ -128,6 +145,7 @@ STEP_TEMPLATES = (
     "Change {0}", "Change Parameters", "Change sig3max", "Rename Material '{0}' to '{1}'", "Edit Failure States",
     "Edit Test Simulations", "Edit Stress Paths", "Change Stiffness", "Change Color", "Change Symbol",
     "Show Material", "Hide Material", "Edit Material", "Change Project Title", "Change Graph Options", "Edit",
+    "Add Stress Path Graph", "Remove Stress Path Graph", "Restore Default Stress Path Graphs",
 )
 
 
