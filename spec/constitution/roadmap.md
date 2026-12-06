@@ -151,9 +151,10 @@ libre). Lo que quedaba pasa a tres borradores:
     «Cap Softening», con el término publicado por Jefferies, Shuttle y
     Been (2015), Tabla 1; falta acordar la referencia numérica.
 31. **041 — Calibración: mb, s, a, intervalo de predicción y solo
-    lectura** (borrador): los tres pendientes de la 014.
-32. **042 — Variables de los ejes en las Stress Path Graphs** (borrador):
-    el «Axis Type» del editor de gráfica, pendiente de la 021.
+    lectura** (aprobada, 2026-12-06): los tres pendientes de la 014.
+32. **042 — Variables de los ejes en las Stress Path Graphs** (aprobada,
+    2026-12-06): las 27 variables por eje, gráficas que se
+    añaden y se quitan, guardadas en el proyecto; pendiente de la 021.
 
 33. **043 — Primera release (v0.1.0) con ejecutables** (hecha,
     2026-12-06; antes que 040–042): ejecutables portátiles para Windows,
