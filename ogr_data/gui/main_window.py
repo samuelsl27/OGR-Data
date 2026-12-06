@@ -1981,21 +1981,27 @@ class MainWindow(QMainWindow):
                     yield f"{material.name} - {test.name}", result, test.color
 
     def show_animation_step(self, result, step: int) -> None:
-        """Mark a step of an animated test on the Stress Path Graphs (+ yield surface in q-p)."""
+        """Mark a step of an animated test on each Stress Path Graph with its variables (spec 042 RF-12).
+
+        The current yield surface is drawn on the graphs of q against p
+        (spec 013c), the plane it is defined in.
+        """
 
         canvases = self._path_canvases
         if result is None:
             for canvas in canvases.values():
                 canvas.show_animation()
             return
-        kpa = 1000.0
-        i = step
-        canvases["axial"].show_animation((result.axial_strain[i], result.axial_stress[i] / kpa))
-        canvases["volumetric"].show_animation((result.axial_strain[i], result.eps_v[i]))
-        canvases["deviatoric"].show_animation((result.eps_q[i], result.q[i] / kpa))
-        p_s, q_s = sm.yield_surface_pq(result, i)
-        surface = (p_s / kpa, q_s / kpa) if len(p_s) else None
-        canvases["pq"].show_animation((result.p[i] / kpa, result.q[i] / kpa), surface)
+        cached = getattr(self, "_animation_state", None)
+        if cached is None or cached[0] is not result:
+            cached = self._animation_state = (result, pg.from_simulation(result))
+        state = cached[1]
+        p_s, q_s = sm.yield_surface_pq(result, step)
+        surface = (p_s / 1000.0, q_s / 1000.0) if len(p_s) else None
+        for canvas in canvases.values():
+            spec = canvas.spec
+            point = (self._path_values(state, spec.x)[step], self._path_values(state, spec.y)[step])
+            canvas.show_animation(point, surface if (spec.x, spec.y) == ("p", "q") else None)
 
     def use_erm_as_young(self) -> None:
         """Young's modulus = Erm of the Generalized Hoek-Brown material (as the reference program fills it)."""

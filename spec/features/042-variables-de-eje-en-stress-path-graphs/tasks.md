@@ -117,7 +117,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_editor_ranges_use_each_axis_scale`,
     `test_series_tab_disabled_with_reason_for_path_graphs` y
     `test_editor_cancel_restores_path_graph` en verde.
-- [ ] **T16** Botones «+», papelera y «Restore default graphs» en el
+- [x] **T16** Botones «+», papelera y «Restore default graphs» en el
   editor, con los límites del núcleo (desactivados con motivo); Cancelar
   restaura la disposición — RF-6, RF-7, RF-8.
   - Hecho cuando: `test_editor_adds_up_to_six`,

@@ -130,12 +130,14 @@ def _graph_step(before: dict, after: dict) -> Parts:
     old, new = before.get("path_graphs"), after.get("path_graphs")
     if old != new:
         old_layout, new_layout = pg.read_layout(old), pg.read_layout(new)
-        if len(new_layout) > len(old_layout):
+        before, after = pg.write_layout(old_layout), pg.write_layout(new_layout)
+        if len(after) > len(before):
             return ("Add Stress Path Graph", ())
-        if len(new_layout) < len(old_layout):
-            return ("Remove Stress Path Graph", ())
-        if pg.is_default(new_layout) and not pg.is_default(old_layout):
+        one_removed = len(after) == len(before) - 1 and any(before[:i] + before[i + 1:] == after for i in range(len(before)))
+        if not one_removed and pg.is_default(new_layout) and not pg.is_default(old_layout):
             return ("Restore Default Stress Path Graphs", ())
+        if len(after) < len(before):
+            return ("Remove Stress Path Graph", ())
     return ("Change Graph Options", ())
 
 

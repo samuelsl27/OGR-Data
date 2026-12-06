@@ -913,3 +913,81 @@ def test_editor_cancel_restores_path_graph() -> None:
         assert canvas.axes.get_title() == "q vs p" and canvas.axes.get_ylabel().startswith("q")
         assert any(line.get_visible() for line in canvas.axes.xaxis.get_gridlines())
         assert len(canvas.series_data()) == 2
+
+
+# ------------------------------------------------------------------ T16: add, remove and restore in the editor
+
+
+def test_editor_adds_up_to_six() -> None:
+    from ogr_data.gui import i18n
+
+    with _window("es") as (w, app):
+        dlg = _editor(w, w._path_canvases["pq"])
+        try:
+            assert not dlg._add_button.isHidden() and dlg._add_button.isEnabled()
+            dlg.add_graph()
+            assert list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq", "graph5"]
+            assert dlg._plot_list.currentRow() == 4 and dlg._axis_type["y"].currentData() == "pore_pressure"
+            assert dlg._plot_list.item(4).text() == "Presión intersticial frente a deformación axial"
+            dlg.add_graph()
+            assert len(w.path_layout()) == 6 and not dlg._add_button.isEnabled()
+            assert dlg._add_button.toolTip() == i18n.tr(pg.TOO_MANY_GRAPHS) == "La pestaña admite como mucho seis gráficas."
+            dlg.add_graph()  # refused
+            assert len(w.path_layout()) == 6
+            dlg.accept()
+        finally:
+            dlg.deleteLater()
+        w._checkpoint()
+        assert w._history.undo_text_in(lambda t: t) == "Add Stress Path Graph"
+        w.undo()
+        assert pg.is_default(w.path_layout())
+
+
+def test_editor_keeps_the_last_graph() -> None:
+    with _window() as (w, app):
+        dlg = _editor(w, w._path_canvases["volumetric"])
+        try:
+            dlg.remove_graph()  # the selected one
+            assert list(w._path_canvases) == ["axial", "deviatoric", "pq"]
+            assert dlg._plot_list.count() == 3 and dlg._plot_list.currentRow() == 1
+            while len(w.path_layout()) > 1:
+                dlg.remove_graph()
+            assert list(w._path_canvases) == ["axial"] and not dlg._remove_button.isEnabled()
+            assert dlg._remove_button.toolTip() == pg.LAST_GRAPH
+            dlg.remove_graph()  # refused
+            assert len(w.path_layout()) == 1
+        finally:
+            dlg.deleteLater()
+
+
+def test_editor_restores_default_graphs() -> None:
+    with _window() as (w, app):
+        w.set_path_layout(_five())
+        w._checkpoint()
+        dlg = _editor(w, w._path_canvases["graph5"])
+        try:
+            dlg.restore_graphs()
+            assert pg.is_default(w.path_layout()) and dlg._plot_list.count() == 4
+            assert dlg._restore_button.text() == "Restore default graphs"
+            dlg.accept()
+        finally:
+            dlg.deleteLater()
+        w._checkpoint()
+        assert w._history.undo_text_in(lambda t: t) == "Restore Default Stress Path Graphs"
+
+
+def test_editor_cancel_restores_the_layout() -> None:
+    with _window() as (w, app):
+        _with_data(w, app)
+        dlg = _editor(w, w._path_canvases["pq"])
+        try:
+            dlg.add_graph()
+            dlg.remove_graph()
+            dlg._plot_list.setCurrentRow(0)
+            dlg.remove_graph()
+            assert list(w._path_canvases) == ["volumetric", "deviatoric", "pq"]
+            dlg._cancel()
+        finally:
+            dlg.deleteLater()
+        assert pg.is_default(w.path_layout()) and list(w._path_canvases) == ["axial", "volumetric", "deviatoric", "pq"]
+        assert all(len(c.series_data()) == 2 for c in w._path_canvases.values())
