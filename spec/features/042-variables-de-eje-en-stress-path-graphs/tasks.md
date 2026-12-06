@@ -24,7 +24,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   recogiendo el catálogo — RF-2, RF-3.
   - Hecho cuando: `test_catalog_has_the_27_reference_variables` (número,
     orden, claves únicas, magnitudes) y `test_i18n` en verde.
-- [ ] **T3** Estado común de un ensayo simulado (seis tensiones, seis
+- [x] **T3** Estado común de un ensayo simulado (seis tensiones, seis
   deformaciones, u) con la orientación por tipo de ensayo, y los valores
   de las 20 variables efectivas — RF-2, RNF validación.
   - Hecho cuando: `test_drained_triaxial_closed_form` y

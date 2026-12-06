@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
+
 STRESS = "stress"
 STRAIN = "strain"
 
@@ -69,3 +71,105 @@ NAMES: tuple[str, ...] = tuple(v.name for v in VARIABLES)
 
 def variable(key: str) -> Variable:
     return BY_KEY[key]
+
+
+# ------------------------------------------------------------ the state of a series
+
+#: Order of the components of the common state.
+COMPONENTS = ("xx", "yy", "zz", "xy", "xz", "zy")
+
+# A simulation keeps (a, x, y, a-x, x-y, a-y), a the axial (vertical)
+# direction; the General Test names them EpsilonZZ, EpsilonXX, EpsilonYY,
+# GammaZX, GammaXY, GammaZY. Indices of the simulation's columns for
+# (xx, yy, zz, xy, xz, zy): the biaxial test loads in X, as the SigmaXX
+# column of its path table. Simple shear swaps x and y so that its shear
+# lands on ZY, the component its path table names (SigmaZY, EpsilonZY): an
+# OGR convention, not verified in the reference program.
+_ORIENTATION = (1, 2, 0, 4, 3, 5)
+_SIMPLE_SHEAR_ORIENTATION = (2, 1, 0, 4, 5, 3)
+
+
+@dataclass
+class SeriesState:
+    """Per-step effective stresses (kPa), engineering strains and pore pressure (kPa).
+
+    ``stress`` and ``strain`` are (n, 6) in the order of :data:`COMPONENTS`.
+    ``deviatoric_strain`` is the source's own definition (the one the
+    graphs have drawn since specs 013 and 021): sqrt(2/3 e:e) signed with
+    the loading for a simulation, 2/3 (ea - er) for a lab path.
+    """
+
+    stress: np.ndarray
+    strain: np.ndarray
+    pore_pressure: np.ndarray
+    deviatoric_strain: np.ndarray
+
+    def __post_init__(self) -> None:
+        self._principal: np.ndarray | None = None
+
+    @property
+    def steps(self) -> int:
+        return len(self.pore_pressure)
+
+    def principal(self) -> np.ndarray:
+        """(n, 3) eigenvalues of the effective stress tensor, ascending (sigma3, sigma2, sigma1)."""
+
+        if self._principal is None:
+            s = self.stress
+            tensors = np.empty((len(s), 3, 3))
+            tensors[:, 0, 0], tensors[:, 1, 1], tensors[:, 2, 2] = s[:, 0], s[:, 1], s[:, 2]
+            tensors[:, 0, 1] = tensors[:, 1, 0] = s[:, 3]
+            tensors[:, 0, 2] = tensors[:, 2, 0] = s[:, 4]
+            tensors[:, 1, 2] = tensors[:, 2, 1] = s[:, 5]
+            self._principal = np.linalg.eigvalsh(tensors) if len(s) else np.zeros((0, 3))
+        return self._principal
+
+    def values(self, key: str) -> np.ndarray:
+        """The variable ``key`` at every step: kPa for stresses, as given for strains.
+
+        p' = (sxx + syy + szz)/3; q = sqrt(3 J2), unsigned (the reference
+        program plots q unsigned, spec 021); ev = exx + eyy + ezz; totals
+        add the pore pressure to the normal and principal stresses.
+        """
+
+        s, e, u = self.stress, self.strain, self.pore_pressure
+        component = {
+            "strain_xx": e[:, 0], "strain_yy": e[:, 1], "axial_strain": e[:, 2],
+            "strain_xy": e[:, 3], "strain_xz": e[:, 4], "strain_zy": e[:, 5],
+            "stress_xx": s[:, 0], "stress_yy": s[:, 1], "axial_stress": s[:, 2],
+            "stress_xy": s[:, 3], "stress_xz": s[:, 4], "stress_zy": s[:, 5],
+        }
+        if key in component:
+            return np.array(component[key], dtype=float)
+        if key == "volumetric_strain":
+            return e[:, :3].sum(axis=1)
+        if key == "deviatoric_strain":
+            return np.array(self.deviatoric_strain, dtype=float)
+        if key == "p":
+            return s[:, :3].mean(axis=1)
+        if key == "q":
+            normal = 0.5 * ((s[:, 0] - s[:, 1]) ** 2 + (s[:, 1] - s[:, 2]) ** 2 + (s[:, 2] - s[:, 0]) ** 2)
+            return np.sqrt(normal + 3.0 * (s[:, 3] ** 2 + s[:, 4] ** 2 + s[:, 5] ** 2))
+        principal = {"sigma3": 0, "sigma2": 1, "sigma1": 2}
+        if key in principal:
+            return self.principal()[:, principal[key]].copy()
+        if key == "pore_pressure":
+            return np.array(u, dtype=float)
+        if key.startswith("total_"):
+            effective = {"total_stress_xx": "stress_xx", "total_stress_yy": "stress_yy",
+                         "total_axial_stress": "axial_stress"}.get(key, key[len("total_"):])
+            return self.values(effective) + u
+        raise KeyError(key)
+
+
+def from_simulation(result) -> SeriesState:
+    """The state of a simulated test (core.simulation.SimulationResult)."""
+
+    order = _SIMPLE_SHEAR_ORIENTATION if result.test.test_type == "simple_shear" else _ORIENTATION
+    index = list(order)
+    return SeriesState(
+        np.asarray(result.stress, dtype=float)[:, index],
+        np.asarray(result.strain, dtype=float)[:, index],
+        np.asarray(result.pore_pressure, dtype=float),
+        np.asarray(result.eps_q, dtype=float),
+    )

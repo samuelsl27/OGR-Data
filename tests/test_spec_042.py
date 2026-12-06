@@ -57,3 +57,73 @@ def test_variable_names_on_screen() -> None:
     es = translator("es")
     assert symbols("sigma2") == "σ₂" and symbols(es("Total sigma2")) == "σ₂ total"
     assert es("Pore Water Pressure") == "Presión intersticial" and es("Shear Strain ZY") == "Deformación angular ZY"
+
+
+# ------------------------------------------------------------------ T3: simulated tests, effective variables
+
+E, NU, SIG0 = 20000.0, 0.3, 100.0  # stiffness of the reference program's defaults; initial effective stress, kPa
+G = E / (2.0 * (1.0 + NU))
+
+
+def _elastic(test_type: str, seepage: str = "Drained", max_strain: float = 0.01):
+    from ogr_data.core import simulation as sm
+    from ogr_data.core.models import defaults
+
+    params = dict(defaults("mohr_coulomb"), material_type="Elastic")
+    test = sm.TestSimulation(test_type=test_type, seepage=seepage, confining=SIG0, k0=1.0, max_strain=max_strain, steps=10)
+    result = sm.simulate("mohr_coulomb", params, {"young": E, "poisson": NU}, test)
+    return result, pg.from_simulation(result)
+
+
+def _close(actual, expected, what: str) -> None:
+    actual, expected = np.asarray(actual, dtype=float), np.broadcast_to(np.asarray(expected, dtype=float), np.shape(actual))
+    assert np.allclose(actual, expected, rtol=1e-9, atol=1e-9), f"{what}: {actual} != {expected}"
+
+
+def test_drained_triaxial_closed_form() -> None:
+    """Linear isotropic elasticity (Timoshenko & Goodier 1951), constant lateral stress."""
+
+    result, state = _elastic("triaxial")
+    ea = result.axial_strain
+    assert ea[-1] > 0.009
+    v = state.values
+    _close(v("axial_strain"), ea, "ezz")
+    _close(v("strain_xx"), -NU * ea, "exx")
+    _close(v("strain_yy"), -NU * ea, "eyy")
+    for key in ("strain_xy", "strain_xz", "strain_zy", "stress_xy", "stress_xz", "stress_zy"):
+        _close(v(key), 0.0, key)
+    _close(v("axial_stress"), SIG0 + E * ea, "szz")
+    _close(v("stress_xx"), SIG0, "sxx")
+    _close(v("stress_yy"), SIG0, "syy")
+    _close(v("volumetric_strain"), (1.0 - 2.0 * NU) * ea, "ev")
+    _close(v("deviatoric_strain"), 2.0 / 3.0 * (1.0 + NU) * ea, "eq")
+    _close(v("p"), SIG0 + E * ea / 3.0, "p")
+    _close(v("q"), E * ea, "q")
+    _close(v("sigma1"), SIG0 + E * ea, "s1")
+    _close(v("sigma2"), SIG0, "s2")
+    _close(v("sigma3"), SIG0, "s3")
+
+
+def test_simple_shear_closed_form() -> None:
+    """Drained elastic simple shear: tau = G gamma, normal stresses unchanged, isotropic start.
+
+    The shear lands on ZY, the component of the simple-shear path table (an
+    OGR convention, not verified in the reference program); gamma is the
+    engineering shear strain.
+    """
+
+    result, state = _elastic("simple_shear")
+    gamma = result.shear_strain
+    assert gamma[-1] > 0.009
+    v = state.values
+    _close(v("strain_zy"), gamma, "gamma_zy")
+    _close(v("stress_zy"), G * gamma, "tau_zy")
+    for key in ("strain_xy", "strain_xz", "stress_xy", "stress_xz", "strain_xx", "strain_yy", "axial_strain",
+                "volumetric_strain"):
+        _close(v(key), 0.0, key)
+    for key in ("stress_xx", "stress_yy", "axial_stress", "p", "sigma2"):
+        _close(v(key), SIG0, key)
+    _close(v("q"), np.sqrt(3.0) * G * gamma, "q")
+    _close(v("sigma1"), SIG0 + G * gamma, "s1")
+    _close(v("sigma3"), SIG0 - G * gamma, "s3")
+    _close(v("deviatoric_strain"), gamma / np.sqrt(3.0), "eq")
