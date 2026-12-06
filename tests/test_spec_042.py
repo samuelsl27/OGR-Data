@@ -1070,3 +1070,49 @@ def test_graph_actions_undo_and_redo() -> None:
         w.redo()
         assert list(w._path_canvases)[-1] == "graph5"
         assert all(len(c.series_data()) == 2 for c in w._path_canvases.values())  # drawn again after undo
+
+
+# ------------------------------------------------------------------ T18: CSV, image and report
+
+
+def test_csv_headers_follow_the_variables() -> None:
+    import tempfile
+    from pathlib import Path
+
+    with _window() as (w, app):
+        _with_data(w, app)
+        layout = [spec.copy() for spec in w.path_layout()]
+        layout[3].set_variable("x", "axial_strain")
+        layout[3].set_variable("y", "total_sigma1")
+        w.set_path_layout(layout)
+        with tempfile.TemporaryDirectory() as tmp:
+            for unit, k in (("kPa", 1.0), ("MPa", 1e-3)):
+                w._set_stress_unit(unit)
+                path = Path(tmp) / f"g_{unit}.csv"
+                w.export_path_graph(w._path_canvases["pq"], str(path))
+                lines = path.read_text(encoding="utf-8").splitlines()
+                assert lines[0] == (f"Lab Axial Strain,Lab Total sigma1 ({unit}),"
+                                    f"TX Axial Strain,TX Total sigma1 ({unit})"), lines[0]
+                first = [float(v) for v in lines[1].split(",")]
+                last_lab = [float(v) for v in lines[3].split(",")[:2]]
+                assert first[:2] == [0.0, 100.0 * k] and abs(last_lab[1] - 300.0 * k) < 1e-9  # sa total 100 / 300 kPa
+                image = Path(tmp) / f"g_{unit}.png"
+                w._path_canvases["pq"].save_image(str(image))
+                assert image.stat().st_size > 0
+        w._set_stress_unit("kPa")
+
+
+def test_report_view_uses_the_current_graphs() -> None:
+    with _window() as (w, app):
+        _with_data(w, app)
+        layout = [spec.copy() for spec in w.path_layout()]
+        layout[3].set_variable("y", "sigma1")
+        w.set_path_layout([*layout, pg.new_graph(layout)])
+        w._graph_tabs.setCurrentIndex(1)
+        view = w.add_view_to_report()
+        captions = [caption for caption, _png in view.images]
+        assert captions == ["Axial Stress vs Axial Strain", "Volumetric Strain vs Axial Strain", "q vs Deviatoric Strain",
+                            "σ₁ vs p", "Pore Water Pressure vs Axial Strain"]
+        assert [c for c, _png in view.images_by_lang["es"]][3:] == ["σ₁ frente a p",
+                                                                     "Presión intersticial frente a deformación axial"]
+        assert all(png.startswith(b"\x89PNG") for _c, png in view.images)

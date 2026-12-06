@@ -138,7 +138,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Salidas**
 
-- [ ] **T18** CSV e imagen con las variables de la gráfica; vista del
+- [x] **T18** CSV e imagen con las variables de la gráfica; vista del
   informe con las gráficas y títulos de ese momento en los dos idiomas —
   RF-11.
   - Hecho cuando: `test_csv_headers_follow_the_variables` (cabeceras
