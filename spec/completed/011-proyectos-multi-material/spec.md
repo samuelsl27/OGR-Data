@@ -50,3 +50,11 @@ posterior tendría que improvisar el contenedor.
   formato v2 no cambia de versión: un fichero anterior no la tiene y sus
   materiales siguen editables; una versión anterior del programa ignora la
   clave y ve un material normal.
+- **2026-12-06 (spec 042)**: `graph_options` puede llevar la clave
+  opcional `path_graphs`: la lista ordenada (hasta seis) de las «Stress
+  Path Graphs», cada una con `id`, `x` e `y` (claves de las 27 variables
+  de la spec 042) y `options` (las de la spec 016 sin estilos de serie,
+  rangos en la unidad interna de la gráfica). El formato no cambia de
+  versión: un fichero anterior no la tiene y abre con las cuatro gráficas
+  de siempre; una versión anterior del programa ignora la clave. Las
+  entradas inválidas se ignoran al leer.

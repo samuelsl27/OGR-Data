@@ -9,7 +9,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
 
 **Formato y arranque**
 
-- [ ] **T1** Anotar en la spec 011 («Cambios») la clave opcional
+- [x] **T1** Anotar en la spec 011 («Cambios») la clave opcional
   `graph_options.path_graphs` (esquema del plan, compatibilidad en los dos
   sentidos) y poner la 042 «en curso» en `spec/constitution/roadmap.md` —
   RF-9, RF-10 (preparación).
