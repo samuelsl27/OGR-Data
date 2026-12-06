@@ -144,7 +144,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_csv_headers_follow_the_variables` (cabeceras
     inglesas con unidad, tensiones en la unidad de pantalla) y
     `test_report_view_uses_the_current_graphs` en verde.
-- [ ] **T19** Animación con las variables de cada gráfica; superficie de
+- [x] **T19** Animación con las variables de cada gráfica; superficie de
   fluencia solo con X = p e Y = q; quitar la gráfica animada no la para en
   las demás — RF-12.
   - Hecho cuando: `test_animation_marks_each_graph_variables` (marca de

@@ -1116,3 +1116,55 @@ def test_report_view_uses_the_current_graphs() -> None:
         assert [c for c, _png in view.images_by_lang["es"]][3:] == ["σ₁ frente a p",
                                                                      "Presión intersticial frente a deformación axial"]
         assert all(png.startswith(b"\x89PNG") for _c, png in view.images)
+
+
+# ------------------------------------------------------------------ T19: the animation
+
+
+def _animated(w, app):
+    from ogr_data.core import simulation as sm
+
+    w._criterion_combo.setCurrentIndex(w._criterion_combo.findData("modified_cam_clay"))
+    w.set_test_simulations([sm.TestSimulation(name="TC", test_type="triaxial", confining=200.0, max_strain=0.1)])
+    app.processEvents()
+    layout = [spec.copy() for spec in w.path_layout()]
+    w.set_path_layout([*layout, pg.GraphSpec("s1", "axial_strain", "sigma1"), pg.GraphSpec("qp", "q", "p")])
+    return w._animation
+
+
+def test_animation_marks_each_graph_variables() -> None:
+    with _window() as (w, app):
+        anim = _animated(w, app)
+        anim.set_step(30)
+        result = anim._current()[1]
+        state = pg.from_simulation(result)
+        (x, y), _surface = w._path_canvases["s1"].animation_data()
+        assert abs(x[0] - result.axial_strain[30]) < 1e-12 and abs(y[0] * 1000.0 - state.values("sigma1")[30]) < 1e-9
+        (x, y), _surface = w._path_canvases["qp"].animation_data()
+        assert abs(x[0] * 1000.0 - result.q[30]) < 1e-9 and abs(y[0] * 1000.0 - result.p[30]) < 1e-9
+        (x, y), _surface = w._path_canvases["volumetric"].animation_data()
+        assert abs(y[0] - result.eps_v[30]) < 1e-12
+
+
+def test_yield_surface_only_on_p_q() -> None:
+    with _window() as (w, app):
+        anim = _animated(w, app)
+        anim.set_step(30)
+        surfaces = {gid: len(c.animation_data()[1][0]) for gid, c in w._path_canvases.items()}
+        assert surfaces["pq"] > 10 and all(n == 0 for gid, n in surfaces.items() if gid != "pq"), surfaces
+
+
+def test_removing_the_animated_graph() -> None:
+    with _window() as (w, app):
+        anim = _animated(w, app)
+        anim.start()
+        try:
+            anim._tick()
+            assert w.remove_path_graph("pq")
+            anim._tick()
+            anim.set_step(40)
+            result = anim._current()[1]
+            (x, y), _ = w._path_canvases["axial"].animation_data()
+            assert abs(y[0] * 1000.0 - result.axial_stress[40]) < 1e-9 and "pq" not in w._path_canvases
+        finally:
+            anim.stop()
