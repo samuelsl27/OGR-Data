@@ -110,7 +110,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_editor_lists_the_active_tab`,
     `test_axis_type_redraws_the_graph` y
     `test_new_variable_resets_its_axis_range` en verde.
-- [ ] **T15** Opciones del editor sobre las de rutas: escala por eje en
+- [x] **T15** Opciones del editor sobre las de rutas: escala por eje en
   los rangos, título por defecto en el campo vacío, «Series Display»
   desactivada con su motivo; Cancelar restaura opciones y variables —
   RF-14, RF-1.

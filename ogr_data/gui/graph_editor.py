@@ -317,6 +317,7 @@ class GraphEditorDialog(QDialog):
             if self._paths:
                 for axis, combo in self._axis_type.items():
                     combo.setCurrentIndex(combo.findData(getattr(canvas.spec, axis)))
+                self._title_edit.setPlaceholderText(canvas.default_title)  # the title it takes when left empty
             self._square_axis.setChecked(options.square_axis)
             self._grid.setChecked(options.grid)
             theme_colors = mpl_colors(canvas._theme)

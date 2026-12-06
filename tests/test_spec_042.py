@@ -849,3 +849,67 @@ def test_path_graph_menu_opens_the_editor_on_it() -> None:
             assert [a.text() for a in menu.actions() if a.text()][0] == "Graph Editor…"
         finally:
             menu.deleteLater()
+
+
+# ------------------------------------------------------------------ T15: the editor's options on a path graph
+
+
+def test_editor_ranges_use_each_axis_scale() -> None:
+    """A stress axis is typed in the display unit and kept in MPa; a strain axis as it is."""
+
+    with _window() as (w, app):
+        _with_data(w, app)
+        for unit, k in (("kPa", 1000.0), ("MPa", 1.0)):
+            w._set_stress_unit(unit)
+            dlg = _editor(w, w._path_canvases["axial"])  # x: Axial Strain, y: Axial Stress
+            try:
+                dlg._default_range.setChecked(False)
+                for key, text in (("x_lo", "0"), ("x_hi", "0.02"), ("y_lo", "0"), ("y_hi", "0.25" if k == 1 else "250")):
+                    dlg._range_edits[key].setText(text)
+                canvas = w._path_canvases["axial"]
+                assert canvas.options.x_range == (0.0, 0.02) and canvas.options.y_range == (0.0, 0.25)
+                assert canvas.axes.get_xlim() == (0.0, 0.02) and canvas.axes.get_ylim() == (0.0, 0.25)
+                dlg._load_canvas()  # shown again in the display unit
+                assert dlg._range_edits["x_hi"].text() == "0.02" and dlg._range_edits["y_hi"].text() == f"{0.25 * k:g}"
+                dlg._cancel()
+                assert canvas.options.x_range is None
+            finally:
+                dlg.deleteLater()
+        w._set_stress_unit("kPa")
+
+
+def test_series_tab_disabled_with_reason_for_path_graphs() -> None:
+    from ogr_data.gui import i18n
+    from ogr_data.gui.graph_editor import SERIES_REASON
+
+    for language in ("en", "es"):
+        with _window(language) as (w, app):
+            dlg = _editor(w, w._path_canvases["pq"])
+            try:
+                assert not dlg._tabs.isTabEnabled(2) and dlg._tabs.tabToolTip(2) == i18n.tr(SERIES_REASON)
+                assert dlg._tabs.isTabEnabled(0) and dlg._tabs.isTabEnabled(1)
+                assert dlg._title_edit.placeholderText() == TITLES[language][3]
+            finally:
+                dlg.deleteLater()
+
+
+def test_editor_cancel_restores_path_graph() -> None:
+    with _window() as (w, app):
+        _with_data(w, app)
+        before = pg.write_layout(w.path_layout())
+        dlg = _editor(w, w._path_canvases["pq"])
+        try:
+            dlg._title_edit.setText("Mine")
+            dlg._grid.setChecked(False)
+            combo = dlg._axis_type["y"]
+            combo.setCurrentIndex(combo.findData("sigma1"))
+            canvas = w._path_canvases["pq"]
+            assert canvas.axes.get_title() == "Mine" and w.path_layout()[3].y == "sigma1"
+            dlg._cancel()
+        finally:
+            dlg.deleteLater()
+        assert pg.write_layout(w.path_layout()) == before
+        canvas = w._path_canvases["pq"]
+        assert canvas.axes.get_title() == "q vs p" and canvas.axes.get_ylabel().startswith("q")
+        assert any(line.get_visible() for line in canvas.axes.xaxis.get_gridlines())
+        assert len(canvas.series_data()) == 2

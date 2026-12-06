@@ -484,9 +484,13 @@ class PathCanvas(FigureCanvasQTAgg):
         Spec 016 / 042: a title of the user's own is kept as written.
         """
 
-        if self.options.title:
-            return self.options.title
-        if self._title_key is None:  # spec 042: "<y> vs <x>"
+        return self.options.title or self.default_title
+
+    @property
+    def default_title(self) -> str:
+        """The title when the user has not written one: "<y> vs <x>" for a graph of the layout (spec 042)."""
+
+        if self._title_key is None:
             return symbols(graph_title(*reversed(self._labels), current_language()))
         return tr(self._title_key)  # i18n: ignore (keys marked where the canvases are made)
 
