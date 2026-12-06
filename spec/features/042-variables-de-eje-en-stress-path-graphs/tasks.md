@@ -89,7 +89,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_note_names_unverified_path` y
     `test_note_names_failed_simulation` (EN y ES) y
     `test_no_note_when_everything_is_drawn` en verde.
-- [ ] **T12** Panel de animación plegable (`CollapsibleSection`, clave
+- [x] **T12** Panel de animación plegable (`CollapsibleSection`, clave
   propia en `app_settings()`, desplegado por defecto) con su entrada
   marcable en «View» — RF-15, regla 3.
   - Hecho cuando: `test_animation_panel_folds_and_is_remembered` y

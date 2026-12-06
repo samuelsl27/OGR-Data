@@ -30,6 +30,9 @@ ES = {
         "Unidad en que se muestran las tensiones; archivos y portapapeles siguen en kPa."
     ),
     "Axes, grid, lines and legend of the strength graphs.": "Ejes, rejilla, líneas y leyenda de las gráficas de resistencia.",
+    "Show or fold the animation under the stress path graphs; remembered for the next session.": (
+        "Muestra o pliega la animación bajo las gráficas de trayectorias; se recuerda en la siguiente sesión."
+    ),
     "Show or hide the panel with the computed parameters.": "Muestra u oculta el panel con los parámetros calculados.",
     "Show or hide the toolbar.": "Muestra u oculta la barra de herramientas.",
     "Add a material with the default parameters.": "Añade un material con los parámetros por defecto.",

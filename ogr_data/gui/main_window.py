@@ -109,6 +109,7 @@ RECENT_PROJECTS = 8
 COLLAPSED_SETTING = "sidebar_collapsed"
 #: RF-4, RF-17: the first time everything is unfolded except the Residual block
 DEFAULT_COLLAPSED = ("residual",)
+ANIMATION_SETTING = "animation_expanded"  # spec 042 RF-15: the animation panel of the Stress Path Graphs
 
 #: spec 031 RF-8: the unit weight is shown in kN/m3; the project stores MN/m3 (spec 009)
 KN_PER_MN = 1000.0
@@ -376,7 +377,17 @@ class MainWindow(QMainWindow):
         from .animation_panel import AnimationPanel
 
         self._animation = AnimationPanel(self)
-        path_layout.addWidget(self._animation)
+        # spec 042 RF-15: a section that folds to give the graphs room; remembered
+        self._animation.setTitle("")
+        self._animation.setFlat(True)
+        self._animation_section = CollapsibleSection("animation", tr("Animation"))
+        self._animation_section.set_body(self._animation)
+        self._animation_section.apply_theme(self._theme)
+        self._animation_section.toggled.connect(self._on_animation_toggled)
+        expanded = str(self._settings.value(ANIMATION_SETTING, "true")).lower() != "false"
+        self._animation_section.set_expanded(expanded)
+        self._animation_act.setChecked(expanded)
+        path_layout.addWidget(self._animation_section)
         self._graph_tabs = QTabWidget()
         self._graph_tabs.addTab(plots, tr("Strength Graphs"))
         self._graph_tabs.addTab(path_page, tr("Stress Path Graphs"))
@@ -492,6 +503,11 @@ class MainWindow(QMainWindow):
         self._section_actions: dict[str, QAction] = {}
         view_menu.addSeparator()
         view_menu.addAction(tr("Graph Editor…"), self._open_graph_editor)
+        # spec 042 RF-15: the animation panel of the Stress Path Graphs folds (rule 3: also here)
+        self._animation_act = view_menu.addAction(tr("Animation Panel"))
+        self._animation_act.setCheckable(True)
+        self._animation_act.setChecked(True)
+        self._animation_act.toggled.connect(lambda on: self._animation_section.set_expanded(on))
         # spec 025b: View > Results panel / Toolbar (added once they exist)
         self._view_menu = view_menu
 
@@ -1632,6 +1648,13 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------- spec 042: layout of the path graphs
 
+    def _on_animation_toggled(self, expanded: bool) -> None:
+        """The animation panel folded or unfolded (RF-15): the menu follows, the setting keeps it."""
+
+        self._settings.setValue(ANIMATION_SETTING, "true" if expanded else "false")
+        if self._animation_act.isChecked() != expanded:
+            self._animation_act.setChecked(expanded)
+
     def path_layout(self) -> list:
         """The Stress Path Graphs shown (GraphSpec, in order)."""
 
@@ -1772,6 +1795,7 @@ class MainWindow(QMainWindow):
         self._apply_toolbar_icons()
         for section in self._sidebar_sections():
             section.apply_theme(name)  # spec 033: the triangles of the theme
+        self._animation_section.apply_theme(name)  # spec 042
         self._apply_pick_icons()
         self.refresh()
 

@@ -640,3 +640,51 @@ def test_no_note_when_everything_is_drawn() -> None:
         w.set_stress_paths([_lab_path(), hidden, st.StressPath(name="Empty", test_type="biaxial")])
         app.processEvents()
         assert _notes(w) == [""] * 4
+
+
+# ------------------------------------------------------------------ T12: the animation panel folds
+
+
+def test_animation_panel_folds_and_is_remembered() -> None:
+    from ogr_data.gui.main_window import ANIMATION_SETTING
+    from ogr_data.gui.settings import app_settings
+
+    settings = app_settings()
+    saved = settings.value(ANIMATION_SETTING)
+    try:
+        with _window() as (w, app):
+            section = w._animation_section
+            assert section.is_expanded() and section.body() is w._animation
+            section.set_expanded(False)
+            assert not w._animation.isVisibleTo(section) and not w._animation_act.isChecked()
+        with _window() as (w, app):  # the next window remembers it
+            assert not w._animation_section.is_expanded() and not w._animation_act.isChecked()
+            w._animation_section.set_expanded(True)
+        with _window() as (w, app):
+            assert w._animation_section.is_expanded()
+    finally:
+        if saved is None:
+            settings.remove(ANIMATION_SETTING)
+        else:
+            settings.setValue(ANIMATION_SETTING, saved)
+
+
+def test_animation_panel_in_view_menu() -> None:
+    from ogr_data.gui.main_window import ANIMATION_SETTING
+    from ogr_data.gui.settings import app_settings
+
+    settings = app_settings()
+    saved = settings.value(ANIMATION_SETTING)
+    try:
+        with _window() as (w, app):
+            view = next(a.menu() for a in w.menuBar().actions() if a.menu() and a.text().replace("&", "") == "View")
+            assert w._animation_act in view.actions() and w._animation_act.isCheckable()
+            w._animation_act.trigger()
+            assert not w._animation_section.is_expanded()
+            w._animation_act.trigger()
+            assert w._animation_section.is_expanded()
+    finally:
+        if saved is None:
+            settings.remove(ANIMATION_SETTING)
+        else:
+            settings.setValue(ANIMATION_SETTING, saved)
