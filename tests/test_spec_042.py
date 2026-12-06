@@ -450,3 +450,55 @@ def test_default_titles_are_today_in_both_languages() -> None:
         for canvas in canvases:
             canvas.deleteLater()
         i18n.set_language("en")
+
+
+# ------------------------------------------------------------------ T9: options of spec 016 on a path graph
+
+
+def test_each_path_graph_option_moves_the_graph() -> None:
+    """Rule 7: title, label position, ranges, square axes and grid each change the drawn graph."""
+
+    from ogr_data.core.graph_options import PlotOptions
+    from ogr_data.gui import i18n
+    from ogr_data.gui.plots import PathCanvas
+
+    _app()
+    spec = pg.GraphSpec("g", "p", "q")
+    canvas = PathCanvas.for_graph(spec)
+    try:
+        canvas.set_series([("Path", np.array([0.0, 0.1, 0.2]), np.array([0.0, 0.3, 0.5]), "#1f77b4")])
+        base = PlotOptions()
+        canvas.apply_options(base)
+
+        def gridlines_on() -> bool:
+            return any(line.get_visible() for line in canvas.axes.xaxis.get_gridlines())
+
+        assert canvas.axes.get_title() == "q vs p" and gridlines_on() and canvas.axes.get_aspect() == "auto"
+        assert canvas.axes.xaxis.get_tick_params()["direction"] == "out"
+
+        canvas.apply_options(PlotOptions(title="My path"))
+        assert canvas.axes.get_title() == "My path" == canvas.title
+        with i18n.drawing_language("es"):
+            canvas.retranslate()
+            assert canvas.axes.get_title() == "My path"  # a title of the user's own stays as written
+        canvas.retranslate()
+
+        canvas.apply_options(PlotOptions(labels_inside=True))
+        assert canvas.axes.xaxis.get_tick_params()["direction"] == "in"
+
+        canvas.apply_options(PlotOptions(x_range=(0.05, 0.15), y_range=(0.1, 0.4)))
+        assert canvas.axes.get_xlim() == (0.05, 0.15) and canvas.axes.get_ylim() == (0.1, 0.4)
+        canvas.set_series([("Path", np.array([0.0, 1.0]), np.array([0.0, 2.0]), "#1f77b4")])  # new data: range kept
+        assert canvas.axes.get_xlim() == (0.05, 0.15)
+
+        canvas.apply_options(PlotOptions(square_axis=True))
+        assert canvas.axes.get_aspect() == 1.0
+
+        canvas.apply_options(PlotOptions(grid=False))
+        assert not gridlines_on()
+
+        canvas.apply_options(PlotOptions())  # back to automatic
+        assert canvas.axes.get_xlim() != (0.05, 0.15) and gridlines_on() and spec.options == PlotOptions()
+    finally:
+        canvas.deleteLater()
+        i18n.set_language("en")

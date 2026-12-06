@@ -70,7 +70,7 @@ la ventana entra en su `es_*.py` en la misma tarea que lo crea, y
   - Hecho cuando: `test_axis_labels_name_and_unit` (EN y ES, kPa y MPa) y
     `test_default_titles_are_today_in_both_languages` en verde, y los
     tests de la spec 038 sin cambios.
-- [ ] **T9** `PathCanvas` aplica las opciones de la spec 016: título
+- [x] **T9** `PathCanvas` aplica las opciones de la spec 016: título
   propio, posición de las etiquetas, rangos, ejes cuadrados y rejilla —
   RF-14, regla 7.
   - Hecho cuando: `test_each_path_graph_option_moves_the_graph` (una

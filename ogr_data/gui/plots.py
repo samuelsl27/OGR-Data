@@ -539,11 +539,46 @@ class PathCanvas(FigureCanvasQTAgg):
         self.axes.set_title(self.title, color=colors["axes"])
         for label in (self.axes.xaxis.label, self.axes.yaxis.label):
             label.set_color(colors["axes"])
-        self.axes.tick_params(colors=colors["axes"], labelcolor=colors["axes"])
         for spine in self.axes.spines.values():
             spine.set_color(colors["axes"])
-        self.axes.grid(True, alpha=0.6, color=colors["grid"])
+        self._apply_style()
         self._legend()
+        self.draw_idle()
+
+    # ------------------------------------------------- spec 042: options of spec 016
+
+    def apply_options(self, options: PlotOptions) -> None:
+        """Store and apply the display options (title, label position, ranges, square axes, grid)."""
+
+        self.options = options
+        if self.spec is not None:
+            self.spec.options = options
+        self._apply_style()
+        self._rescale()
+
+    def _apply_style(self) -> None:
+        options = self.options
+        colors = mpl_colors(self._theme)
+        self.axes.set_title(self.title, color=colors["axes"])
+        if options.grid:
+            self.axes.grid(True, alpha=0.6, color=colors["grid"])
+        else:
+            self.axes.grid(False)
+        self.axes.set_aspect("equal" if options.square_axis else "auto")
+        pad = -16 if options.labels_inside else 4
+        direction = "in" if options.labels_inside else "out"
+        self.axes.tick_params(axis="both", pad=pad, direction=direction, colors=colors["axes"], labelcolor=colors["axes"])
+
+    def _rescale(self) -> None:
+        """Automatic limits from the data, then the manual ranges (ranges in the canvas's units: MPa, strain)."""
+
+        self.axes.set_autoscale_on(True)
+        self.axes.relim()
+        self.axes.autoscale_view()
+        if self.options.x_range:
+            self.axes.set_xlim(*self.options.x_range)
+        if self.options.y_range:
+            self.axes.set_ylim(*self.options.y_range)
         self.draw_idle()
 
     def set_series(self, series) -> None:
@@ -565,10 +600,8 @@ class PathCanvas(FigureCanvasQTAgg):
             line.ogr_label = label
             self._lines.append(line)
         self._write_empty_notice()
-        self.axes.relim()
-        self.axes.autoscale_view()
         self._legend()
-        self.draw_idle()
+        self._rescale()
 
     def _legend(self) -> None:
         legend = self.axes.get_legend()
