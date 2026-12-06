@@ -39,7 +39,10 @@ def test_triaxial_cd_mohr_coulomb_plateau() -> None:
     # p' rises along the 1:3 drained path, q = 3 (p' - sigma_c)
     assert np.allclose(r.q, 3.0 * (r.p - 100.0), atol=1e-6)
     # psi = 0: no plastic volume change, the volumetric strain stays at its value at failure
-    assert np.all(r.yielded[-10:]) and abs(r.eps_v[-1] - r.eps_v[-10]) < 1e-12
+    # relative 1e-9, not 1e-12 absolute (owner's OK, 2026-12-06): on the plateau eps_v flips between two values
+    # 3.2e-12 apart (round-off of the return mapping, every machine); whether the last step and the tenth
+    # from last coincide depended on the processor (GitHub's Windows runner, spec 043)
+    assert np.all(r.yielded[-10:]) and abs(r.eps_v[-1] - r.eps_v[-10]) < 1e-9 * abs(r.eps_v[-1])
     assert np.all(r.pore_pressure == 0.0)
 
 

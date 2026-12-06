@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""What a test needs from the machine, and a skip when it is missing (spec 043, RF-10 and RF-11).
+
+The runner reports ``unittest.SkipTest`` as «skip», with its reason, and
+does not count it as passed. On the development PC nothing is missing and
+every test runs; on a CI machine the private examples of ``../Referencias``
+(never published, AGENTS.md rule 9) and the Windows fonts are not there,
+and times are not the program's. A known anomaly of another system is
+skipped there with its reason and reported (:func:`open_anomaly`).
+"""
+
+from __future__ import annotations
+
+import os
+import unittest
+from pathlib import Path
+
+def reference_file(path: Path) -> Path:
+    """``path`` if it exists; else skip: it is one of the private examples of ../Referencias."""
+
+    path = Path(path)
+    if not path.exists():
+        raise unittest.SkipTest(f"needs {path.name}, a private example of ../Referencias (not in the repository)")
+    return path
+
+
+def windows_fonts() -> Path:
+    """The Windows fonts folder, which the text measurements were made with; else skip."""
+
+    fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+    if not fonts.is_dir():
+        raise unittest.SkipTest("the measure needs the Windows fonts")
+    return fonts
+
+
+def timing(elapsed: float, limit: float, what: str) -> None:
+    """Assert ``elapsed < limit`` (U17); on a CI machine (``CI`` set) skip with the time measured."""
+
+    if os.environ.get("CI"):
+        raise unittest.SkipTest(f"{what}: {elapsed:.3f} s, not checked against {limit} s on a shared CI machine")
+    assert elapsed < limit, f"{what}: {elapsed} s (limit {limit} s)"
+
+
+def open_anomaly(platforms: tuple[str, ...], what: str) -> None:
+    """Skip on ``platforms`` (``sys.platform`` prefixes) a check that fails there for a known, open anomaly.
+
+    Not for hiding bugs: each one is reported in the release notes and waits
+    for its own spec; on the other systems the test runs as always.
+    """
+
+    import sys
+
+    if sys.platform.startswith(platforms):
+        raise unittest.SkipTest(f"open anomaly on {sys.platform}: {what}")

@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 import traceback
+import unittest
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -258,7 +259,8 @@ def _load(path: Path):
 
 def run_file(path: Path, report: Callable[[str, str, str], None], start: Callable[[str], None] = lambda _: None) -> None:
     """Run the tests of one file in this process, in the order of today's runner, cleaning after
-    each. ``report(status, label, trace)`` gets "ok" or "FAIL"; a file that cannot be loaded is one
+    each. ``report(status, label, trace)`` gets "ok", "FAIL" or "skip" (spec 043 RF-10: the test
+    raised ``unittest.SkipTest``; the trace is its reason); a file that cannot be loaded is one
     failure."""
 
     try:
@@ -276,6 +278,8 @@ def run_file(path: Path, report: Callable[[str, str, str], None], start: Callabl
         start(label)
         try:
             fn()
+        except unittest.SkipTest as exc:  # spec 043 RF-10: neither passed nor failed
+            report("skip", label, str(exc))
         except Exception:
             report("FAIL", label, traceback.format_exc())
         else:
@@ -328,6 +332,7 @@ class Result:
     passed: int = 0
     failed: int = 0
     failures: list[str] = field(default_factory=list)  # label + trace, as today's runner prints them
+    skipped: list[str] = field(default_factory=list)  # spec 043 RF-10: "label: reason"
     warnings: list[str] = field(default_factory=list)
     durations: dict[str, float] = field(default_factory=dict)
     interrupted: bool = False
@@ -336,18 +341,25 @@ class Result:
         if status == "ok":
             self.passed += 1
             print(f"ok   {label}", file=out)
+        elif status == "skip":
+            self.skipped.append(f"{label}: {trace.strip()}")
+            print(f"skip {label}", file=out)
         else:
             self.failed += 1
             self.failures.append(f"{label}\n{trace}")
             print(f"FAIL {label}", file=out)
 
     def summary(self, out: TextIO, mode: str, seconds: float) -> int:
+        skipped = f"  Skipped: {len(self.skipped)}" if self.skipped else ""
         if self.interrupted:
-            print(f"\ninterrupted: Passed: {self.passed}  Failed: {self.failed} so far; not a valid run", file=out)
+            print(f"\ninterrupted: Passed: {self.passed}  Failed: {self.failed}{skipped} so far; not a valid run",
+                  file=out)
         else:
-            print(f"\nPassed: {self.passed}  Failed: {self.failed}", file=out)
+            print(f"\nPassed: {self.passed}  Failed: {self.failed}{skipped}", file=out)
         if self.failures:
             print("\n".join(self.failures), file=out)
+        for skip in self.skipped:
+            print(f"skipped: {skip}", file=out)
         for warning in self.warnings:
             print(f"warning: {warning}", file=out)
         minutes, rest = divmod(round(seconds), 60)
@@ -448,7 +460,7 @@ class ParallelRun:
             trace = []
             if word == "start":
                 last_start = rest
-            elif word in ("ok", "FAIL"):
+            elif word in ("ok", "FAIL", "skip"):
                 status, label = word, rest
             elif word == "done":
                 done = True

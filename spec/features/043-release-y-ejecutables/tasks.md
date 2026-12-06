@@ -11,10 +11,16 @@
       `OGR Data.exe` pasa la autocomprobación y se abre con su icono.
 - [x] **T3** `LICENSE`, `THIRD-PARTY-NOTICES.md` y `README.txt` dentro de
       cada archivo. RF-8. *Hecho cuando* están en el `.zip` de T2.
-- [ ] **T4** `.github/workflows/release.yml` (check, test, freeze,
+- [x] **T4** `.github/workflows/release.yml` (check, test, freeze,
       release) y prueba con `workflow_dispatch` sin publicar. RF-1, RF-2,
       RF-3, RF-7. *Hecho cuando* los tres sistemas pasan suite y
       autocomprobación en GitHub Actions (o se informa de lo que falla).
+- [ ] **T4b** (cambio del 2026-12-06) Tests saltados y listados (RF-10,
+      RF-11): `unittest.SkipTest` en el runner, `tests/_needs.py` y los tests
+      que dependen de `../Referencias`, de las fuentes de Windows, del tamaño
+      de pantalla o del tiempo; tolerancia de la meseta del triaxial (OK de
+      la propietaria). *Hecho cuando* la suite pasa en los tres sistemas en
+      GitHub Actions y aquí no salta nada.
 - [ ] **T5** `docs/changelog/CHANGELOG_v0.1.0.md`, descargas en los dos
       README, `CITATION.cff`, roadmap. RF-9. *Hecho cuando* la suite está
       en verde.

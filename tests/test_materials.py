@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ogr_data.core import project
 from ogr_data.core.models import defaults
+from tests._needs import reference_file  # spec 043 RF-10: skipped where ../Referencias is missing
 from tests._references import roc_examples
 
 EXAMPLES = roc_examples()  # found by search (spec 027)
@@ -343,7 +344,7 @@ def test_window_project_save_open_and_import() -> None:
         w.set_project_title("Two materials")
         w._add_material("rock")
         w._widgets["gsi"].setValue(65.0)
-        roc = roc_import.parse_roc(EXAMPLES / "Granite Triaxial Data.roc")
+        roc = roc_import.parse_roc(reference_file(EXAMPLES / "Granite Triaxial Data.roc"))
         w.import_material(roc.title, roc.criterion, roc.parameters, roc.sig3max_mpa)
         app.processEvents()
         assert w._tree.topLevelItemCount() == 3 and w._current == 2

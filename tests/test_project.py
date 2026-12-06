@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ogr_data.core import project, roc_import
 from ogr_data.core.models import CRITERIA, defaults
+from tests._needs import reference_file  # spec 043 RF-10: skipped where ../Referencias is missing
 from tests._references import roc_examples
 
 EXAMPLES = roc_examples()  # found by search (spec 027)
@@ -42,7 +43,7 @@ def test_project_rejects_bad_format(tmp_path=None):
 
 
 def test_import_all_official_examples():
-    files = sorted(EXAMPLES.glob("*.roc"))
+    files = sorted(reference_file(EXAMPLES).glob("*.roc"))
     assert len(files) >= 10  # the user's guide of the format ships 10 .roc examples
     imported = {}
     for f in files:
@@ -56,7 +57,7 @@ def test_import_all_official_examples():
 
 
 def test_granite_parameters_and_data():
-    roc = roc_import.parse_roc(EXAMPLES / "Granite Triaxial Data.roc")
+    roc = roc_import.parse_roc(reference_file(EXAMPLES / "Granite Triaxial Data.roc"))
     # MPa -> kPa conversion
     assert abs(roc.parameters["sigci"] - 369270.0) < 1.0
     assert roc.parameters["gsi"] == 100.0
@@ -68,9 +69,9 @@ def test_granite_parameters_and_data():
 
 
 def test_mc_and_bb_parameter_mapping():
-    mc = roc_import.parse_roc(EXAMPLES / "MC Direct Shear Lab Data.roc")
+    mc = roc_import.parse_roc(reference_file(EXAMPLES / "MC Direct Shear Lab Data.roc"))
     assert "peak_cohesion" in mc.parameters and "peak_friction" in mc.parameters
-    bb = roc_import.parse_roc(EXAMPLES / "BB Lab Data.roc")
+    bb = roc_import.parse_roc(reference_file(EXAMPLES / "BB Lab Data.roc"))
     assert "phi_r" in bb.parameters and "jrc" in bb.parameters and "jcs" in bb.parameters
     # BB example: JRC 15.42, JCS 77.344 MPa -> 77344 kPa
     assert abs(bb.parameters["jrc"] - 15.42) < 1e-9
@@ -113,7 +114,7 @@ def test_apply_project_and_roc_to_window_offscreen():
     app = QApplication.instance() or QApplication([])
     w = MainWindow()
     w._set_stress_unit("kPa")  # display unit; widgets show kPa (spec 017)
-    roc = roc_import.parse_roc(EXAMPLES / "Granite Triaxial Data.roc")
+    roc = roc_import.parse_roc(reference_file(EXAMPLES / "Granite Triaxial Data.roc"))
     w._apply_project(roc.criterion, roc.parameters, roc.sig3max_mpa)
     assert w._criterion_combo.currentData() == "generalized_hoek_brown"
     assert abs(w._widgets["sigci"].value() - 369270.0) < 1.0

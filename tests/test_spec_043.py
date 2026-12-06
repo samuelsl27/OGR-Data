@@ -156,3 +156,73 @@ def test_release_workflow_gates() -> None:
     release = jobs.split("\n  release:")[1]
     assert "needs: freeze" in release and "github.ref_type == 'tag'" in release
     assert "docs/changelog/CHANGELOG_" in release
+
+
+# ------------------------------------------------------------------ T4b: skipped tests (RF-10, RF-11)
+
+
+SKIPPING = '''
+import unittest
+
+def test_runs():
+    assert True
+
+def test_needs_something():
+    raise unittest.SkipTest("needs a thing this machine has not")
+'''
+
+
+def _runner(*args: str) -> subprocess.CompletedProcess:
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    return subprocess.run([sys.executable, str(ROOT / "tests" / "_runner.py"), *args], capture_output=True,
+                          text=True, encoding="utf-8", errors="replace", env=env, timeout=300)
+
+
+def test_skipped_tests_are_listed_not_passed() -> None:
+    """RF-10: a skipped test is neither passed nor failed; it is counted and listed with its reason."""
+
+    with tempfile.TemporaryDirectory() as folder:
+        tests = Path(folder) / "tests"
+        tests.mkdir()
+        (tests / "test_skipping.py").write_text(SKIPPING, encoding="utf-8")
+        for mode in (["--serial"], ["-j", "2"]):
+            done = _runner("--tests", str(tests), *mode)
+            out = done.stdout
+            assert done.returncode == 0, out
+            assert "Passed: 1  Failed: 0  Skipped: 1" in out, out
+            assert "skip test_skipping.py::test_needs_something" in out, out
+            assert "skipped: test_skipping.py::test_needs_something: needs a thing this machine has not" in out, out
+
+
+def test_needs_helpers() -> None:
+    """RF-10, RF-11: the helpers skip only when the thing is missing, or the time on a CI machine."""
+
+    import unittest
+
+    from tests import _needs
+
+    def skips(call) -> str | None:
+        try:
+            call()
+        except unittest.SkipTest as exc:
+            return str(exc)
+        return None
+
+    assert skips(lambda: _needs.reference_file(Path(__file__))) is None
+    assert "Referencias" in skips(lambda: _needs.reference_file(ROOT / "no-such-example.roc"))
+    old = os.environ.pop("CI", None)
+    try:
+        _needs.timing(0.1, 0.4, "redraw")  # within the limit: nothing
+        try:
+            _needs.timing(0.5, 0.4, "redraw")
+        except AssertionError as exc:
+            assert "0.5" in str(exc) and "redraw" in str(exc)
+        else:
+            raise AssertionError("a slow redraw must fail off CI")
+        os.environ["CI"] = "true"
+        reason = skips(lambda: _needs.timing(0.5, 0.4, "redraw"))
+        assert reason and "CI" in reason and "0.500" in reason, reason
+    finally:
+        os.environ.pop("CI", None)
+        if old is not None:
+            os.environ["CI"] = old

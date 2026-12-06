@@ -3,6 +3,8 @@
 > Estado: borrador (2026-12-06). Decisiones de la propietaria del
 > 2026-12-06: versión v0.1.0, ejecutables portátiles sin firmar, solo la
 > aplicación (sin el servidor MCP), spec corta antes de implementar.
+> Cambio del 2026-12-06 (tras la primera prueba en GitHub Actions, con OK
+> de la propietaria): RF-10 y RF-11, tests saltados y listados.
 
 ## Contexto y objetivo
 
@@ -34,6 +36,17 @@ una versión etiquetada que se puede citar (`CITATION.cff`).
   declara el paquete, ENTONCES EL SISTEMA no creará la release y lo dirá.
 - **RF-3** (no deseado): SI la suite de tests falla en alguno de los tres
   sistemas, ENTONCES EL SISTEMA no creará la release.
+- **RF-10** (no deseado): SI un test necesita algo que esa máquina no
+  tiene (los ejemplos privados de `../Referencias`, que no se publican por
+  la regla 9; las fuentes de Windows), o comprueba algo que falla en ese
+  sistema por una anomalía conocida y abierta, ENTONCES EL SISTEMA lo
+  marcará como saltado con su motivo, lo listará al final y no lo contará
+  como aprobado; donde sí lo tiene, el test se ejecuta como siempre. Las
+  anomalías abiertas se dicen en las notas de la versión.
+- **RF-11** (estado): MIENTRAS la suite corra en la integración continua
+  (variable `CI`), EL SISTEMA no comprobará los límites de tiempo (U17) y
+  dará esos tests por saltados con el tiempo medido; en el PC de desarrollo
+  se exigen como siempre.
 - **RF-4** (ubicuo): EL SISTEMA entregará la aplicación portátil: en
   Windows un `.zip` con una carpeta y `OGR Data.exe`; en macOS un `.dmg`
   con `OGR Data.app`; en Linux un `.tar.gz` con una carpeta y su

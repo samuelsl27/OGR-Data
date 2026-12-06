@@ -563,8 +563,9 @@ def test_texts_fit_their_boxes() -> None:
                 # the side of the first letter of a line is painted too (it was cut with the chart whole)
                 assert item.boundingRect().left() < 0, (chart_id, key)
             view.deleteLater()
-    fonts = Path("C:/Windows/Fonts")
-    assert fonts.is_dir(), "the measure needs the Windows fonts"
+    from tests._needs import windows_fonts
+
+    fonts = windows_fonts()  # spec 043 RF-10: skipped where they are missing
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QPA_FONTDIR=fonts.as_posix())
     root = Path(__file__).resolve().parents[1]
     done = subprocess.run([sys.executable, "-c", _FIT_MEASURE, str(root)], env=env, capture_output=True, text=True,
@@ -703,6 +704,10 @@ def test_chart_opens_readable() -> None:
     """RF-11 (change after T19): the chart opens at its grid, as wide as the view at most and no larger than the
     letter of the interface, never smaller than the whole chart; «Fit» shows it whole, and it stays so."""
 
+    from tests._needs import open_anomaly
+
+    # spec 043: on macOS the chart opens 3-4 px wider than its view (GitHub Actions, 2026-12-06: 952 > 948)
+    open_anomaly(("darwin",), "the GSI chart opens 3-4 px wider than its view")
     for chart_id in gsi_charts.CHART_IDS:
         # the 966 × 469 px of the view in a 1000 × 728 dialog (a 1366 × 768 screen); the Spanish texts are longer
         view, _, app = _view(chart_id, "es", size=(966, 469))
@@ -843,11 +848,13 @@ def test_gsi_dialog_fits_the_screen() -> None:
     from PySide6.QtCore import QSize
 
     from ogr_data.gui.estimation import GsiDialog, gsi_dialog_size
+    from tests._needs import open_anomaly
 
     # a 1366 × 768 screen with its task bar: the dialog is no taller than the 728 px left
     assert gsi_dialog_size(QSize(1366, 728)) == QSize(1000, 728)
     assert gsi_dialog_size(QSize(1920, 1040)) == QSize(1000, 860)  # a big screen keeps today's size
     assert gsi_dialog_size(QSize(900, 600)) == QSize(900, 600)
+    open_anomaly(("darwin",), "the GSI chart opens 3-4 px wider than its view (spec 043)")
     app = _app()
     dlg = GsiDialog(None, lang="en")
     try:

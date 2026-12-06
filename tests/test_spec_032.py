@@ -725,9 +725,11 @@ def test_window_groups_update_fast() -> None:
         app.processEvents()
         elapsed = time.perf_counter() - start
         after = dict(w._results.rows())
-        assert elapsed < 0.4, elapsed
         assert after["σci"] == "40 MPa" and after["c"] != before["c"] and after["σcm"] != before["σcm"]
         assert after["mb"] == before["mb"]  # sigci does not move mb
+    from tests._needs import timing
+
+    timing(elapsed, 0.4, "groups updated after a change of sigci (RF-9)")  # spec 043 RF-11: skipped on CI
 
 
 # ------------------------------------------------------ T9: tooltips of the rows

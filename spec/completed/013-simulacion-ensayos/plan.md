@@ -220,3 +220,15 @@ Fraser River sand, sin ecuaciones).
 - Convergence Settings / Solution Algorithm de Project Settings del programa de referencia
   (Accelerated Initial Stiffness, Min./Max. Alpha, Maximum Stress Increment
   Ratio): OGR usa su propio integrador y no los necesita.
+
+## Tolerancia de la meseta (2026-12-06, spec 043)
+
+`test_triaxial_cd_mohr_coulomb_plateau` fallaba siempre en el Windows de
+GitHub Actions (AMD) y nunca en el PC de desarrollo. Diagnóstico en la CI:
+en la meseta del triaxial CD Mohr-Coulomb con ψ = 0, εv alterna entre dos
+valores separados 3,2·10⁻¹² (relativo 5·10⁻¹⁰) y q entre dos separados
+7,6·10⁻⁸ kPa, en todas las máquinas: es el redondeo del retorno al
+criterio, no un cambio de volumen plástico. Que coincidieran el último paso
+y el décimo por el final dependía de la paridad. La tolerancia pasa de
+10⁻¹² absoluto a 10⁻⁹·|εv| relativo (OK de la propietaria).
+

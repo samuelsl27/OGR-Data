@@ -1348,8 +1348,9 @@ def test_ghb_fits_without_scrolling() -> None:
     import sys
     from pathlib import Path
 
-    fonts = Path("C:/Windows/Fonts")
-    assert fonts.is_dir(), "the measure needs the Windows fonts"
+    from tests._needs import windows_fonts
+
+    fonts = windows_fonts()  # spec 043 RF-10: skipped where they are missing
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QPA_FONTDIR=fonts.as_posix())
     root = Path(__file__).resolve().parents[1]
     done = subprocess.run([sys.executable, "-c", _MEASURE, str(root)], env=env, capture_output=True, text=True,
@@ -1445,6 +1446,7 @@ def test_collapse_is_fast() -> None:
             for canvas in (w._principal, w._shear):
                 original = canvas.redraw
                 canvas.redraw = lambda *a, _o=original, **k: (calls.append(1), _o(*a, **k))[1]
+            slowest = (0.0, "")
             try:
                 for section in w._sidebar_sections():
                     for expanded in (False, True):
@@ -1452,8 +1454,11 @@ def test_collapse_is_fast() -> None:
                         section.set_expanded(expanded)
                         app.processEvents()
                         elapsed = time.perf_counter() - start
-                        assert elapsed < 0.1, (section.key, expanded, elapsed)
+                        slowest = max(slowest, (elapsed, f"{section.key} {'unfold' if expanded else 'fold'}"))
                 assert not calls, len(calls)
             finally:
                 for canvas in (w._principal, w._shear):
                     del canvas.redraw
+    from tests._needs import timing
+
+    timing(slowest[0], 0.1, f"slowest fold: {slowest[1]}")  # spec 043 RF-11: skipped on CI

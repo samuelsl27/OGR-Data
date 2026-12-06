@@ -14,6 +14,7 @@ import numpy as np
 
 from ogr_data.core import project
 from ogr_data.core import states as st
+from tests._needs import reference_file  # spec 043 RF-10: skipped where ../Referencias is missing
 from tests._references import roc_examples
 
 EXAMPLES = roc_examples()  # found by search (spec 027)
@@ -34,7 +35,7 @@ def test_parse_rows_variants() -> None:
 
 
 def test_official_example_csv_reads() -> None:
-    rows = st.read_rows_csv(EXAMPLES / "GHB Lab Test Data.csv")
+    rows = st.read_rows_csv(reference_file(EXAMPLES / "GHB Lab Test Data.csv"))
     assert len(rows) >= 5 and rows[0] == (1.0, 25.16631527)
 
 

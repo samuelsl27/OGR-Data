@@ -403,7 +403,7 @@ def test_window_computed_sig3max() -> None:
         start = time.perf_counter()
         w.set_form_values({"sigci": 40000.0})
         app.processEvents()
-        assert time.perf_counter() - start < 0.4
+        redraw = time.perf_counter() - start  # checked at the end (spec 043 RF-11: skipped on CI)
         assert abs(spin.value() - 10.0) < 1e-9
         w.set_form_values({"sigci": 30000.0})
         # Tunnel and Slope: the fields, 26 kN/m3 typed, the ORMAS values (RF-6, RF-7)
@@ -425,6 +425,9 @@ def test_window_computed_sig3max() -> None:
         app.processEvents()
         assert not spin.isReadOnly() and spin.value() == slope and w._sig3max_source.isHidden()
         assert w._app_fields.isHidden()
+    from tests._needs import timing
+
+    timing(redraw, 0.4, "redraw after a change of sigci (RF-5)")
 
 
 def test_window_unit_weight_round_trip_is_exact() -> None:
