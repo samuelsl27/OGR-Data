@@ -42,6 +42,21 @@ def timing(elapsed: float, limit: float, what: str) -> None:
     assert elapsed < limit, f"{what}: {elapsed} s (limit {limit} s)"
 
 
+def ci_anomaly(ok: bool, what: str) -> None:
+    """Assert ``ok``; on a CI machine (``CI`` set) skip instead when it fails, for a known, open anomaly.
+
+    For a check that fails on the CI machines of a system the program is
+    developed on, not on the development PC: there it is asserted as always.
+    Like :func:`open_anomaly`, each one is reported in the release notes.
+    """
+
+    if ok:
+        return
+    if os.environ.get("CI"):
+        raise unittest.SkipTest(f"open anomaly on the CI machine: {what}")
+    raise AssertionError(what)
+
+
 def open_anomaly(platforms: tuple[str, ...], what: str) -> None:
     """Skip on ``platforms`` (``sys.platform`` prefixes) a check that fails there for a known, open anomaly.
 

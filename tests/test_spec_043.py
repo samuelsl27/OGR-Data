@@ -222,6 +222,17 @@ def test_needs_helpers() -> None:
         os.environ["CI"] = "true"
         reason = skips(lambda: _needs.timing(0.5, 0.4, "redraw"))
         assert reason and "CI" in reason and "0.500" in reason, reason
+        # a known anomaly of the CI machines (v0.1.1): skipped there only when it shows, checked here
+        assert skips(lambda: _needs.ci_anomaly(True, "graphs 221 px wide")) is None
+        reason = skips(lambda: _needs.ci_anomaly(False, "graphs 221 px wide"))
+        assert reason and "CI" in reason and "221 px" in reason, reason
+        os.environ.pop("CI")
+        try:
+            _needs.ci_anomaly(False, "graphs 221 px wide")
+        except AssertionError as exc:
+            assert "221 px" in str(exc)
+        else:
+            raise AssertionError("off CI the check must fail")
     finally:
         os.environ.pop("CI", None)
         if old is not None:

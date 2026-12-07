@@ -70,9 +70,15 @@ Projects saved with v0.1.0 open in v0.1.1.
   - on macOS and Linux, at the narrowest width of the side panel, a
     drop-down list is 4–5 px narrower than its text;
   - on macOS, the digitized GSI charts open 3–4 px wider than their view.
+- New in v0.1.1, found when this release was built: on the Windows machine
+  of the build service, with six stress-path graphs at 1366×768, the
+  interface in Spanish and the animation panel open, each graph is
+  221–222 px wide instead of the 240 px the design asks for (246 px on the
+  Windows 11 PC where the program is developed). The graphs are still
+  readable; the cause, probably different font metrics, is not diagnosed yet.
 
-  The tests that check these two things are skipped on those systems and
-  listed in the test run, like the Windows-only checks and the tests that
+  The tests that check these three things are skipped only on the build
+  machines where they show, and listed in the test run, like the Windows-only checks and the tests that
   need private reference examples.
 
 ## Licence
@@ -117,7 +123,12 @@ MCP y la API de Python se instalan con pip desde el código fuente.
   animación plegable.
 - **608 tests** (504 en la v0.1.0).
 
-**Anomalías conocidas** (las mismas de la v0.1.0): en macOS y Linux, con
-el panel lateral en su ancho mínimo, un desplegable queda 4–5 px más
-estrecho que su texto; en macOS, las cartas GSI digitalizadas se abren
-3–4 px más anchas que su vista.
+**Anomalías conocidas.** Las dos de la v0.1.0: en macOS y Linux, con el
+panel lateral en su ancho mínimo, un desplegable queda 4–5 px más estrecho
+que su texto; en macOS, las cartas GSI digitalizadas se abren 3–4 px más
+anchas que su vista. Y una nueva: en el Windows del servicio de
+compilación, con seis gráficas de rutas a 1366×768, la interfaz en español
+y el panel de animación desplegado, cada gráfica mide 221–222 px de ancho
+en lugar de los 240 px del diseño (246 px en el PC con Windows 11 donde se
+desarrolla); se leen bien, y la causa, probablemente la métrica de las
+fuentes, está sin diagnosticar.

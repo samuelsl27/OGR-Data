@@ -168,7 +168,10 @@ libre). Lo que quedaba pasa a tres borradores:
 
 34. **Release v0.1.1** (2026-12-07, sin spec nueva: la máquina de la 043):
     los ejecutables de los tres sistemas con las specs 040–042; notas en
-    `docs/changelog/CHANGELOG_v0.1.1.md`.
+    `docs/changelog/CHANGELOG_v0.1.1.md`. Anomalía abierta, con OK de la
+    propietaria: en el Windows de GitHub Actions, seis gráficas de rutas
+    en español con el panel de animación desplegado miden 221–222 px de
+    ancho (246 aquí; spec 042 RF-6); el test se salta solo allí.
 
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

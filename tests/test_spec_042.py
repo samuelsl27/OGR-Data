@@ -1234,9 +1234,16 @@ def test_six_graphs_fit_1366x768() -> None:
     assert len(results) == 4, results
     for r in results:
         assert r["inside"] and r["scrollbars"] == 0 and len(r["sizes"]) == 6, r
-        assert all(wd >= 240 and ht >= 170 for wd, ht in r["sizes"]), r
+    from tests._needs import ci_anomaly
+
+    for r in results:
+        # v0.1.1 release (owner's OK, 2026-12-07): on the Windows machine of GitHub Actions, in Spanish with the
+        # animation panel open, the graphs were 221-222 px wide (246 here); open, in the release notes
+        ci_anomaly(all(wd >= 240 and ht >= 170 for wd, ht in r["sizes"]),
+                   f"six graphs smaller than 240x170 px: {r}")
         if not r["expanded"]:
-            assert all(ht >= 260 for _wd, ht in r["sizes"]), r  # folded: the room goes to the graphs
+            ci_anomaly(all(ht >= 260 for _wd, ht in r["sizes"]),  # folded: the room goes to the graphs
+                       f"folded, six graphs lower than 260 px: {r}")
 
 
 def test_axis_change_under_400_ms() -> None:
