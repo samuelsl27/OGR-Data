@@ -189,5 +189,9 @@ libre). Lo que quedaba pasa a tres borradores:
     de los dos asistentes, en lugar de las imágenes de WiX e Inno Setup;
     dibujadas en cada compilación.
 
+38. **Release v0.1.3** (2026-12-07, sin spec nueva): los instaladores de
+    Windows con el icono de la spec 045; notas en
+    `docs/changelog/CHANGELOG_v0.1.3.md`.
+
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

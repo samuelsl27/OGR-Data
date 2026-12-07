@@ -15,7 +15,7 @@ resistencia que necesita tu modelo de talud o de túnel, con cada fórmula
 citada y cada número contrastado con una referencia publicada.
 
 [![versión](https://img.shields.io/github/v/release/samuelsl27/OGR-Data?label=versi%C3%B3n)](#descarga)
-[![tests](https://img.shields.io/badge/tests-627%20en%20verde-brightgreen)](#tests-y-validación)
+[![tests](https://img.shields.io/badge/tests-632%20en%20verde-brightgreen)](#tests-y-validación)
 [![licencia](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](#instalación)
 [![Qt](https://img.shields.io/badge/interfaz-PySide6%20(Qt%206)-41cd52)](#instalación)
@@ -364,7 +364,7 @@ una versión tabular para hojas de cálculo.
 
 ## Tests y validación
 
-**627 tests**, en paralelo en torno a un minuto (`tests/_runner.py`, un
+**632 tests**, en paralelo en torno a un minuto (`tests/_runner.py`, un
 proceso por archivo de test, y una corrida completa en serie cada 100
 commits). Los tests numéricos se comparan con **referencias externas**,
 nunca con una instantánea de lo que imprime el propio programa:
@@ -625,7 +625,8 @@ macOS y Linux (v0.1.0), el ablandamiento del casquete de NorSand, la
 calibración por mb, s y a con intervalo de predicción y las gráficas de
 rutas de tensión con cualquier variable en cada eje (v0.1.1), y los
 instaladores de Windows, `.exe` y `.msi`, con los proyectos `.ogrdata`
-abriéndose con doble clic (v0.1.2).
+abriéndose con doble clic (v0.1.2), con el icono de OGR Data en sus
+asistentes (v0.1.3).
 
 Ideas siguientes: exportación PDF nativa, unidades imperiales y los
 pendientes de las especificaciones abiertas en
