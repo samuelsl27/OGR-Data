@@ -1,6 +1,7 @@
 # Spec 044 — Instaladores de Windows (.exe y .msi)
 
-> Estado: aprobada (2026-12-07). Decisiones de la propietaria del
+> Estado: hecha (2026-12-07): validada en este PC y en GitHub Actions
+> (ver tasks.md); sale en la release v0.1.2. Aprobada el 2026-12-07. Decisiones de la propietaria del
 > 2026-12-07: un instalador `.exe` con asistente y además un `.msi`; el
 > asistente pregunta si se instala para todos los usuarios o solo para el
 > actual; los archivos `.ogrdata` quedan vinculados al programa y se abren
@@ -137,9 +138,10 @@ Lista de comprobación (se marca al validar):
   con el proyecto, guardado en una carpeta con espacios y «ñ»).
 - [x] Las dos desinstalaciones dejan la carpeta del programa vacía y los
   ajustes intactos.
-- [ ] Las instalaciones para todos los usuarios y el asistente en inglés
+- [x] Las instalaciones para todos los usuarios y el asistente en inglés
   se comprueban en GitHub Actions (Windows en inglés, con permisos de
-  administrador).
+  administrador): ejecución 47802976696, los dos instaladores en los dos
+  modos, en inglés.
 
 ## Casos límite
 

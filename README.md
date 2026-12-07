@@ -15,7 +15,7 @@ your slope or tunnel model needs, with every formula cited and every number
 checked against a published reference.
 
 [![release](https://img.shields.io/github/v/release/samuelsl27/OGR-Data)](#download)
-[![tests](https://img.shields.io/badge/tests-608%20passing-brightgreen)](#tests-and-validation)
+[![tests](https://img.shields.io/badge/tests-627%20passing-brightgreen)](#tests-and-validation)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](#installation)
 [![Qt](https://img.shields.io/badge/GUI-PySide6%20(Qt%206)-41cd52)](#installation)
@@ -351,7 +351,7 @@ version for spreadsheets.
 
 ## Tests and validation
 
-**608 tests**, run in parallel in about a minute
+**627 tests**, run in parallel in about a minute
 (`tests/_runner.py`, one process per test file, plus a full serial run
 every 100 commits). The numerical tests compare against **external
 references**, never against a snapshot of the program's own output:
@@ -606,7 +606,8 @@ English/Spanish interface, the full UX review, the vectorized GSI charts,
 the parallel test suite, the program icon, executables for Windows, macOS
 and Linux (v0.1.0), NorSand cap softening, calibration by mb, s and a
 with prediction intervals, and stress-path graphs with any variable on
-each axis (v0.1.1).
+each axis (v0.1.1), and Windows installers, .exe and .msi, with .ogrdata
+projects opening with a double click (v0.1.2).
 
 Next ideas: native PDF export, imperial units, and the pending items
 listed in the open specifications of [`spec/features/`](spec/features)
