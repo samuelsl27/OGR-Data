@@ -245,14 +245,33 @@ def _staged_folder(version_: str) -> Path:
     return stage
 
 
+def _windows_module(name: str):
+    """A helper module of packaging/windows (msi_tools, branding)."""
+
+    sys.path.insert(0, str(WINDOWS))
+    try:
+        return __import__(name)
+    finally:
+        sys.path.remove(str(WINDOWS))
+
+
+def wizard_images() -> dict:
+    """Spec 045: the OGR Data icon for both wizards, drawn now from the icon of spec 036."""
+
+    return _windows_module("branding").make_images(WORK / "branding")
+
+
 def build_setup_exe(stage: Path, version_: str) -> Path:
     """Inno Setup: the installer with the wizard (spec 044 RF-1 to RF-6, RF-9, RF-10, RF-14)."""
 
     out = RELEASE / installer_names(version_)[0]
     out.unlink(missing_ok=True)
     RELEASE.mkdir(parents=True, exist_ok=True)
+    images = wizard_images()
     subprocess.run([str(_iscc()), "/Q", f"/DAppVersion={version_}", f"/DSourceDir={stage}",
                     f"/DOutputDir={RELEASE}", f"/DOutputName={out.stem}", f"/DIconFile={ICON_DIR / 'ogr-data.ico'}",
+                    "/DWizardImages=" + ",".join(str(p) for p in images["inno_side"]),
+                    "/DWizardSmallImages=" + ",".join(str(p) for p in images["inno_small"]),
                     str(WINDOWS / "ogr-data.iss")], check=True)
     return out
 
@@ -297,11 +316,8 @@ def _wix() -> tuple[Path, dict]:
 def build_msi(stage: Path, version_: str) -> Path:
     """WiX: the Windows Installer package, English with the Spanish transform embedded (spec 044)."""
 
-    sys.path.insert(0, str(WINDOWS))
-    try:
-        import msi_tools
-    finally:
-        sys.path.remove(str(WINDOWS))
+    msi_tools = _windows_module("msi_tools")
+    images = wizard_images()
     wix, env = _wix()
     work = WORK / "msi"
     shutil.rmtree(work, ignore_errors=True)
@@ -320,6 +336,7 @@ def build_msi(stage: Path, version_: str) -> Path:
                         "-d", f"AppVersion={version_}", "-d", f"ProductCode={{{product_code(version_)}}}",
                         "-d", f"Language={language}", "-d", f"SourceDir={stage}",
                         "-d", f"IconFile={ICON_DIR / 'ogr-data.ico'}", "-d", f"LicenseRtf={rtf}",
+                        "-d", f"BannerBmp={images['msi_banner']}", "-d", f"DialogBmp={images['msi_dialog']}",
                         "-cabcache", str(work / "cabs"), "-pdbtype", "none",
                         str(WINDOWS / "ogr-data.wxs"), "-o", str(out)], cwd=work, env=env, check=True)
         # spec 044 RF-12: WiX's perUserOrMachine scope sets MSIINSTALLPERUSER=1, so a silent install

@@ -3,7 +3,8 @@
 ; packaging/build.py, which passes the version and the folders:
 ;   ISCC /DAppVersion=0.1.1 /DSourceDir=<staged program folder>
 ;        /DOutputDir=<build\release> /DOutputName=<file name without .exe>
-;        /DIconFile=<ogr-data.ico> ogr-data.iss
+;        /DIconFile=<ogr-data.ico> /DWizardImages=<bmp,…> /DWizardSmallImages=<bmp,…>
+;        ogr-data.iss
 ; The staged folder is the one of the portable .zip (spec 043): the program,
 ; LICENSE.txt, THIRD-PARTY-NOTICES.md and README.txt.
 
@@ -21,6 +22,12 @@
 #endif
 #ifndef IconFile
   #error IconFile is not defined: run packaging/build.py
+#endif
+#ifndef WizardImages
+  #error WizardImages is not defined: run packaging/build.py
+#endif
+#ifndef WizardSmallImages
+  #error WizardSmallImages is not defined: run packaging/build.py
 #endif
 
 #define AppName "OGR Data"
@@ -60,6 +67,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 WizardStyle=modern
 SetupIconFile={#IconFile}
+; spec 045: the OGR Data icon in the wizard, one file per screen scale (Inno picks it)
+WizardImageFile={#WizardImages}
+WizardSmallImageFile={#WizardSmallImages}
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputName}
 Compression=lzma2/max

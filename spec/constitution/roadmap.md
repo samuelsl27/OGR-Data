@@ -184,5 +184,10 @@ libre). Lo que quedaba pasa a tres borradores:
     `.zip`, el `.dmg` y el `.tar.gz`; notas en
     `docs/changelog/CHANGELOG_v0.1.2.md`.
 
+37. **045 — Imagen de OGR Data en los asistentes de instalación** (hecha,
+    2026-12-07): el icono de la spec 036 en la franja y la página lateral
+    de los dos asistentes, en lugar de las imágenes de WiX e Inno Setup;
+    dibujadas en cada compilación.
+
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

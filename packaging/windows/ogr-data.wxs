@@ -6,7 +6,8 @@
   es-ES.wxl) with the same ProductCode; build.py embeds the Spanish one in
   the English package as a language transform (msi_tools.py, RF-3).
   Variables: AppVersion, ProductCode, Language, SourceDir (the staged
-  folder of the portable .zip), IconFile, LicenseRtf.
+  folder of the portable .zip), IconFile, LicenseRtf,
+  BannerBmp and DialogBmp (spec 045, packaging/windows/branding.py).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
@@ -45,6 +46,9 @@
     <ui:WixUI Id="WixUI_Advanced" />
     <!-- spec 044 RF-14: the AGPL in the wizard -->
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <!-- spec 045: the OGR Data icon instead of WiX's default pictures -->
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="APPLICATIONFOLDER" Name="OGR Data" />
