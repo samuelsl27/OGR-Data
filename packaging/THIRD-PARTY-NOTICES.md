@@ -34,3 +34,13 @@ in the program folder, and you may replace them with your own builds of
 the same version. The GNU Lesser General Public License, version 3, is at
 <https://www.gnu.org/licenses/lgpl-3.0.html>; the source code of the Qt and
 Qt for Python versions bundled here is at the addresses above.
+
+## The Windows installers
+
+The setup `.exe` and the `.msi` (spec 044) carry code of the tools that
+build them, which is not part of OGR Data:
+
+| Tool | Licence | Source |
+|---|---|---|
+| Inno Setup (the setup program and its uninstaller) | Inno Setup License (zlib-style) | <https://github.com/jrsoftware/issrc> |
+| WiX Toolset v7 (the `.msi` wizard dialogs and their custom actions) | Microsoft Reciprocal License (MS-RL) | <https://github.com/wixtoolset/wix> |

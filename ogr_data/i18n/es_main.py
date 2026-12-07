@@ -256,6 +256,8 @@ ES = {
     "Open failed": "Error al abrir",
     "Saved {0}": "Guardado {0}",
     "{0} no longer exists: removed from Recent Projects.": "{0} ya no existe: se quita de Proyectos recientes.",
+    # spec 044 RF-8: the project given on the command line (a double click on a .ogrdata)
+    "{0} not found: a new project is open instead.": "No se encuentra {0}: se abre un proyecto nuevo.",
     "Keyboard Shortcuts": "Atajos de teclado",
     "Action": "Acción",
     "Shortcut": "Atajo",

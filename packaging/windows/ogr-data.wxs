@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!--
+  Windows Installer package of OGR Data (spec 044), for WiX Toolset v7.
+  Build it through packaging/build.py, once per language (en-US.wxl,
+  es-ES.wxl) with the same ProductCode; build.py embeds the Spanish one in
+  the English package as a language transform (msi_tools.py, RF-3).
+  Variables: AppVersion, ProductCode, Language, SourceDir (the staged
+  folder of the portable .zip), IconFile, LicenseRtf.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- spec 044 RF-2: one package for both modes; WixUI_Advanced asks "all users / just for you" -->
+  <Package Name="OGR Data"
+           Manufacturer="Samuel Sáez López (UPCT)"
+           Version="$(var.AppVersion)"
+           ProductCode="$(var.ProductCode)"
+           UpgradeCode="748F8AF0-FAAE-4D4E-9B35-E2F8817169C4"
+           Language="$(var.Language)"
+           Scope="perUserOrMachine"
+           Compressed="yes">
+
+    <SummaryInformation Description="OGR Data $(var.AppVersion)" />
+
+    <!-- spec 044 RF-9, RF-10: a new version replaces the old one; never over a newer one.
+         IgnoreLanguage: the installed copy is English or Spanish (the language transform), and an
+         upgrade must find it whatever language Windows had when it was installed -->
+    <MajorUpgrade DowngradeErrorMessage="!(loc.NewerInstalled)" IgnoreLanguage="yes" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="OGRData.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="OGRData.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://opengeorock.org" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/samuelsl27/OGR-Data/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/samuelsl27/OGR-Data/releases" />
+
+    <!-- spec 044 RF-2, RF-12: WixUI_Advanced's scope dialog; without a UI, all users -->
+    <Property Id="ApplicationFolderName" Value="OGR Data" />
+    <Property Id="WixAppFolder" Value="WixPerMachineFolder" />
+    <!-- the per-user folder Windows uses for programs (WixUI_Advanced's own is LocalAppData\Apps) -->
+    <SetProperty Id="WixPerUserFolder" Value="[LocalAppDataFolder]Programs\[ApplicationFolderName]"
+                 After="WixSetDefaultPerUserFolder" Sequence="both" />
+    <ui:WixUI Id="WixUI_Advanced" />
+    <!-- spec 044 RF-14: the AGPL in the wizard -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="APPLICATIONFOLDER" Name="OGR Data" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="OGR Data" Description="!(loc.MainFeatureDescription)"
+             Level="1" AllowAbsent="no" ConfigurableDirectory="APPLICATIONFOLDER">
+      <ComponentGroupRef Id="ProgramFiles" />
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!-- spec 044 RF-5: off unless chosen (Custom) or asked for (ADDLOCAL=DesktopShortcut) -->
+    <Feature Id="DesktopShortcut" Title="!(loc.DesktopShortcutTitle)"
+             Description="!(loc.DesktopShortcutDescription)" Level="2">
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- every file of the staged folder but the executable, which carries the association -->
+    <ComponentGroup Id="ProgramFiles" Directory="APPLICATIONFOLDER">
+      <Files Include="$(var.SourceDir)\**">
+        <Exclude Files="$(var.SourceDir)\OGR Data.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <!-- spec 044 RF-6, RF-11: .ogrdata opens with the program ("OGR Data.exe" "%1");
+         HKCR goes to HKLM for all users and to HKCU for one; uninstalling removes it -->
+    <Component Id="MainExecutable" Directory="APPLICATIONFOLDER">
+      <File Id="MainExe" Source="$(var.SourceDir)\OGR Data.exe" KeyPath="yes" />
+      <ProgId Id="OGRData.Project" Description="!(loc.ProjectFileType)" Icon="MainExe" IconIndex="0"
+              Advertise="no">
+        <Extension Id="ogrdata">
+          <Verb Id="open" TargetFile="MainExe" Argument="&quot;%1&quot;" />
+        </Extension>
+      </ProgId>
+      <RegistryValue Root="HKCR" Key=".ogrdata\OpenWithProgids" Name="OGRData.Project" Value="" Type="string" />
+      <RegistryValue Root="HKCR" Key="Applications\OGR Data.exe\SupportedTypes" Name=".ogrdata" Value=""
+                     Type="string" />
+    </Component>
+
+    <!-- spec 044 RF-4. The key path is not the settings' key (HKCU\Software\OpenGeoRock\OGR-Data,
+         RF-11): uninstalling removes only this one -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenu" Name="OGR Data" Target="[#MainExe]" WorkingDirectory="APPLICATIONFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\OpenGeoRock\OGR Data Installer" Name="StartMenuShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="Desktop" Name="OGR Data" Target="[#MainExe]" WorkingDirectory="APPLICATIONFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\OpenGeoRock\OGR Data Installer" Name="DesktopShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Package>
+</Wix>

@@ -386,9 +386,17 @@ Ready-to-run programs, no Python needed, on the
 
 | System | File | How to start it |
 |---|---|---|
-| Windows 10/11 (x64) | `OGR-Data-<version>-windows-x64.zip` | Unzip it and open `OGR Data.exe` |
+| Windows 10/11 (x64) | `OGR-Data-<version>-windows-x64-setup.exe` | Run it: the wizard asks *Install for me only* (no administrator rights) or *for all users* |
+| Windows 10/11 (x64) | `OGR-Data-<version>-windows-x64.msi` | The same installer for deployments: `msiexec /i … /qn` installs for all users (`MSIINSTALLPERUSER=1` for the current one) |
+| Windows 10/11 (x64) | `OGR-Data-<version>-windows-x64.zip` | Portable: unzip it and open `OGR Data.exe` |
 | macOS (Apple Silicon) | `OGR-Data-<version>-macos-arm64.dmg` | Drag `OGR Data.app` to Applications |
 | Linux (x86_64) | `OGR-Data-<version>-linux-x86_64.tar.gz` | Extract it and run `./ogr-data` |
+
+Installed with the `.exe` or the `.msi` (use one of them, not both), OGR
+Data is in the Start menu, `.ogrdata` projects open with a double click,
+and it is uninstalled from *Settings → Apps*, keeping your projects and
+settings. The wizard speaks Spanish on a Spanish Windows and English
+otherwise.
 
 The executables are not signed: the first time, Windows SmartScreen asks
 you to confirm (*More info → Run anyway*), and macOS sends you to
@@ -398,7 +406,11 @@ installed from the source code (below).
 
 To build the executable of your own system: `python -m pip install -e ".[build]"`,
 then `python packaging/build.py` (it freezes the program with PyInstaller,
-runs its self-test and writes the archive to `build/release/`).
+runs its self-test and writes the archive to `build/release/`). On Windows
+it also builds the two installers, with [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+and [WiX Toolset 7.0.1](https://wixtoolset.org) (`dotnet tool install --global wix --version 7.0.1`);
+`python packaging/check_installers.py --scope user` installs, checks and
+uninstalls them.
 
 ---
 

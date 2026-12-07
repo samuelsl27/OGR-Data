@@ -3,7 +3,32 @@ from __future__ import annotations
 import sys
 
 
-USAGE = "usage: ogr-data [--self-test REPORT.json]"
+USAGE = "usage: ogr-data [PROJECT.ogrdata] [--self-test REPORT.json]"
+
+# Qt's own command-line options that take a value (QGuiApplication, QApplication):
+# their value is not a project.
+_QT_OPTIONS_WITH_VALUE = {
+    "platform", "platformpluginpath", "platformtheme", "plugin", "qmljsdebugger", "qwindowgeometry",
+    "qwindowicon", "qwindowtitle", "style", "stylesheet", "session", "display", "geometry", "title", "name",
+}
+
+
+def project_argument(argv: list[str]) -> str | None:
+    """The project the program was started with: the first argument that is not an option (spec 044 RF-7).
+
+    A double click on a ``.ogrdata`` runs ``"OGR Data.exe" "<path>"``. Qt's
+    options (``-platform offscreen``, ``-style fusion``…) and their values
+    are skipped.
+    """
+
+    rest = iter(argv[1:])
+    for arg in rest:
+        if arg.startswith("-"):
+            if arg.lstrip("-") in _QT_OPTIONS_WITH_VALUE:
+                next(rest, None)
+            continue
+        return arg
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +60,12 @@ def main(argv: list[str] | None = None) -> int:
     i18n.install_qt_translator(app, language)
     window = MainWindow()
     window.show()
+    project = project_argument(argv)
+    if project is not None:
+        from PySide6.QtCore import QTimer
+
+        # spec 044 RF-7, RF-8: once the window is on screen, so a warning has a window behind it
+        QTimer.singleShot(0, lambda: window.open_from_command_line(project))
     return app.exec()
 
 

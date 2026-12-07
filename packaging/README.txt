@@ -17,11 +17,18 @@ licencias: THIRD-PARTY-NOTICES.md
 Starting the program
 --------------------
 
-Nothing to install: keep the whole folder together.
-
-* Windows: open "OGR Data.exe". The executable is not signed, so the
-  first time Windows SmartScreen may say "Windows protected your PC":
-  choose "More info" and then "Run anyway".
+* Windows, installer: run OGR-Data-{version}-windows-x64-setup.exe and
+  choose "Install for me only" (no administrator rights) or "Install
+  for all users". The .msi does the same and suits deployments
+  ("msiexec /i OGR-Data-{version}-windows-x64.msi /qn" installs for all
+  users; add MSIINSTALLPERUSER=1 for the current user). Use one of the
+  two, not both. OGR Data then appears in the Start menu, .ogrdata
+  projects open with a double click, and it is uninstalled from
+  Settings > Apps; uninstalling keeps your projects and settings.
+* Windows, portable .zip: nothing to install; keep the whole folder
+  together and open "OGR Data.exe".
+  Neither is signed, so the first time Windows SmartScreen may say
+  "Windows protected your PC": choose "More info" and then "Run anyway".
 * macOS (Apple Silicon): drag "OGR Data.app" to Applications. It is not
   signed by Apple, so the first time macOS refuses to open it: go to
   System Settings > Privacy & Security and choose "Open Anyway". If it
@@ -35,11 +42,20 @@ Nothing to install: keep the whole folder together.
 Arrancar el programa
 --------------------
 
-No hay que instalar nada: deja la carpeta entera junta.
-
-* Windows: abre "OGR Data.exe". No esta firmado: la primera vez Windows
-  SmartScreen puede decir "Windows protegio su PC"; elige "Mas
-  informacion" y despues "Ejecutar de todas formas".
+* Windows, instalador: ejecuta OGR-Data-{version}-windows-x64-setup.exe
+  y elige "Instalar solo para mi" (sin permisos de administrador) o
+  "Instalar para todos los usuarios". El .msi hace lo mismo y sirve
+  para despliegues ("msiexec /i OGR-Data-{version}-windows-x64.msi /qn"
+  instala para todos; con MSIINSTALLPERUSER=1, para el usuario actual).
+  Usa uno de los dos, no ambos. OGR Data aparece en el menu Inicio, los
+  proyectos .ogrdata se abren con doble clic y se desinstala desde
+  Configuracion > Aplicaciones; al desinstalar se conservan tus
+  proyectos y tus ajustes.
+* Windows, .zip portatil: no hay que instalar nada; deja la carpeta
+  entera junta y abre "OGR Data.exe".
+  Ninguno esta firmado: la primera vez Windows SmartScreen puede decir
+  "Windows protegio su PC"; elige "Mas informacion" y despues "Ejecutar
+  de todas formas".
 * macOS (Apple Silicon): arrastra "OGR Data.app" a Aplicaciones. No esta
   firmado por Apple: la primera vez macOS no lo abre; ve a Ajustes del
   Sistema > Privacidad y seguridad y elige "Abrir igualmente". Si dice

@@ -173,5 +173,11 @@ libre). Lo que quedaba pasa a tres borradores:
     en español con el panel de animación desplegado miden 221–222 px de
     ancho (246 aquí; spec 042 RF-6); el test se salta solo allí.
 
+35. **044 — Instaladores de Windows (.exe y .msi)** (en curso,
+    2026-12-07): instalador con asistente (Inno Setup) y paquete de
+    Windows Installer (WiX v7), para todos los usuarios o solo el actual,
+    en español o inglés según Windows, con los `.ogrdata` vinculados al
+    programa; el `.zip` portátil sigue.
+
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.

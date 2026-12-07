@@ -3,7 +3,8 @@
 # package's version, the suite must pass on Windows, macOS and Linux, each
 # system freezes its executable and checks it (--self-test, outside the source
 # tree), and the release is created with the three archives and the notes of
-# docs/changelog/CHANGELOG_vX.Y.Z.md. Run by hand (workflow_dispatch) it does
+# docs/changelog/CHANGELOG_vX.Y.Z.md. Spec 044: Windows also builds the setup
+# .exe and the .msi, and installs, checks and uninstalls them in both scopes. Run by hand (workflow_dispatch) it does
 # everything but publish: the archives stay as artifacts of the run.
 name: release
 
@@ -98,9 +99,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[build]"
+      # spec 044: the tools of the Windows installers (build tools, not dependencies of the program)
+      - name: Install Inno Setup and WiX Toolset
+        if: runner.os == 'Windows'
+        run: |
+          if ! command -v ISCC > /dev/null && [ ! -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]; then
+            choco install innosetup -y --no-progress
+          fi
+          dotnet tool install --global wix --version 7.0.1
       - name: Freeze, self-test and pack
         id: build
         run: python packaging/build.py
+      # spec 044 RF-13: install, self-test, open a project, upgrade, refuse a downgrade, uninstall
+      - name: Check the installers (all users)
+        if: runner.os == 'Windows'
+        run: python packaging/check_installers.py --scope machine
+      - name: Check the installers (current user)
+        if: runner.os == 'Windows'
+        run: python packaging/check_installers.py --scope user
       - uses: actions/upload-artifact@v7
         with:
           name: ogr-data-${{ matrix.os }}

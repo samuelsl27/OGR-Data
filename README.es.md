@@ -400,9 +400,17 @@ Programas listos para usar, sin instalar Python, en la
 
 | Sistema | Archivo | Cómo se abre |
 |---|---|---|
-| Windows 10/11 (x64) | `OGR-Data-<versión>-windows-x64.zip` | Descomprímelo y abre `OGR Data.exe` |
+| Windows 10/11 (x64) | `OGR-Data-<versión>-windows-x64-setup.exe` | Ejecútalo: el asistente pregunta *Instalar solo para mí* (sin permisos de administrador) o *para todos los usuarios* |
+| Windows 10/11 (x64) | `OGR-Data-<versión>-windows-x64.msi` | El mismo instalador para despliegues: `msiexec /i … /qn` instala para todos (`MSIINSTALLPERUSER=1`, para el usuario actual) |
+| Windows 10/11 (x64) | `OGR-Data-<versión>-windows-x64.zip` | Portátil: descomprímelo y abre `OGR Data.exe` |
 | macOS (Apple Silicon) | `OGR-Data-<versión>-macos-arm64.dmg` | Arrastra `OGR Data.app` a Aplicaciones |
 | Linux (x86_64) | `OGR-Data-<versión>-linux-x86_64.tar.gz` | Extráelo y ejecuta `./ogr-data` |
+
+Instalado con el `.exe` o con el `.msi` (uno de los dos, no ambos), OGR
+Data aparece en el menú Inicio, los proyectos `.ogrdata` se abren con
+doble clic y se desinstala desde *Configuración → Aplicaciones*,
+conservando tus proyectos y tus ajustes. El asistente sale en español si
+Windows está en español y en inglés en cualquier otro caso.
 
 Los ejecutables no están firmados: la primera vez Windows SmartScreen pide
 confirmación (*Más información → Ejecutar de todas formas*) y macOS lleva
@@ -412,7 +420,11 @@ MCP se instalan desde el código fuente (abajo).
 
 Para compilar el ejecutable de tu sistema: `python -m pip install -e ".[build]"`
 y después `python packaging/build.py` (congela el programa con PyInstaller,
-pasa su autocomprobación y deja el archivo en `build/release/`).
+pasa su autocomprobación y deja el archivo en `build/release/`). En Windows
+compila además los dos instaladores, con [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+y [WiX Toolset 7.0.1](https://wixtoolset.org) (`dotnet tool install --global wix --version 7.0.1`);
+`python packaging/check_installers.py --scope user` los instala, los
+comprueba y los desinstala.
 
 ---
 

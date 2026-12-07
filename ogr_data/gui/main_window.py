@@ -685,6 +685,21 @@ class MainWindow(QMainWindow):
         self._update_window_title()
         return True
 
+    def open_from_command_line(self, path: str) -> bool:
+        """Open the project the program was started with (spec 044 RF-7, RF-8).
+
+        A double click on a ``.ogrdata`` starts the program with its path. A
+        path that does not exist leaves the new project and says so; it is
+        not ``open_project_file``'s note, since it never was a recent project.
+        """
+
+        if not os.path.isfile(path):
+            self.statusBar().showMessage(
+                tr("{0} not found: a new project is open instead.").format(os.path.basename(path)), 15000
+            )
+            return False
+        return self.open_project_file(path)
+
     def _delete_selected(self) -> None:
         """Edit > Delete / Supr in the tree: the selected material, state, path or simulation."""
 
