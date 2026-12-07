@@ -166,5 +166,9 @@ libre). Lo que quedaba pasa a tres borradores:
     release en GitHub. Dos anomalías abiertas de maquetación en macOS y
     Linux (specs 029 y 034), en las notas de la versión.
 
+34. **Release v0.1.1** (2026-12-07, sin spec nueva: la máquina de la 043):
+    los ejecutables de los tres sistemas con las specs 040–042; notas en
+    `docs/changelog/CHANGELOG_v0.1.1.md`.
+
 Otras ideas registradas sin spec aún: export PDF nativo, unidades
 imperiales.
