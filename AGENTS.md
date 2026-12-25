@@ -12,7 +12,7 @@ programa y lo único que contiene este repositorio. Paquete instalable
 `ogr-data`, paquete de importación `ogr_data`. Es **independiente**: no
 depende de `ogr-core` (ver `spec/constitution/tech-stack.md`).
 
-Autor y titular del copyright: Samuel Sáez López (UPCT). Licencia
+Autor y titular del copyright: Samuel Sáez López. Licencia
 AGPL-3.0-or-later.
 
 > Este archivo es el **contrato de trabajo** con cualquier agente de IA.
@@ -296,4 +296,4 @@ formato `.roc` y los patrones de esos tests).
 
 ---
 
-© 2026 Samuel Sáez López — UPCT — AGPL-3.0-or-later
+© 2026 Samuel Sáez López — AGPL-3.0-or-later

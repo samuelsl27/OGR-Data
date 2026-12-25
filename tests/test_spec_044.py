@@ -208,6 +208,18 @@ def test_inno_install_mode_dialog() -> None:
     assert setup["DefaultDirName"].startswith("{autopf}")  # Program Files or the user's Programs folder
 
 
+def test_the_publisher_is_the_author_and_no_institution() -> None:
+    """The university is only where the author does the doctorate (the owner, 2026-12-25)."""
+
+    assert _setup_directives()["AppPublisher"] == "Samuel Sáez López"
+    wxs = (ROOT / "packaging" / "windows" / "ogr-data.wxs").read_text(encoding="utf-8")
+    checker = (ROOT / "packaging" / "check_installers.py").read_text(encoding="utf-8")
+    assert 'Manufacturer="Samuel Sáez López"' in wxs and 'PUBLISHER = "Samuel Sáez López"' in checker
+    for name in ("CITATION.cff", "packaging/README.txt"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert "Cartagena" not in text and "UPCT" not in text, name
+
+
 def test_inno_language_follows_windows() -> None:
     """RF-3: no language question; Windows' interface language decides; English first (the fallback)."""
 

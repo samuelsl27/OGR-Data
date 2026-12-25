@@ -14,7 +14,7 @@
 
   <!-- spec 044 RF-2: one package for both modes; WixUI_Advanced asks "all users / just for you" -->
   <Package Name="OGR Data"
-           Manufacturer="Samuel Sáez López (UPCT)"
+           Manufacturer="Samuel Sáez López"
            Version="$(var.AppVersion)"
            ProductCode="$(var.ProductCode)"
            UpgradeCode="748F8AF0-FAAE-4D4E-9B35-E2F8817169C4"

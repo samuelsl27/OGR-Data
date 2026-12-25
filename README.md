@@ -684,9 +684,8 @@ Engineering* programme.
 research at UPCT and collaborator in the scientific direction of the
 project.
 
-Collaborators: **Universidad Politécnica de Cartagena** (academic framework)
-and **IMGA S.L.P.** — Ingeniería Minera, Geológica y Ambiental (professional
-collaborator).
+Professional collaborator: **IMGA S.L.P.** — Ingeniería Minera, Geológica y
+Ambiental.
 
 ---
 
@@ -702,7 +701,7 @@ button gives the same data, from [CITATION.cff](CITATION.cff)):
              OpenGeoRock suite},
   year    = {2026},
   url     = {https://github.com/samuelsl27/OGR-Data},
-  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+  note    = {AGPL-3.0-or-later}
 }
 ```
 
@@ -714,7 +713,6 @@ button gives the same data, from [CITATION.cff](CITATION.cff)):
 
 **[opengeorock.org](https://opengeorock.org)**
 
-© 2026 Samuel Sáez López — Universidad Politécnica de Cartagena ·
-AGPL-3.0-or-later
+© 2026 Samuel Sáez López · AGPL-3.0-or-later
 
 </div>
