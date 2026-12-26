@@ -704,9 +704,8 @@ Ingeniería Civil, Minera y Ambiental*.
 investigación doctoral en la UPCT y colaborador en la dirección
 científica del proyecto.
 
-Colaboradores: **Universidad Politécnica de Cartagena** (marco académico)
-e **IMGA S.L.P.** — Ingeniería Minera, Geológica y Ambiental
-(colaborador profesional).
+Colaborador profesional: **IMGA S.L.P.** — Ingeniería Minera, Geológica y
+Ambiental.
 
 ---
 
@@ -723,7 +722,7 @@ repository* de GitHub da los mismos datos, desde
              OpenGeoRock suite},
   year    = {2026},
   url     = {https://github.com/samuelsl27/OGR-Data},
-  note    = {Universidad Politécnica de Cartagena. AGPL-3.0-or-later}
+  note    = {AGPL-3.0-or-later}
 }
 ```
 
@@ -735,7 +734,6 @@ repository* de GitHub da los mismos datos, desde
 
 **[opengeorock.org](https://opengeorock.org)**
 
-© 2026 Samuel Sáez López — Universidad Politécnica de Cartagena ·
-AGPL-3.0-or-later
+© 2026 Samuel Sáez López · AGPL-3.0-or-later
 
 </div>
